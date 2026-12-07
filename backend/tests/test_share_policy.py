@@ -122,12 +122,19 @@ class TestVerdictPropagation:
     def url_setup(self, monkeypatch):
         settings = get_settings()
         monkeypatch.setattr(settings, "CONTENT_POLICY", "enforce")
+        # ADR 0019: the classifier is only reachable when the allowlist gate is
+        # explicitly relaxed; this class tests that opt-out path.
+        monkeypatch.setattr(settings, "CONTENT_REQUIRE_ALLOWLIST", False)
         monkeypatch.setattr(settings, "CONTENT_CLASSIFIER_ENABLED", True)
         for name in (
             "CONTENT_ALLOW_CHANNELS",
+            "CONTENT_ALLOW_CHANNEL_IDS",
             "CONTENT_ALLOW_VIDEO_IDS",
+            "CONTENT_ALLOW_SUBTITLE_SHA256",
             "CONTENT_BLOCK_CHANNELS",
+            "CONTENT_BLOCK_CHANNEL_IDS",
             "CONTENT_BLOCK_VIDEO_IDS",
+            "CONTENT_BLOCK_SUBTITLE_SHA256",
         ):
             monkeypatch.setattr(settings, name, "")
         content_classifier.reset_classifier_cache()
@@ -148,12 +155,14 @@ class TestVerdictPropagation:
         assert body["content_verified"] is True
         assert next(iter(main_module.sessions.values()))["content_verified"] is True
 
-    def test_classifier_lecture_marks_the_session_as_verified(self, monkeypatch):
+    def test_classifier_verdict_is_not_proof(self, monkeypatch):
         monkeypatch.setattr(content_classifier, "ai_engine", FakeAI([VERDICT]))
 
         body = self._post().json()
 
-        assert body["content_verified"] is True
+        # A model opinion can reject, but only the owner's allowlist can verify.
+        assert body["content_verified"] is False
+        assert body["content_label"] == "unverified"
 
     def test_heuristics_alone_are_not_a_confirmation(self, monkeypatch):
         unverified = {"label": "unverified", "reason": "ai_error", "confidence": 0.0}
@@ -162,7 +171,7 @@ class TestVerdictPropagation:
         body = self._post().json()
 
         # The map is allowed, but it cannot be published as a confirmed lecture.
-        assert body["content_label"] == "lecture"
+        assert body["content_label"] == "unverified"
         assert body["content_verified"] is False
 
     def test_uploaded_subtitles_are_never_verified(self):

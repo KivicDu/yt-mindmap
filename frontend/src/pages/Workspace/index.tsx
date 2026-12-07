@@ -982,11 +982,20 @@ function App() {
       const text = await file.text()
       const result = await fetchTranscript({ url, fileContent: text })
       if (token !== loadTokenRef.current) return
-      const id = extractVideoId(url)
       if (result.kind === 'session') {
-        applyLoadResult(result.data, id || videoId || '', 'Đã tải phụ đề từ file')
+        // ADR 0019: an uploaded .srt/.vtt is a text-only private source. The
+        // app cannot know what the file's video looks like, so it keeps no
+        // player id and must not inherit the previously loaded video.
+        const uploadedId = result.data.video_id || ''
+        applyLoadResult(result.data, uploadedId, 'Đã tải phụ đề từ file')
+        setVideoId(uploadedId || null)
+        setUrl('')
+        if (!uploadedId) {
+          setPlayer(null)
+          setIsPlaying(false)
+          setPlayerError(null)
+        }
       }
-      if (id) setVideoId(id)
       setEditor(null)
     } catch (e: any) {
       if (token === loadTokenRef.current) {
@@ -2240,8 +2249,8 @@ function App() {
                 </span>
                 <h3>Chưa có bài giảng</h3>
                 <p>
-                  Tìm bài giảng ở thanh trên để bắt đầu, hoặc dán link YouTube. Video không có
-                  phụ đề? Tải file .srt/.vtt.
+                  Tìm trong các nguồn đã duyệt ở thanh trên, hoặc dán link đã duyệt. File
+                  .srt/.vtt chỉ dùng làm nội dung học, không có trình phát.
                 </p>
               </div>
             )}

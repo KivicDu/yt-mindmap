@@ -393,9 +393,11 @@ DELETE /transcript/asr/{job_id}  → 200 {status: "cancelled"}
 The 202 response is deliberately *not* a session: the map pane shows a plain
 progress panel with elapsed time and **Huỷ** while the player keeps working. On
 `ready`, the browser applies `body.session` through the same `applyLoadResult`
-function used by the ordinary 200 path. Layer 2 classification still runs on the
-resulting cues — the cached transcript is text, not a trust verdict — and
-`content_verified` can only come from an allowlist hit or a `lecture` label.
+function used by the ordinary 200 path. The cached transcript is text, not a
+trust verdict: `build_session_from_cues` re-runs the allowlist gate, and
+`content_verified` comes only from an owner-approved video, channel or subtitle
+digest (ADR 0019). The AI classifier is reachable only when the owner explicitly
+disables the allowlist, and even then it cannot promote a source to verified.
 
 ## Frontend structure
 

@@ -154,6 +154,10 @@ export function transcriptErrorMessage(code: string | undefined): string {
       return 'Video này nằm trong danh sách bị chặn. Công cụ chỉ xử lý bài giảng được phép.'
     case 'content_not_lecture':
       return 'Công cụ chỉ tạo sơ đồ cho bài giảng. Video giải trí, âm nhạc hoặc ngoài danh sách cho phép sẽ không được xử lý.'
+    case 'allowlist_not_configured':
+      return 'Chưa có nguồn nào được duyệt. Thêm kênh hoặc video vào danh sách nguồn trước khi mở bài giảng.'
+    case 'subtitle_sensitive':
+      return 'Tệp phụ đề có nội dung không phù hợp để học. Chỉ tải lên phụ đề bài giảng.'
     case 'content_too_short':
       return 'Video hoặc phụ đề quá ngắn để có thể là một bài giảng. Hãy thử bài dài hơn.'
     case 'content_sensitive':
@@ -203,6 +207,10 @@ export function transcriptStatusText(code: string | undefined): string {
       return 'Video bị chặn'
     case 'content_not_lecture':
       return 'Không phải bài giảng'
+    case 'allowlist_not_configured':
+      return 'Nguồn chưa được duyệt'
+    case 'subtitle_sensitive':
+      return 'Phụ đề không phù hợp'
     case 'content_too_short':
       return 'Video quá ngắn'
     case 'content_sensitive':

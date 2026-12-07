@@ -21,6 +21,7 @@ SEARCH_PAGE = {
             "snippet": {
                 "title": "Đạo hàm là gì - Toán học THPT",
                 "channelTitle": "Toán học Việt",
+                "channelId": "UCtoanhoc000000000000001",
                 "thumbnails": {"medium": {"url": "https://img.example/abc.jpg"}},
             },
         },
@@ -29,6 +30,7 @@ SEARCH_PAGE = {
             "snippet": {
                 "title": "React hooks trong 10 phút",
                 "channelTitle": "Lập trình cùng Lan",
+                "channelId": "UClaptrinh00000000000001",
                 "thumbnails": {"default": {"url": "https://img.example/def.jpg"}},
             },
         },
@@ -43,6 +45,7 @@ DETAILS_PAGE = {
             "snippet": {
                 "title": "Đạo hàm là gì - Toán học THPT",
                 "channelTitle": "Toán học Việt",
+                "channelId": "UCtoanhoc000000000000001",
                 "tags": ["dao ham", "toan hoc"],
             },
             "contentDetails": {"duration": "PT12M30S"},
@@ -52,6 +55,7 @@ DETAILS_PAGE = {
             "snippet": {
                 "title": "React hooks trong 10 phút",
                 "channelTitle": "Lập trình cùng Lan",
+                "channelId": "UClaptrinh00000000000001",
                 "tags": ["react", "javascript"],
             },
             "contentDetails": {"duration": "PT2M"},
@@ -104,6 +108,17 @@ def search_api(client: TestClient, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(settings, "YOUTUBE_SEARCH_ENABLED", True)
     monkeypatch.setattr(settings, "YOUTUBE_DATA_API_KEY", SecretStr(FAKE_KEY))
     monkeypatch.setattr(settings, "CONTENT_POLICY", "enforce")
+    monkeypatch.setattr(settings, "CONTENT_REQUIRE_ALLOWLIST", True)
+    monkeypatch.setattr(settings, "CONTENT_ALLOW_CHANNELS", "")
+    monkeypatch.setattr(settings, "CONTENT_ALLOW_VIDEO_IDS", "")
+    monkeypatch.setattr(settings, "CONTENT_BLOCK_CHANNELS", "")
+    monkeypatch.setattr(settings, "CONTENT_BLOCK_CHANNEL_IDS", "")
+    monkeypatch.setattr(settings, "CONTENT_BLOCK_VIDEO_IDS", "")
+    monkeypatch.setattr(
+        settings,
+        "CONTENT_ALLOW_CHANNEL_IDS",
+        "UCtoanhoc000000000000001,UClaptrinh00000000000001",
+    )
 
     def install(fake: FakeDataApiClient) -> None:
         service = YouTubeSearchService(settings, fake)
@@ -123,7 +138,7 @@ def test_search_is_unavailable_without_a_key(client: TestClient) -> None:
     assert "dán link" in body["message"]
 
 
-def test_search_maps_topic_duration_and_fit(search_api, client: TestClient) -> None:
+def test_search_returns_only_approved_sources(search_api, client: TestClient) -> None:
     fake = FakeDataApiClient()
     search_api(fake)
 
@@ -137,11 +152,41 @@ def test_search_maps_topic_duration_and_fit(search_api, client: TestClient) -> N
     assert first["url"] == "https://www.youtube.com/watch?v=abc12345678"
     assert first["duration_seconds"] == 750
     assert first["topic_label"] == "Toán học"
-    assert first["fit"] == "likely"
+    assert first["fit"] == "approved"
+    assert first["fit_label"] == "Nguồn đã duyệt"
+    assert first["fit_reason"] is None
+    assert first["channel_id"] == "UCtoanhoc000000000000001"
     assert second["topic_label"] == "Công nghệ thông tin"
-    assert second["fit"] == "unknown"
-    assert "ngắn" in second["fit_reason"]
     assert FAKE_KEY not in response.text
+
+
+def test_unapproved_results_are_dropped(
+    search_api, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        get_settings(), "CONTENT_ALLOW_CHANNEL_IDS", "UCtoanhoc000000000000001"
+    )
+    search_api(FakeDataApiClient())
+
+    body = client.get("/api/youtube/search", params={"q": "toan hoc"}).json()
+
+    assert [item["video_id"] for item in body["items"]] == ["abc12345678"]
+
+
+def test_search_without_an_allowlist_spends_nothing(
+    search_api, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = get_settings()
+    monkeypatch.setattr(settings, "CONTENT_ALLOW_CHANNEL_IDS", "")
+    monkeypatch.setattr(settings, "CONTENT_ALLOW_CHANNELS", "")
+    fake = FakeDataApiClient()
+    search_api(fake)
+
+    body = client.get("/api/youtube/search", params={"q": "toan hoc"}).json()
+
+    assert body["unavailable"] is True
+    assert "được duyệt" in body["message"]
+    assert fake.calls == []
 
 
 def test_identical_query_is_served_from_cache(search_api, client: TestClient) -> None:
@@ -172,19 +217,17 @@ def test_process_quota_stops_further_searches(
     assert len(fake.calls) == 2
 
 
-def test_blocklisted_channel_is_marked_blocked(
+def test_blocklisted_channel_is_never_returned(
     search_api, client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = get_settings()
-    monkeypatch.setattr(settings, "CONTENT_POLICY", "enforce")
     monkeypatch.setattr(settings, "CONTENT_BLOCK_CHANNELS", "Toán học Việt")
     fake = FakeDataApiClient()
     search_api(fake)
 
     body = client.get("/api/youtube/search", params={"q": "toan hoc"}).json()
 
-    assert body["items"][0]["fit"] == "blocked"
-    assert body["items"][0]["fit_label"] == "Không phù hợp"
+    assert [item["channel"] for item in body["items"]] == ["Lập trình cùng Lan"]
 
 
 def test_google_quota_error_hides_the_key(search_api, client: TestClient) -> None:

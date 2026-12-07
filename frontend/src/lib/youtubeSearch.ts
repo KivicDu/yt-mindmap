@@ -2,13 +2,15 @@
 
 import { apiFetch } from './api'
 
-export type StudyFit = 'likely' | 'unknown' | 'blocked'
+/** ADR 0019: search only ever returns owner-approved sources. */
+export type StudyFit = 'approved'
 
 export interface VideoSearchResult {
   video_id: string
   url: string
   title: string
   channel: string
+  channel_id: string | null
   thumbnail: string | null
   duration_seconds: number | null
   topic_code: string

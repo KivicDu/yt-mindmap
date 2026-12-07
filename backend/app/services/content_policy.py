@@ -1,19 +1,21 @@
-"""Layer-1 content gate: decide whether a YouTube link is study material.
+"""ADR 0019: only owner-approved sources may become a study session.
 
-YouTube's oEmbed endpoint returns a title and a channel, but no category or
-duration without a Data API key. This gate therefore uses what the app already
-has: oEmbed metadata plus the caption cues it has just fetched. It is a policy
-filter, not a classifier — it blocks obvious cases and labels the rest.
+The previous gate guessed. It called a video a lecture when the title looked
+academic and the captions were long enough, then let an AI classifier make a
+second guess. A guess is not approval, so this module replaces it with a closed
+list:
 
-Rules, in order:
-
-1. a blocklist always wins;
-2. a non-empty allowlist is closed — anything outside it is refused;
-3. without oEmbed metadata the gate cannot judge, so it allows and labels the
-   video ``unverified`` (a network failure must not lock a learner out);
-4. an explicit allowlist match is trusted, so duration and title checks are
-   skipped for it;
-5. otherwise a tight title heuristic and a minimum length decide.
+1. a blocklist always wins (video id, channel id, channel name or subtitle
+   hash);
+2. with an allowlist configured, a match by video id, channel id, channel name
+   or subtitle hash is the only way in;
+3. without an allowlist, the gate refuses by default (``CONTENT_REQUIRE_ALLOWLIST``)
+   instead of guessing — an empty allowlist is a configuration error, not a
+   licence to accept anything;
+4. an uploaded ``.srt``/``.vtt`` file has no video and no provenance, so it is
+   accepted as a private text source (``text_source``) unless the subtitle
+   scanner or the hash blocklist refuses it. Only a hash the owner added to the
+   allowlist counts as verified for sharing.
 
 No network call and no database access happens here; the caller supplies the
 metadata it already obtained.
@@ -26,26 +28,20 @@ from dataclasses import dataclass
 from app.core.config import Settings, get_settings
 from app.utils.text import normalize_search_text
 
-# Phrases that are strong signals of non-lecture content. Deliberately short:
-# a loose list would reject a music-theory or film-studies lecture.
-NON_LECTURE_PATTERNS = (
-    "official music video",
-    "official mv",
-    "music video",
-    "mv chinh thuc",
-    "video ca nhac",
-    "ca nhac",
-    "full album",
-    "gameplay",
-    "playthrough",
-    "let s play",
-    "reaction",
-    "react to",
-    "stand up comedy",
-    "standup comedy",
-    "asmr",
-    "trailer",
-    "teaser",
+LABEL_LECTURE = "lecture"
+LABEL_TEXT_SOURCE = "text_source"
+LABEL_UNVERIFIED = "unverified"
+
+# Reasons that mean "the owner approved this source", not merely "an allowlist
+# exists". `allowlist_not_required` is an opt-out, never an approval.
+VERIFIED_REASONS = frozenset(
+    {
+        "allowlist:video",
+        "allowlist:channel_id",
+        "allowlist:channel_name",
+        "allowlist:subtitle_sha256",
+        "allowlist:legacy",
+    }
 )
 
 
@@ -56,17 +52,29 @@ class VideoMetadata:
     video_id: str
     title: str | None = None
     author_name: str | None = None
+    channel_id: str | None = None
     oembed_checked: bool = False
     cue_count: int = 0
     duration_seconds: float = 0.0
+    # ADR 0019: a text upload is identified by the digest of its normalised
+    # cues, never by the video URL a client may have attached to it.
+    subtitle_hash: str | None = None
+    # "youtube" | "asr" | "upload". Defaults to the YouTube path.
+    source: str = "youtube"
 
 
 @dataclass(frozen=True)
 class Decision:
     allowed: bool
     code: str | None = None
-    label: str = "unverified"  # "lecture" | "unverified"
+    label: str = LABEL_UNVERIFIED
     reason: str | None = None
+
+    @property
+    def verified(self) -> bool:
+        """True only when an owner-approved source produced this decision."""
+
+        return bool(self.allowed and self.reason in VERIFIED_REASONS)
 
 
 def _csv_list(value: str) -> frozenset[str]:
@@ -77,51 +85,120 @@ def _channel_list(value: str) -> frozenset[str]:
     return frozenset(normalize_search_text(item) for item in value.split(",") if item.strip())
 
 
+def _channel_id_list(value: str) -> frozenset[str]:
+    return frozenset(item.strip().upper() for item in value.split(",") if item.strip())
+
+
+def _hash_list(value: str) -> frozenset[str]:
+    return frozenset(item.strip().lower() for item in value.split(",") if item.strip())
+
+
+def has_allowlist(settings: Settings | None = None) -> bool:
+    """True when the owner has explicitly approved at least one source."""
+
+    cfg = settings or get_settings()
+    return bool(
+        _csv_list(cfg.CONTENT_ALLOW_VIDEO_IDS)
+        or _channel_list(cfg.CONTENT_ALLOW_CHANNELS)
+        or _channel_id_list(cfg.CONTENT_ALLOW_CHANNEL_IDS)
+        or _hash_list(cfg.CONTENT_ALLOW_SUBTITLE_SHA256)
+    )
+
+
+def has_source_allowlist(settings: Settings | None = None) -> bool:
+    """True when an allowlist entry can match a YouTube result.
+
+    A subtitle digest can never match a search result, so a hash-only allowlist
+    must not let search spend Data API quota on results it would then drop.
+    """
+
+    cfg = settings or get_settings()
+    return bool(
+        _csv_list(cfg.CONTENT_ALLOW_VIDEO_IDS)
+        or _channel_list(cfg.CONTENT_ALLOW_CHANNELS)
+        or _channel_id_list(cfg.CONTENT_ALLOW_CHANNEL_IDS)
+    )
+
+
 def evaluate(
     meta: VideoMetadata,
     settings: Settings | None = None,
-    *,
-    check_length: bool = True,
 ) -> Decision:
-    """Return the allow/deny decision for one video.
+    """Return the allow/deny decision for one source.
 
-    ``check_length=False`` is the pre-flight call made before captions are
-    fetched: it applies the blocklist, allowlist and title rules but cannot
-    judge duration or cue count yet.
+    Called before captions are fetched (metadata only) and again before a
+    session is created (full metadata). It is deterministic, so both calls
+    agree.
     """
 
     cfg = settings or get_settings()
     if cfg.CONTENT_POLICY == "off":
-        return Decision(True, label="unverified", reason="policy_off")
+        return Decision(True, label=LABEL_UNVERIFIED, reason="policy_off")
 
     video_id = meta.video_id.strip().lower()
     channel = normalize_search_text(meta.author_name or "")
-    title = normalize_search_text(meta.title or "")
+    channel_id = (meta.channel_id or "").strip().upper()
+    subtitle_hash = (meta.subtitle_hash or "").strip().lower()
+    is_upload = meta.source == "upload"
 
     blocked_ids = _csv_list(cfg.CONTENT_BLOCK_VIDEO_IDS)
     blocked_channels = _channel_list(cfg.CONTENT_BLOCK_CHANNELS)
-    if video_id in blocked_ids or (channel and channel in blocked_channels):
-        return Decision(False, "video_blocked", "unverified", "blocklisted")
+    blocked_channel_ids = _channel_id_list(cfg.CONTENT_BLOCK_CHANNEL_IDS)
+    blocked_hashes = _hash_list(cfg.CONTENT_BLOCK_SUBTITLE_SHA256)
+    if (
+        (video_id and video_id in blocked_ids)
+        or (channel and channel in blocked_channels)
+        or (channel_id and channel_id in blocked_channel_ids)
+        or (subtitle_hash and subtitle_hash in blocked_hashes)
+    ):
+        return Decision(False, "video_blocked", LABEL_UNVERIFIED, "blocklisted")
 
     allow_ids = _csv_list(cfg.CONTENT_ALLOW_VIDEO_IDS)
     allow_channels = _channel_list(cfg.CONTENT_ALLOW_CHANNELS)
-    if allow_ids or allow_channels:
-        trusted = video_id in allow_ids or (channel and channel in allow_channels)
-        if not trusted:
-            return Decision(False, "content_not_lecture", "unverified", "outside_allowlist")
-        return Decision(True, label="lecture", reason="allowlist")
+    allow_channel_ids = _channel_id_list(cfg.CONTENT_ALLOW_CHANNEL_IDS)
+    allow_hashes = _hash_list(cfg.CONTENT_ALLOW_SUBTITLE_SHA256)
+    allowlist = bool(allow_ids or allow_channels or allow_channel_ids or allow_hashes)
 
-    # No metadata means no evidence. Fail open, but never claim it is a lecture.
-    if not meta.oembed_checked:
-        return Decision(True, label="unverified", reason="metadata_unavailable")
+    if is_upload:
+        # A subtitle file cannot prove which video it came from, so the video id
+        # is irrelevant here. The file is private by default; only an approved
+        # digest makes it shareable.
+        if subtitle_hash and subtitle_hash in allow_hashes:
+            return Decision(
+                True, label=LABEL_TEXT_SOURCE, reason="allowlist:subtitle_sha256"
+            )
+        return Decision(
+            True, label=LABEL_TEXT_SOURCE, reason="upload_unverified"
+        )
 
-    if any(pattern in title for pattern in NON_LECTURE_PATTERNS):
-        return Decision(False, "content_not_lecture", "unverified", "title_pattern")
+    if allowlist:
+        if video_id and video_id in allow_ids:
+            return Decision(True, label=LABEL_LECTURE, reason="allowlist:video")
+        if channel_id and channel_id in allow_channel_ids:
+            return Decision(True, label=LABEL_LECTURE, reason="allowlist:channel_id")
+        if channel and channel in allow_channels:
+            # Legacy fallback: channel names can be renamed, so a video id or a
+            # channel id is preferred.
+            return Decision(True, label=LABEL_LECTURE, reason="allowlist:channel_name")
+        return Decision(
+            False,
+            "content_not_lecture",
+            LABEL_UNVERIFIED,
+            "outside_allowlist"
+            if (meta.oembed_checked or channel_id)
+            else "allowlist_metadata_unavailable",
+        )
 
-    if check_length and (
-        meta.cue_count < cfg.CONTENT_MIN_CUES
-        or meta.duration_seconds < cfg.CONTENT_MIN_DURATION_SECONDS
-    ):
-        return Decision(False, "content_too_short", "unverified", "too_short")
+    if cfg.CONTENT_REQUIRE_ALLOWLIST:
+        # An empty allowlist is a configuration mistake. Refusing is the honest
+        # answer: the owner has not approved any source yet.
+        return Decision(
+            False,
+            "allowlist_not_configured",
+            LABEL_UNVERIFIED,
+            "allowlist_not_configured",
+        )
 
-    return Decision(True, label="lecture", reason="heuristics_passed")
+    # Explicit opt-out only. The source is usable but never called a lecture,
+    # so it cannot be shared or presented as verified.
+    return Decision(True, label=LABEL_UNVERIFIED, reason="allowlist_not_required")

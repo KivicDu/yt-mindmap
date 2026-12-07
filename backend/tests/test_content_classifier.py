@@ -179,11 +179,16 @@ class TestClassifierCache:
 def classifier_on(monkeypatch):
     settings = get_settings()
     monkeypatch.setattr(settings, "CONTENT_POLICY", "enforce")
+    # ADR 0019: layer 2 is only reachable when the owner opts out of the
+    # allowlist. The fixture does that explicitly; production defaults to on.
+    monkeypatch.setattr(settings, "CONTENT_REQUIRE_ALLOWLIST", False)
     monkeypatch.setattr(settings, "CONTENT_CLASSIFIER_ENABLED", True)
     monkeypatch.setattr(settings, "CONTENT_ALLOW_CHANNELS", "")
     monkeypatch.setattr(settings, "CONTENT_ALLOW_VIDEO_IDS", "")
+    monkeypatch.setattr(settings, "CONTENT_ALLOW_CHANNEL_IDS", "")
     monkeypatch.setattr(settings, "CONTENT_BLOCK_CHANNELS", "")
     monkeypatch.setattr(settings, "CONTENT_BLOCK_VIDEO_IDS", "")
+    monkeypatch.setattr(settings, "CONTENT_BLOCK_CHANNEL_IDS", "")
     content_classifier.reset_classifier_cache()
     fake_oembed(monkeypatch)
     fake_captions(monkeypatch)
@@ -222,14 +227,15 @@ def test_not_lecture_video_is_refused(classifier_on, monkeypatch):
     assert main_module.sessions == {}
 
 
-def test_classifier_confirms_a_video_without_oembed(classifier_on, monkeypatch):
+def test_classifier_can_reject_but_never_promotes_a_guess(classifier_on, monkeypatch):
     fake_oembed(monkeypatch, offline=True)
     monkeypatch.setattr(content_classifier, "ai_engine", FakeAI([VERDICT]))
 
     response = _post()
 
     assert response.status_code == 200
-    assert response.json()["content_label"] == "lecture"
+    assert response.json()["content_label"] == "unverified"
+    assert response.json()["content_verified"] is False
 
 
 def test_allowlisted_video_skips_the_classifier(classifier_on, monkeypatch):
@@ -252,7 +258,7 @@ def test_classifier_outage_fails_open(classifier_on, monkeypatch):
     response = _post()
 
     assert response.status_code == 200
-    assert response.json()["content_label"] == "lecture"
+    assert response.json()["content_label"] == "unverified"
 
 
 def test_flag_on_feeds_images_to_the_classifier(classifier_on, monkeypatch):

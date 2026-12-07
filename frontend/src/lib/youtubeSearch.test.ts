@@ -19,7 +19,7 @@ describe('formatDuration', () => {
 })
 
 describe('searchYouTube', () => {
-  it('sends the query and decodes the study-field and fit badges', async () => {
+  it('sends the query and decodes an approved result', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -33,8 +33,9 @@ describe('searchYouTube', () => {
               duration_seconds: 750,
               topic_code: 'toan-hoc',
               topic_label: 'Toán học',
-              fit: 'likely',
-              fit_label: 'Có vẻ là bài giảng',
+              channel_id: 'UCtoanhoc000000000000001',
+              fit: 'approved',
+              fit_label: 'Nguồn đã duyệt',
               fit_reason: null,
             },
           ],
@@ -51,7 +52,8 @@ describe('searchYouTube', () => {
 
     expect(fetchMock.mock.calls[0]?.[0]).toContain('/youtube/search?q=to%C3%A1n+h%E1%BB%8Dc')
     expect(result.items[0]?.topic_label).toBe('Toán học')
-    expect(result.items[0]?.fit).toBe('likely')
+    expect(result.items[0]?.fit).toBe('approved')
+    expect(result.items[0]?.channel_id).toBe('UCtoanhoc000000000000001')
     expect(result.next_page_token).toBe('next')
   })
 

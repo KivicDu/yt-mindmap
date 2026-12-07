@@ -1,4 +1,4 @@
-"""Layer-1 content gate: pure rules plus the /transcript integration path."""
+"""ADR 0019: the allowlist is the gate, not a hint."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,12 +11,15 @@ from app.services.content_policy import VideoMetadata, evaluate
 def settings(**overrides) -> Settings:
     defaults = {
         "CONTENT_POLICY": "enforce",
+        "CONTENT_REQUIRE_ALLOWLIST": True,
         "CONTENT_ALLOW_CHANNELS": "",
+        "CONTENT_ALLOW_CHANNEL_IDS": "",
         "CONTENT_ALLOW_VIDEO_IDS": "",
+        "CONTENT_ALLOW_SUBTITLE_SHA256": "",
         "CONTENT_BLOCK_CHANNELS": "",
+        "CONTENT_BLOCK_CHANNEL_IDS": "",
         "CONTENT_BLOCK_VIDEO_IDS": "",
-        "CONTENT_MIN_DURATION_SECONDS": 180,
-        "CONTENT_MIN_CUES": 20,
+        "CONTENT_BLOCK_SUBTITLE_SHA256": "",
     }
     defaults.update(overrides)
     return Settings(**defaults)
@@ -27,6 +30,7 @@ def lecture_meta(**overrides) -> VideoMetadata:
         "video_id": "abcdefghijk",
         "title": "Introduction to biology",
         "author_name": "Teacher",
+        "channel_id": "UCteacher0000000000000000",
         "oembed_checked": True,
         "cue_count": 120,
         "duration_seconds": 600.0,
@@ -39,11 +43,16 @@ def lecture_meta(**overrides) -> VideoMetadata:
 def enforced(monkeypatch):
     settings = get_settings()
     monkeypatch.setattr(settings, "CONTENT_POLICY", "enforce")
+    monkeypatch.setattr(settings, "CONTENT_REQUIRE_ALLOWLIST", True)
     for name in (
         "CONTENT_ALLOW_CHANNELS",
+        "CONTENT_ALLOW_CHANNEL_IDS",
         "CONTENT_ALLOW_VIDEO_IDS",
+        "CONTENT_ALLOW_SUBTITLE_SHA256",
         "CONTENT_BLOCK_CHANNELS",
+        "CONTENT_BLOCK_CHANNEL_IDS",
         "CONTENT_BLOCK_VIDEO_IDS",
+        "CONTENT_BLOCK_SUBTITLE_SHA256",
     ):
         monkeypatch.setattr(settings, name, "")
     yield
@@ -98,7 +107,8 @@ def fake_oembed(monkeypatch, *, title="A lecture", channel="Teacher", offline=Fa
 def fake_captions(monkeypatch, cues=120):
     def fetch(_url, _lang=None):
         entries = [
-            {"start": index * 2.0, "duration": 2.0, "text": f"cue {index}"} for index in range(cues)
+            {"start": index * 2.0, "duration": 2.0, "text": f"cue {index}"}
+            for index in range(cues)
         ]
         return entries, "en"
 
@@ -106,12 +116,30 @@ def fake_captions(monkeypatch, cues=120):
 
 
 def test_policy_off_keeps_the_old_behaviour():
-    decision = evaluate(lecture_meta(title="Official music video"), settings(CONTENT_POLICY="off"))
+    decision = evaluate(
+        lecture_meta(title="Official music video"), settings(CONTENT_POLICY="off")
+    )
     assert decision.allowed is True
     assert decision.label == "unverified"
+    assert decision.verified is False
 
 
-def test_blocklist_refuses_an_explicit_video_and_channel():
+def test_empty_allowlist_refuses_by_default():
+    decision = evaluate(lecture_meta(), settings())
+    assert decision.allowed is False
+    assert decision.code == "allowlist_not_configured"
+    assert decision.verified is False
+
+
+def test_owner_can_explicitly_opt_out_of_the_allowlist():
+    decision = evaluate(lecture_meta(), settings(CONTENT_REQUIRE_ALLOWLIST=False))
+    assert decision.allowed is True
+    # Usable, but never claimed as an approved lecture.
+    assert decision.label == "unverified"
+    assert decision.verified is False
+
+
+def test_blocklist_refuses_every_identifier():
     by_id = evaluate(
         lecture_meta(video_id="BADVIDEOID1"),
         settings(CONTENT_BLOCK_VIDEO_IDS="badvideoid1"),
@@ -120,48 +148,75 @@ def test_blocklist_refuses_an_explicit_video_and_channel():
         lecture_meta(author_name="Sensitive Channel"),
         settings(CONTENT_BLOCK_CHANNELS="nhay cam, sensitive channel"),
     )
-    assert by_id.allowed is False and by_id.code == "video_blocked"
-    assert by_channel.allowed is False and by_channel.code == "video_blocked"
+    by_channel_id = evaluate(
+        lecture_meta(channel_id="UCbad0000000000000000000"),
+        settings(CONTENT_BLOCK_CHANNEL_IDS="ucbad0000000000000000000"),
+    )
+    by_hash = evaluate(
+        lecture_meta(subtitle_hash="a" * 64, source="upload"),
+        settings(CONTENT_BLOCK_SUBTITLE_SHA256="a" * 64),
+    )
+    for decision in (by_id, by_channel, by_channel_id, by_hash):
+        assert decision.allowed is False
+        assert decision.code == "video_blocked"
 
 
-def test_allowlist_is_closed_but_trusts_a_match():
-    miss = evaluate(lecture_meta(author_name="Random"), settings(CONTENT_ALLOW_CHANNELS="Teacher"))
-    hit = evaluate(
+def test_allowlist_is_closed_but_trusts_every_approved_key():
+    miss = evaluate(
+        lecture_meta(author_name="Random", channel_id="UCrandom000000000000000"),
+        settings(CONTENT_ALLOW_CHANNELS="Teacher"),
+    )
+    by_video = evaluate(
+        lecture_meta(), settings(CONTENT_ALLOW_VIDEO_IDS="abcdefghijk")
+    )
+    by_channel_id = evaluate(
+        lecture_meta(),
+        settings(CONTENT_ALLOW_CHANNEL_IDS="ucteacher0000000000000000"),
+    )
+    by_channel_name = evaluate(
         lecture_meta(author_name="Giáo viên"),
-        settings(CONTENT_ALLOW_CHANNELS="giao vien", CONTENT_MIN_CUES=9999),
+        settings(CONTENT_ALLOW_CHANNELS="giao vien"),
     )
     assert miss.allowed is False and miss.code == "content_not_lecture"
-    assert hit.allowed is True and hit.label == "lecture"
+    for decision in (by_video, by_channel_id, by_channel_name):
+        assert decision.allowed is True
+        assert decision.label == "lecture"
+        assert decision.verified is True
 
 
-def test_missing_oembed_fails_open_but_never_claims_a_lecture():
-    decision = evaluate(lecture_meta(oembed_checked=False), settings())
-    assert decision.allowed is True
-    assert decision.label == "unverified"
-    assert decision.reason == "metadata_unavailable"
-
-
-def test_music_title_is_refused_after_accent_folding():
-    decision = evaluate(lecture_meta(title="Bài hát Ca Nhạc Official MV"), settings())
-    assert decision.allowed is False
-    assert decision.code == "content_not_lecture"
-    assert decision.reason == "title_pattern"
-
-
-def test_short_or_sparse_captions_are_refused():
-    too_short = evaluate(lecture_meta(cue_count=8, duration_seconds=90.0), settings())
-    assert too_short.allowed is False and too_short.code == "content_too_short"
-
-    normal = evaluate(lecture_meta(cue_count=120, duration_seconds=600.0), settings())
-    assert normal.allowed is True and normal.label == "lecture"
-
-
-def test_preflight_skips_length_checks():
+def test_allowlist_mode_fails_closed_without_metadata():
     decision = evaluate(
-        lecture_meta(cue_count=0, duration_seconds=0.0), settings(), check_length=False
+        lecture_meta(oembed_checked=False, author_name=None, channel_id=None),
+        settings(CONTENT_ALLOW_CHANNELS="Teacher"),
+    )
+    assert decision.allowed is False
+    assert decision.reason == "allowlist_metadata_unavailable"
+    assert decision.verified is False
+
+
+def test_a_video_id_allowlist_entry_works_without_oembed():
+    decision = evaluate(
+        lecture_meta(oembed_checked=False, author_name=None, channel_id=None),
+        settings(CONTENT_ALLOW_VIDEO_IDS="abcdefghijk"),
     )
     assert decision.allowed is True
-    assert decision.label == "lecture"
+    assert decision.verified is True
+
+
+def test_upload_is_private_text_until_its_digest_is_approved():
+    unverified = evaluate(
+        lecture_meta(video_id="", subtitle_hash="b" * 64, source="upload"),
+        settings(CONTENT_ALLOW_VIDEO_IDS="abcdefghijk"),
+    )
+    verified = evaluate(
+        lecture_meta(video_id="", subtitle_hash="b" * 64, source="upload"),
+        settings(CONTENT_ALLOW_SUBTITLE_SHA256="b" * 64),
+    )
+    assert unverified.allowed is True
+    assert unverified.label == "text_source"
+    assert unverified.verified is False
+    assert verified.allowed is True
+    assert verified.verified is True
 
 
 def test_blocked_video_never_reaches_the_transcript_client(enforced, monkeypatch):
@@ -197,33 +252,40 @@ def test_allowlist_miss_is_refused_before_any_fetch(enforced, monkeypatch):
     assert response.json()["detail"]["code"] == "content_not_lecture"
 
 
-def test_allowed_lecture_creates_a_labelled_session(enforced, monkeypatch):
-    client = TestClient(main_module.app)
-    fake_oembed(monkeypatch, channel="Teacher")
-    fake_captions(monkeypatch)
+def test_empty_allowlist_refuses_before_any_fetch(enforced, monkeypatch):
+    def must_not_run(*args, **kwargs):
+        raise AssertionError("an unconfigured gate must not fetch captions")
 
-    response = client.post("/transcript", json={"url": "https://youtu.be/abcdefghijk"})
-
-    assert response.status_code == 200
-    assert response.json()["content_label"] == "lecture"
-    session = next(iter(main_module.sessions.values()))
-    assert session["content_label"] == "lecture"
-
-
-def test_short_video_is_refused_after_captions_are_read(enforced, monkeypatch):
+    monkeypatch.setattr(main_module, "fetch_transcript", must_not_run)
     fake_oembed(monkeypatch)
-    fake_captions(monkeypatch, cues=4)
 
     response = TestClient(main_module.app).post(
         "/transcript", json={"url": "https://youtu.be/abcdefghijk"}
     )
 
     assert response.status_code == 422
-    assert response.json()["detail"]["code"] == "content_too_short"
-    assert main_module.sessions == {}
+    assert response.json()["detail"]["code"] == "allowlist_not_configured"
 
 
-def test_oembed_outage_still_lets_the_learner_study(enforced, monkeypatch):
+def test_allowed_lecture_creates_a_verified_session(enforced, monkeypatch):
+    client = TestClient(main_module.app)
+    monkeypatch.setattr(get_settings(), "CONTENT_ALLOW_CHANNELS", "Teacher")
+    fake_oembed(monkeypatch, channel="Teacher")
+    fake_captions(monkeypatch)
+
+    response = client.post("/transcript", json={"url": "https://youtu.be/abcdefghijk"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["content_label"] == "lecture"
+    assert body["content_verified"] is True
+    session = next(iter(main_module.sessions.values()))
+    assert session["content_label"] == "lecture"
+    assert session["video_author"] == "Teacher"
+
+
+def test_oembed_outage_still_works_for_an_allowed_video_id(enforced, monkeypatch):
+    monkeypatch.setattr(get_settings(), "CONTENT_ALLOW_VIDEO_IDS", "abcdefghijk")
     fake_oembed(monkeypatch, offline=True)
     fake_captions(monkeypatch)
 
@@ -232,4 +294,17 @@ def test_oembed_outage_still_lets_the_learner_study(enforced, monkeypatch):
     )
 
     assert response.status_code == 200
-    assert response.json()["content_label"] == "unverified"
+    assert response.json()["content_verified"] is True
+
+
+def test_oembed_outage_without_proof_is_refused(enforced, monkeypatch):
+    monkeypatch.setattr(get_settings(), "CONTENT_ALLOW_CHANNELS", "Teacher")
+    fake_oembed(monkeypatch, offline=True)
+    fake_captions(monkeypatch)
+
+    response = TestClient(main_module.app).post(
+        "/transcript", json={"url": "https://youtu.be/abcdefghijk"}
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "content_not_lecture"

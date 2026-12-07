@@ -60,12 +60,20 @@ class Project(Base, TimestampMixin):
         String(20), default="paper", server_default="paper", nullable=False
     )
 
-    # Layer-3 share policy: only a video confirmed as a lecture (allowlist or
-    # classifier) may get a public link. Defaults to false, so old rows and
+    # Layer-3 share policy: only a source the owner approved (or an approved
+    # subtitle digest) may get a public link. Defaults to false, so old rows and
     # uploaded subtitle files start closed rather than leaking by default.
     content_verified: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false(), nullable=False
     )
+
+    # ADR 0019: what the gate saw when it approved the source. Reopening a
+    # project re-runs the gate, so these fields must survive a save: without
+    # them a channel-id allowlist entry could not be checked again.
+    video_author: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    video_channel_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # SHA-256 of the normalised cue text; never the file bytes.
+    subtitle_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     # Free-form labels ("math", "ai", "ôn thi") used to group projects.
     # A JSON list keeps tags cheap to read with the row; the list endpoint

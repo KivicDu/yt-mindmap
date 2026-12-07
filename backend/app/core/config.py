@@ -126,18 +126,28 @@ class Settings(BaseSettings):
     # otherwise a client could spoof the header and dodge IP limits.
     TRUST_PROXY_HEADERS: bool = False
 
-    # Layer-1 content gate. `enforce` checks every YouTube URL before a map is
-    # built; `off` keeps the old "any video with captions" behaviour. The
-    # allow/block lists are comma-separated channel names or 11-char video ids.
-    # An empty list means "no explicit rule"; a non-empty allowlist is a
-    # closed list, which is the safe way to demo or run a private instance.
+    # Layer-1 content gate. `enforce` refuses any source the owner has not
+    # approved; `off` keeps the legacy "any video with captions" behaviour.
+    # Allow/block lists are comma-separated channel names, channel ids (UC…),
+    # 11-char video ids or SHA-256 subtitle digests.
     CONTENT_POLICY: Literal["off", "enforce"] = "enforce"
+    # ADR 0019: the allowlist is the gate, not a hint. Channel ids are the
+    # primary key because a channel can rename itself; a video id is the
+    # exception for a mixed channel. Channel names stay supported for existing
+    # deployments but are the weakest match.
+    CONTENT_REQUIRE_ALLOWLIST: bool = True
     CONTENT_ALLOW_CHANNELS: str = ""
+    CONTENT_ALLOW_CHANNEL_IDS: str = ""
     CONTENT_ALLOW_VIDEO_IDS: str = ""
+    # A subtitle file has no video to check, so the owner approves its digest
+    # instead. Digests are SHA-256 of the normalised cue text, never the bytes.
+    CONTENT_ALLOW_SUBTITLE_SHA256: str = ""
     CONTENT_BLOCK_CHANNELS: str = ""
+    CONTENT_BLOCK_CHANNEL_IDS: str = ""
     CONTENT_BLOCK_VIDEO_IDS: str = ""
-    CONTENT_MIN_DURATION_SECONDS: int = 180
-    CONTENT_MIN_CUES: int = 20
+    CONTENT_BLOCK_SUBTITLE_SHA256: str = ""
+    # Deterministic text scan for uploaded subtitles (no provider, no frames).
+    CONTENT_SUBTITLE_SCAN_ENABLED: bool = True
 
     # Layer-2 classifier. One small AI call on the first cues of a new video;
     # results are cached per video, so a replay costs nothing. `off` skips the
