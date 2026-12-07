@@ -1,3 +1,7 @@
+/* Hallmark · genre: modern-minimal · theme: terrazzo (off-white) · shape: notice · scope: component · system pass, not a Hallmark run · v2.0.0
+ * critique: P4 H4 E4 S4 R4 V4 · weakest: S, a toast interrupts, so it earns a hard frame and nothing else
+ * keeps: every tone, message and action; adds: square dot, ink frame, offset shadow
+ * waive 23 · the rust signal is one thin rule and one focus mark, far under 5% of the surface */
 /* Toast stack — quiet paper cards that never cover the player controls. */
 .toast-stack {
   position: fixed;
@@ -7,7 +11,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  width: min(380px, calc(100vw - 32px));
+  width: 380px;
+  max-width: calc(100% - 32px);
   pointer-events: none;
 }
 
@@ -15,11 +20,11 @@
   display: flex;
   align-items: flex-start;
   gap: var(--sp-2);
-  padding: 10px 10px 10px 12px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-lg);
+  padding: 11px 11px 11px 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
   background: var(--surface-raised);
-  box-shadow: var(--shadow-float);
+  box-shadow: 6px 6px 0 var(--line-2);
   color: var(--ink);
   pointer-events: auto;
   animation: toast-in var(--t) var(--ease);
@@ -41,7 +46,7 @@
   width: 7px;
   height: 7px;
   margin-top: 7px;
-  border-radius: 50%;
+  border-radius: 0;
   background: var(--ink-3);
 }
 
@@ -63,10 +68,10 @@
 .toast__action {
   flex: none;
   padding: 2px 8px;
-  border: 1px solid var(--accent-line);
-  border-radius: var(--r-sm);
-  background: var(--accent-soft);
-  color: var(--accent-ink);
+  border: 1px solid var(--signal);
+  border-radius: 0;
+  background: var(--signal-soft);
+  color: var(--ink);
   font: 600 var(--fs-xs) / 1.6 var(--sans);
   cursor: pointer;
 }
@@ -94,7 +99,7 @@
 }
 
 .toast__close:hover {
-  background: var(--hover);
+  background: var(--paper-2);
   color: var(--ink);
 }
 

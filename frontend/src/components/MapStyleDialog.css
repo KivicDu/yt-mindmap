@@ -1,3 +1,7 @@
+/* Hallmark · genre: modern-minimal · theme: terrazzo (off-white) · shape: sheet over the map · scope: component · system pass, not a Hallmark run · v2.0.0
+ * critique: P4 H4 E4 S4 R4 V4 · weakest: S, a look-picker is still one ruled sheet over the map, not a second app
+ * keeps: both groups, every swatch, layout preview, close and confirm; adds: ink frame, offset shadow, square options
+ * waive 23 · the rust signal is one thin rule and one focus mark, far under 5% of the surface */
 /* The "choose a look" dialog: a paper card with two radio groups. */
 .mstyle-backdrop {
   position: fixed;
@@ -6,7 +10,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(28, 27, 25, 0.34);
+  background: var(--scrim);
   animation: mstyle-fade var(--t-fast) var(--ease);
 }
 
@@ -14,11 +18,11 @@
   width: min(760px, 100%);
   max-height: min(88dvh, 760px);
   overflow-y: auto;
-  padding: 20px 22px 18px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-lg);
+  padding: 22px 24px 20px;
+  border: var(--rule) solid var(--ink);
+  border-radius: 0;
   background: var(--surface-raised);
-  box-shadow: var(--shadow-float);
+  box-shadow: 10px 10px 0 var(--line-2);
 }
 
 .mstyle-head {
@@ -29,19 +33,18 @@
 }
 
 .mstyle-eyebrow {
-  color: var(--ink-3);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .mstyle-head h2 {
-  margin: 3px 0 0;
+  margin: 2px 0 0;
   color: var(--ink);
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .mstyle-lede {
@@ -56,10 +59,10 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 30px;
-  height: 30px;
-  border: 1px solid transparent;
-  border-radius: var(--r-sm);
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid var(--line-2);
+  border-radius: 0;
   background: transparent;
   color: var(--ink-3);
   cursor: pointer;
@@ -82,11 +85,11 @@
 
 .mstyle-section-title {
   margin: 0 0 10px;
-  color: var(--ink-3);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-2);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 /* ---------- palettes ---------- */
@@ -99,10 +102,10 @@
 
 .mstyle-palette {
   display: grid;
-  gap: 5px;
-  padding: 10px 11px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  gap: 6px;
+  padding: 11px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 0;
   background: var(--paper);
   text-align: left;
   cursor: pointer;
@@ -112,14 +115,14 @@
 }
 
 .mstyle-palette:hover {
-  border-color: var(--line-strong);
+  border-color: var(--ink-3);
   background: var(--paper-2);
 }
 
 .mstyle-palette.is-active {
-  border-color: var(--accent);
-  background: var(--accent-soft-2);
-  box-shadow: inset 0 0 0 1px var(--accent-line);
+  border-color: var(--ink);
+  background: var(--signal-soft);
+  box-shadow: inset 0 0 0 2px var(--signal);
 }
 
 .mstyle-swatches {
@@ -129,8 +132,8 @@
 
 .mstyle-swatches span {
   width: 100%;
-  height: 9px;
-  border-radius: 999px;
+  height: 10px;
+  border-radius: 0;
 }
 
 .mstyle-palette-name {
@@ -157,9 +160,9 @@
   display: grid;
   justify-items: center;
   gap: 6px;
-  padding: 10px 12px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  padding: 11px 12px 13px;
+  border: 1px solid var(--line-2);
+  border-radius: 0;
   background: var(--paper);
   text-align: center;
   cursor: pointer;
@@ -169,14 +172,14 @@
 }
 
 .mstyle-layout:hover {
-  border-color: var(--line-strong);
+  border-color: var(--ink-3);
   background: var(--paper-2);
 }
 
 .mstyle-layout.is-active {
-  border-color: var(--accent);
-  background: var(--accent-soft-2);
-  box-shadow: inset 0 0 0 1px var(--accent-line);
+  border-color: var(--ink);
+  background: var(--signal-soft);
+  box-shadow: inset 0 0 0 2px var(--signal);
 }
 
 .mstyle-preview {
@@ -204,9 +207,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 20px;
+  margin-top: 22px;
   padding-top: 14px;
-  border-top: 1px solid var(--line);
+  border-top: var(--rule) solid var(--ink);
 }
 
 .mstyle-summary {
@@ -221,32 +224,35 @@
 
 .mstyle-ghost,
 .mstyle-confirm {
-  padding: 8px 14px;
-  border-radius: var(--r-sm);
-  font-size: 12.5px;
-  font-weight: 600;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 0;
+  font-size: 13.5px;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .mstyle-ghost {
-  border: 1px solid var(--line-2);
+  border: 1.5px solid var(--line-2);
   background: transparent;
   color: var(--ink-2);
 }
 
 .mstyle-ghost:hover {
+  border-color: var(--ink);
   background: var(--paper-2);
   color: var(--ink);
 }
 
 .mstyle-confirm {
-  border: 1px solid transparent;
-  background: var(--accent);
-  color: var(--accent-contrast);
+  border: var(--rule) solid var(--ink);
+  background: var(--ink);
+  color: var(--ink-inverse);
 }
 
 .mstyle-confirm:hover {
-  background: var(--accent-hover);
+  background: var(--ink-2);
+  border-color: var(--ink-2);
 }
 
 .mstyle-ghost:focus-visible,
@@ -254,7 +260,7 @@
 .mstyle-palette:focus-visible,
 .mstyle-layout:focus-visible,
 .mstyle-close:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--rule) solid var(--signal);
   outline-offset: 2px;
 }
 

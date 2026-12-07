@@ -43,7 +43,7 @@ function VerifyEmail() {
 
   if (phase === 'loading') {
     return (
-      <AccountShell eyebrow="XÁC MINH EMAIL" title="Đang xác minh…">
+      <AccountShell eyebrow="Xác minh email" title="Đang xác minh…">
         <p className="account-text">Chỉ mất một giây, bạn đợi nhé.</p>
       </AccountShell>
     )
@@ -51,7 +51,7 @@ function VerifyEmail() {
 
   if (phase === 'success') {
     return (
-      <AccountShell eyebrow="XÁC MINH EMAIL" title="Email đã được xác minh" tone="ok">
+      <AccountShell eyebrow="Xác minh email" title="Email đã được xác minh" tone="ok">
         <p className="account-text">
           <strong>{email}</strong> đã được xác minh. Lời mời chia sẻ gửi tới địa chỉ này
           giờ sẽ mở đúng vào tài khoản của bạn.
@@ -75,7 +75,7 @@ function VerifyEmail() {
   }
 
   return (
-    <AccountShell eyebrow="XÁC MINH EMAIL" title="Chưa xác minh được" tone="error">
+    <AccountShell eyebrow="Xác minh email" title="Chưa xác minh được" tone="error">
       <p className="account-text">{message}</p>
       <div className="account-actions">
         {status === 'authenticated' ? (

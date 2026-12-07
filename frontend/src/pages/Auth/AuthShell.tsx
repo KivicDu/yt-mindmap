@@ -46,7 +46,10 @@ function AuthShell({ mode, mascotMood, caretPosition, focusTarget, children }: A
       </section>
 
       <footer className="auth-note">
-        <span>yt-mindmap</span>
+        <span className="auth-note-brand">
+          <img src="/yt-mindmap-icon.png" alt="" width={18} height={18} aria-hidden="true" />
+          yt-mindmap
+        </span>
         <span>Biến bài giảng thành nội dung dễ ôn tập.</span>
         <nav className="auth-note-links" aria-label="Pháp lý">
           <Link to="/privacy">Quyền riêng tư</Link>

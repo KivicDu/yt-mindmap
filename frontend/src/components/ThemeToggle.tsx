@@ -5,10 +5,17 @@ import './ThemeToggle.css'
  * One button that flips between light and dark. It shows the mode you would
  * switch *to*, which is the convention people already know from GitHub docs.
  */
-function ThemeToggle() {
+function ThemeToggle({
+  labels,
+}: {
+  labels?: { toDark: string; toLight: string }
+}) {
   const { resolved, toggle } = useTheme()
   const target = resolved === 'dark' ? 'light' : 'dark'
-  const label = target === 'dark' ? 'Chuyển sang giao diện tối' : 'Chuyển sang giao diện sáng'
+  const label =
+    target === 'dark'
+      ? labels?.toDark ?? 'Chuyển sang giao diện tối'
+      : labels?.toLight ?? 'Chuyển sang giao diện sáng'
 
   return (
     <button

@@ -12,15 +12,22 @@ import type { ReactNode } from 'react'
 
 export type ThemeChoice = 'light' | 'dark' | 'system'
 export type ResolvedTheme = 'light' | 'dark'
+export type PaletteChoice = 'sage' | 'slate' | 'terracotta'
 
 const STORAGE_KEY = 'ytmm:theme'
-const DARK_META = '#16150f'
-const LIGHT_META = '#faf9f6'
+const PALETTE_STORAGE_KEY = 'ytmm:palette'
+const THEME_META_COLORS: Record<PaletteChoice, { light: string; dark: string }> = {
+  sage: { light: '#faf9f6', dark: '#16150f' },
+  slate: { light: '#f5f7f8', dark: '#151a20' },
+  terracotta: { light: '#faf7f2', dark: '#1c1714' },
+}
 
 interface ThemeContextValue {
   choice: ThemeChoice
   resolved: ResolvedTheme
+  palette: PaletteChoice
   setChoice: (choice: ThemeChoice) => void
+  setPalette: (palette: PaletteChoice) => void
   toggle: () => void
 }
 
@@ -36,6 +43,16 @@ function readStoredChoice(): ThemeChoice {
   return 'light'
 }
 
+function readStoredPalette(): PaletteChoice {
+  try {
+    const value = localStorage.getItem(PALETTE_STORAGE_KEY)
+    if (value === 'slate' || value === 'terracotta') return value
+  } catch {
+    // Storage can be blocked (private mode, embedded webview).
+  }
+  return 'sage'
+}
+
 function readSystemTheme(): ResolvedTheme {
   if (typeof window === 'undefined' || !window.matchMedia) return 'light'
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
@@ -43,6 +60,7 @@ function readSystemTheme(): ResolvedTheme {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [choice, setChoiceState] = useState<ThemeChoice>(readStoredChoice)
+  const [palette, setPaletteState] = useState<PaletteChoice>(readStoredPalette)
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(readSystemTheme)
   const resolved: ResolvedTheme = choice === 'system' ? systemTheme : choice
   const hasPainted = useRef(false)
@@ -57,9 +75,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const root = document.documentElement
     root.dataset.theme = resolved
+    root.dataset.palette = palette
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', resolved === 'dark' ? DARK_META : LIGHT_META)
+      ?.setAttribute('content', THEME_META_COLORS[palette][resolved])
 
     // Fade colours only when the user switches, not on the first render.
     if (!hasPainted.current) {
@@ -73,7 +92,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       window.clearTimeout(timer)
       root.classList.remove('is-theme-switching')
     }
-  }, [resolved])
+  }, [palette, resolved])
 
   const setChoice = useCallback((next: ThemeChoice) => {
     setChoiceState(next)
@@ -84,13 +103,22 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const setPalette = useCallback((next: PaletteChoice) => {
+    setPaletteState(next)
+    try {
+      localStorage.setItem(PALETTE_STORAGE_KEY, next)
+    } catch {
+      // Ignore storage failures; the in-memory choice still applies.
+    }
+  }, [])
+
   const toggle = useCallback(() => {
     setChoice(resolved === 'dark' ? 'light' : 'dark')
   }, [resolved, setChoice])
 
   const value = useMemo(
-    () => ({ choice, resolved, setChoice, toggle }),
-    [choice, resolved, setChoice, toggle],
+    () => ({ choice, resolved, palette, setChoice, setPalette, toggle }),
+    [choice, resolved, palette, setChoice, setPalette, toggle],
   )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

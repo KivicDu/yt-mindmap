@@ -49,10 +49,12 @@ h4,
 h5,
 h6 {
   margin: 0;
-  font-weight: 600;
-  line-height: 1.18;
+  font-family: var(--display);
+  font-weight: 700;
+  line-height: 1.12;
   letter-spacing: -0.02em;
   color: var(--ink);
+  text-wrap: balance;
 }
 
 h1 {
@@ -127,9 +129,9 @@ hr {
    ============================================================ */
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--signal);
   outline-offset: 2px;
-  border-radius: var(--r-xs);
+  border-radius: 0;
 }
 
 /* Skip link: out of the way until a keyboard user asks for it. */
@@ -139,13 +141,13 @@ hr {
   left: 8px;
   z-index: 200;
   padding: 8px 14px;
-  border: 1px solid var(--accent-line);
-  border-radius: var(--r-sm);
+  border: var(--rule) solid var(--ink);
+  border-radius: 0;
   background: var(--surface-raised);
-  box-shadow: var(--shadow-float);
-  color: var(--accent-ink);
+  box-shadow: 4px 4px 0 var(--line-2);
+  color: var(--ink);
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 500;
   transform: translateY(-160%);
   transition: transform var(--t-fast) var(--ease);
 }
@@ -249,8 +251,8 @@ html.is-theme-switching *::after {
   gap: var(--sp-2);
   height: 34px;
   padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: var(--r-md);
+  border: 1.5px solid transparent;
+  border-radius: 0;
   font-size: 13.5px;
   font-weight: 500;
   line-height: 1;
@@ -270,7 +272,11 @@ html.is-theme-switching *::after {
 }
 
 .btn:disabled {
-  opacity: 0.45;
+  border-color: var(--line-2);
+  background: var(--paper-2);
+  color: var(--ink-3);
+  opacity: 1;
+  cursor: not-allowed;
 }
 
 .btn svg {
@@ -283,41 +289,40 @@ html.is-theme-switching *::after {
   height: 28px;
   padding: 0 10px;
   gap: 6px;
-  border-radius: var(--r-sm);
   font-size: 12.5px;
 }
 
 .btn--primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
-  box-shadow: var(--shadow-1);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ink-inverse);
+  box-shadow: none;
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+  background: var(--ink-2);
+  border-color: var(--ink-2);
 }
 
 .btn--soft {
-  background: var(--accent-soft);
-  border-color: var(--accent-line);
-  color: var(--accent-ink);
+  background: var(--signal-soft);
+  border-color: var(--signal);
+  color: var(--ink);
 }
 
 .btn--soft:hover:not(:disabled) {
-  background: var(--accent-soft-2);
+  background: color-mix(in srgb, var(--signal) 20%, var(--surface));
 }
 
 .btn--outline {
   background: var(--surface);
-  border-color: var(--line-2);
+  border-color: var(--ink);
   color: var(--ink);
 }
 
 .btn--outline:hover:not(:disabled) {
   background: var(--paper-2);
-  border-color: var(--line-strong);
+  border-color: var(--ink);
 }
 
 .btn--ghost {
@@ -326,7 +331,7 @@ html.is-theme-switching *::after {
 }
 
 .btn--ghost:hover:not(:disabled) {
-  background: var(--hover);
+  background: var(--paper-2);
   color: var(--ink);
 }
 
@@ -341,7 +346,7 @@ html.is-theme-switching *::after {
 }
 
 .btn--icon:hover:not(:disabled) {
-  background: var(--hover);
+  background: var(--paper-2);
   color: var(--ink);
 }
 
@@ -353,8 +358,8 @@ html.is-theme-switching *::after {
   width: 100%;
   min-height: 38px;
   padding: 8px 12px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-md);
+  border: 1.5px solid var(--line-2);
+  border-radius: 0;
   background: var(--surface);
   color: var(--ink);
   font-size: 14px;
@@ -369,13 +374,13 @@ html.is-theme-switching *::after {
 }
 
 .field:hover:not(:disabled) {
-  border-color: var(--line-strong);
+  border-color: var(--ink-3);
 }
 
 .field:focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--focus-ring);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--signal-soft);
 }
 
 .field[aria-invalid="true"] {
@@ -422,20 +427,21 @@ textarea.field {
    ============================================================ */
 
 .card {
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
+  border: 1.5px solid var(--line-2);
+  border-radius: 0;
   background: var(--surface);
-  box-shadow: var(--shadow-1);
+  box-shadow: none;
+  color: var(--ink);
 }
 
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 22px;
+  height: 24px;
   padding: 0 8px;
   border: 1px solid var(--line-2);
-  border-radius: var(--r-pill);
+  border-radius: 0;
   background: var(--surface);
   color: var(--ink-2);
   font-size: 11.5px;
@@ -444,20 +450,18 @@ textarea.field {
 }
 
 .chip--accent {
-  border-color: var(--accent-line);
-  background: var(--accent-soft);
-  color: var(--accent-ink);
+  border-color: var(--signal);
+  background: var(--signal-soft);
+  color: var(--ink);
 }
 
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
 }
 
 /* ============================================================
@@ -469,8 +473,8 @@ textarea.field {
   align-items: center;
   gap: 2px;
   padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border: 1px solid var(--line-2);
+  border-radius: 0;
   background: var(--paper-2);
 }
 
@@ -480,7 +484,7 @@ textarea.field {
   gap: 6px;
   height: 26px;
   padding: 0 10px;
-  border-radius: calc(var(--r-md) - 3px);
+  border-radius: 0;
   color: var(--ink-3);
   font-size: 12.5px;
   font-weight: 500;
@@ -493,13 +497,13 @@ textarea.field {
 
 .segmented__item:hover:not([aria-pressed="true"]) {
   color: var(--ink-2);
-  background: var(--hover);
+  background: var(--paper-2);
 }
 
 .segmented__item[aria-pressed="true"] {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-1);
+  background: var(--ink);
+  color: var(--ink-inverse);
+  box-shadow: none;
 }
 
 .segmented__item:focus-visible {

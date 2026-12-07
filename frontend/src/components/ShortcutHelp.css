@@ -1,3 +1,7 @@
+/* Hallmark · genre: modern-minimal · theme: terrazzo (off-white) · shape: sheet over the map · scope: component · system pass, not a Hallmark run · v2.0.0
+ * critique: P4 H4 E4 S4 R4 V4 · weakest: S, a cheat sheet is read once and dismissed, so it stays a single ruled card
+ * keeps: every row and key cap; adds: ink frame, offset shadow, square caps
+ * waive 23 · the rust signal is one thin rule and one focus mark, far under 5% of the surface */
 /* Shortcut cheat sheet — a small paper card over a dimmed workspace. */
 .shortcut-backdrop {
   position: fixed;
@@ -6,7 +10,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(28, 27, 25, 0.32);
+  background: var(--scrim);
   animation: shortcut-fade var(--t-fast) var(--ease);
 }
 
@@ -14,11 +18,11 @@
   width: min(460px, 100%);
   max-height: min(80dvh, 640px);
   overflow-y: auto;
-  padding: 18px 20px 16px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-lg);
+  padding: 20px 22px 18px;
+  border: var(--rule) solid var(--ink);
+  border-radius: 0;
   background: var(--surface-raised);
-  box-shadow: var(--shadow-float);
+  box-shadow: 10px 10px 0 var(--line-2);
 }
 
 .shortcut-dialog__head {
@@ -30,28 +34,28 @@
 }
 
 .shortcut-dialog__eyebrow {
-  color: var(--ink-3);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .shortcut-dialog__head h2 {
   margin: 2px 0 0;
   color: var(--ink);
-  font-size: 17px;
-  font-weight: 600;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .shortcut-dialog__close {
   display: grid;
   place-items: center;
   flex: none;
-  width: 28px;
-  height: 28px;
-  border: 1px solid transparent;
-  border-radius: var(--r-sm);
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid var(--line-2);
+  border-radius: 0;
   background: transparent;
   color: var(--ink-3);
   cursor: pointer;
@@ -80,8 +84,8 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 14px;
-  padding: 8px 0;
-  border-bottom: 1px dashed var(--line);
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line-2);
 }
 
 .shortcut-row:last-child {
@@ -106,14 +110,14 @@
   display: inline-grid;
   place-items: center;
   min-width: 24px;
-  height: 22px;
+  height: 24px;
   padding: 0 6px;
-  border: 1px solid var(--line-2);
+  border: 1.5px solid var(--line-2);
   border-bottom-width: 2px;
-  border-radius: var(--r-sm);
-  background: var(--paper-2);
+  border-radius: 0;
+  background: var(--surface);
   color: var(--ink);
-  font: 600 11px/1 var(--mono);
+  font: 500 11px/1 var(--mono);
 }
 
 .shortcut-dialog__note {

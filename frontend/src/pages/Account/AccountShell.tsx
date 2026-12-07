@@ -16,7 +16,15 @@ function AccountShell({ eyebrow, title, tone = 'default', children }: AccountShe
     <div className="account-shell">
       <div className="account-topbar">
         <Link className="account-brand" to="/">
-          yt-mindmap
+          <img
+            className="account-brand__mark"
+            src="/yt-mindmap-icon.png"
+            alt=""
+            width={22}
+            height={22}
+            aria-hidden="true"
+          />
+          <span>yt-mindmap</span>
         </Link>
         <ThemeToggle />
       </div>

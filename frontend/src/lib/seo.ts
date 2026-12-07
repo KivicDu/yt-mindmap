@@ -1,20 +1,28 @@
+import { HOME_COPY, readHomeLocale } from './homeLocale'
+import type { HomeLocale } from './homeLocale'
+
 export interface RouteMetadata {
   title: string
   description: string
   robots: 'index,follow' | 'noindex,nofollow'
   canonical?: boolean
   socialUrl?: boolean
+  language?: HomeLocale
 }
 
 const HOME_DESCRIPTION =
-  'Dán link YouTube, nhận sơ đồ tư duy được xây dựng theo trình tự bài giảng. Click vào từng nhánh để tua thẳng tới đúng đoạn cần xem lại.'
+  'Paste a YouTube lecture link and get a mind map where every branch links back to the moment in the video it came from.'
+const NOT_FOUND_TITLE = 'Page not found | yt-mindmap'
+const NOT_FOUND_DESCRIPTION =
+  'The page you are looking for does not exist or has moved. Your saved maps are safe.'
 
 const routeMetadata: Record<string, RouteMetadata> = {
   '/': {
-    title: 'yt-mindmap — biến video YouTube thành sơ đồ tư duy để ôn tập',
+    title: 'yt-mindmap — YouTube lectures as timestamped mind maps',
     description: HOME_DESCRIPTION,
     robots: 'index,follow',
     canonical: true,
+    language: 'en',
   },
   '/privacy': {
     title: 'Quyền riêng tư | yt-mindmap',
@@ -79,9 +87,10 @@ export function getRouteMetadata(pathname: string): RouteMetadata {
   }
 
   return {
-    title: 'Không tìm thấy trang | yt-mindmap',
-    description: 'Trang bạn tìm không tồn tại.',
+    title: NOT_FOUND_TITLE,
+    description: NOT_FOUND_DESCRIPTION,
     robots: 'noindex,nofollow',
+    language: 'en',
   }
 }
 
@@ -97,14 +106,38 @@ function setMeta(selector: string, attribute: 'name' | 'property', key: string, 
 
 export function applyRouteMetadata(metadata: RouteMetadata, pathname: string): void {
   const canonicalPath = pathname.replace(/\/+$/, '') || '/'
-  document.title = metadata.title
-  setMeta('meta[name="description"]', 'name', 'description', metadata.description)
-  setMeta('meta[name="robots"]', 'name', 'robots', metadata.robots)
-  setMeta('meta[property="og:title"]', 'property', 'og:title', metadata.title)
-  setMeta('meta[property="og:description"]', 'property', 'og:description', metadata.description)
+  const homeLocale = canonicalPath === '/' ? readHomeLocale() : null
+  const homeCopy = homeLocale ? HOME_COPY[homeLocale] : null
+  const activeMetadata = homeCopy
+    ? {
+        ...metadata,
+        title: homeCopy.pageTitle,
+        description: homeCopy.pageDescription,
+        language: homeLocale,
+      }
+    : metadata
+
+  document.documentElement.lang = activeMetadata.language ?? 'vi'
+  document.documentElement.dir = activeMetadata.language === 'ar' ? 'rtl' : 'ltr'
+  document.title = activeMetadata.title
+  setMeta(
+    'meta[property="og:locale"]',
+    'property',
+    'og:locale',
+    homeCopy?.ogLocale ?? (canonicalPath === '/' ? 'en_US' : 'vi_VN'),
+  )
+  setMeta('meta[name="description"]', 'name', 'description', activeMetadata.description)
+  setMeta('meta[name="robots"]', 'name', 'robots', activeMetadata.robots)
+  setMeta('meta[property="og:title"]', 'property', 'og:title', activeMetadata.title)
+  setMeta(
+    'meta[property="og:description"]',
+    'property',
+    'og:description',
+    activeMetadata.description,
+  )
 
   const canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
-  if (metadata.canonical) {
+  if (activeMetadata.canonical) {
     const link = canonical ?? document.createElement('link')
     link.rel = 'canonical'
     link.href = new URL(canonicalPath, window.location.origin).href
@@ -114,7 +147,7 @@ export function applyRouteMetadata(metadata: RouteMetadata, pathname: string): v
   }
 
   const socialUrl = document.head.querySelector<HTMLMetaElement>('meta[property="og:url"]')
-  if (metadata.canonical || metadata.socialUrl) {
+  if (activeMetadata.canonical || activeMetadata.socialUrl) {
     setMeta(
       'meta[property="og:url"]',
       'property',

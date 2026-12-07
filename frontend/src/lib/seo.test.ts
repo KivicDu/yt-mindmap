@@ -20,4 +20,15 @@ describe('getRouteMetadata', () => {
     expect(getRouteMetadata('/does-not-exist').robots).toBe('noindex,nofollow')
     expect(getRouteMetadata('/privacy/').title).toBe(getRouteMetadata('/privacy').title)
   })
+
+  it('uses English metadata for the not-found page', () => {
+    expect(getRouteMetadata('/does-not-exist')).toMatchObject({
+      language: 'en',
+      title: 'Page not found | yt-mindmap',
+    })
+  })
+
+  it('describes the home page in plain terms', () => {
+    expect(getRouteMetadata('/').description).toContain('every branch links back')
+  })
 })

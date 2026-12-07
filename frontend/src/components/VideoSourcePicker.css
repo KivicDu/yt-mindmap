@@ -1,0 +1,276 @@
+/* Hallmark · genre: modern-minimal · theme: terrazzo (off-white) · shape: toolbar slot · scope: component · system pass, not a Hallmark run · v2.0.0
+ * critique: P4 H4 E4 S4 R4 V4 · weakest: S, search and paste are one slot, so the field stays compact and the results open as a sheet
+ * keeps: both modes, icon toggles, errors and result rows; adds: square field, signal focus, offset results sheet
+ * waive 23 · the rust signal is one thin rule and one focus mark, far under 5% of the surface */
+/* One slot for both ways in: search by default, paste-link on demand. */
+
+.source-picker {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 560px;
+  /* Centred between the brand and the action cluster on wide screens. */
+  margin-inline: auto;
+}
+
+.source-picker__field {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 4px 0 12px;
+  border: 1.5px solid var(--line-2);
+  border-radius: 0;
+  background: var(--surface);
+  transition:
+    border-color var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+}
+
+.source-picker__field:focus-within,
+.source-picker__field.is-open {
+  outline: var(--rule) solid var(--signal);
+  outline-offset: 1px;
+}
+
+.source-picker__form {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+}
+
+.source-picker__form > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+
+.source-picker__form input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+.source-picker__form input::placeholder {
+  color: var(--ink-3);
+}
+
+.source-picker__form input:focus {
+  outline: none;
+}
+
+.source-picker__form input[aria-invalid='true'] {
+  color: var(--danger);
+}
+
+.source-picker__go {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--ink-inverse);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease);
+}
+
+.source-picker__go:hover:not(:disabled) {
+  background: var(--ink-2);
+  border-color: var(--ink-2);
+}
+
+.source-picker__go:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.source-picker__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 0;
+  color: var(--ink-3);
+  transition:
+    background-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+
+.source-picker__icon:first-of-type {
+  margin-left: 4px;
+  border-left: 1px solid var(--line-2);
+  border-radius: 0;
+  padding-left: 4px;
+}
+
+.source-picker__icon:hover:not(:disabled) {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+.source-picker__icon[aria-pressed='true'] {
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--signal);
+}
+
+.source-picker__icon:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.source-picker__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.source-picker__error {
+  position: absolute;
+  z-index: 45;
+  top: calc(100% + 6px);
+  left: 0;
+  max-width: 420px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--danger);
+  border-inline-start-width: 4px;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--danger);
+  box-shadow: 6px 6px 0 var(--line-2);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.source-picker__panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 8px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(560px, 92vw);
+  max-height: min(440px, 60vh);
+  padding: 6px;
+  overflow-y: auto;
+  border: var(--rule) solid var(--ink);
+  border-radius: 0;
+  background: var(--surface);
+  box-shadow: 8px 8px 0 var(--line-2);
+}
+
+.source-picker__notice {
+  margin: 4px 6px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.source-picker__notice.is-error {
+  color: var(--danger);
+}
+
+.source-picker__results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source-picker__results button {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 0;
+  text-align: left;
+  transition: background-color var(--t-fast) var(--ease);
+}
+
+.source-picker__results button:hover {
+  background: var(--paper-2);
+}
+
+.source-picker__thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 74px;
+  height: 42px;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: 0;
+  background: var(--paper-3);
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+.source-picker__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.source-picker__info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.source-picker__title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.source-picker__meta {
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source-picker__more {
+  margin: 4px 6px;
+  padding: 7px 9px;
+  border-radius: 0;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--signal);
+  text-underline-offset: 3px;
+}
+
+.source-picker__more:hover:not(:disabled) {
+  background: var(--paper-2);
+}
+
+.source-picker__more:disabled {
+  color: var(--ink-3);
+  text-decoration-color: transparent;
+  opacity: 1;
+  cursor: not-allowed;
+}

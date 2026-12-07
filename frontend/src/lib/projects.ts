@@ -382,6 +382,20 @@ export interface LocalDraft {
   /** Chosen look; older drafts have none and fall back to the default. */
   mapLayout?: MapLayout
   mapPalette?: MapPalette
+  /** Who produced the map, so its source note survives a reload. */
+  generator?: 'gemini' | 'local' | null
+  /** The last verification counts, for the same reason. */
+  verification?: {
+    checked: number
+    grounded: number
+    repaired: number
+    dropped: number
+    model_used: boolean
+    mode_checked?: number
+    mode_dropped?: number
+    mode_status?: 'ok' | 'quote_only' | 'light'
+    mode_note?: string
+  } | null
   savedAt: string
 }
 
