@@ -26,5 +26,5 @@ export function PlaybackProgress({
 }) {
   const time = usePlaybackTime(clock)
   const progress = totalSeconds > 0 ? Math.min(100, (time / totalSeconds) * 100) : 0
-  return <span className="player__track-fill" style={{ width: `${progress}%` }} />
+  return <span className="player__track-fill" style={{ transform: `scaleX(${progress / 100})` }} />
 }
