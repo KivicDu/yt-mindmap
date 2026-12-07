@@ -1,7 +1,7 @@
 /* Hallmark · genre: modern-minimal · theme: terrazzo (off-white) · shape: document ledger · scope: page · system pass, not a Hallmark run · v2.0.0
- * critique: P5 H4 E5 S4 R5 V4 · weakest: S, a legal page earns calm rather than spectacle, so the page is a ruled sheet with one ink band
- * keeps: every heading, list, email link and route; the honest "sample text" lead. adds: sticky-free two-column head, ruled body, ink footer
- * waive 23 · the rust signal is one rule on the lead and one underline on the email, far under 5% of the page */
+ * critique: P5 H4 E5 S4 R5 V4 · weakest: S, a policy page is read, not admired; one title, one quiet index and plain prose do the whole job
+ * keeps: every heading, list, email link and route; the honest "sample text" lead. adds: left index of sections, ruled head, plain 68ch prose, ink footer
+ * waive 23 · the rust signal is the list markers, one contact underline and the footer rule, far under 5% of the page */
 .legal {
   display: flex;
   min-height: 100dvh;
@@ -105,40 +105,28 @@
   width: min(100%, 1120px);
   margin-inline: auto;
   padding-inline: clamp(20px, 4.5vw, 64px);
-  padding-block: clamp(40px, 6vw, 72px) clamp(56px, 8vw, 96px);
+  padding-block: clamp(40px, 5vw, 64px) clamp(56px, 8vw, 96px);
 }
 
 .legal-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
-  align-items: end;
-  gap: var(--sp-8);
-  padding-bottom: var(--sp-7);
-  border-bottom: var(--rule) solid var(--ink);
-}
-
-.legal-kicker {
-  margin-bottom: var(--sp-3);
-  color: var(--ink-2);
-  font-family: var(--sans);
-  font-size: 14px;
-  font-weight: 500;
+  padding-bottom: var(--sp-6);
+  border-bottom: 1px solid var(--line-2);
 }
 
 .legal-head h1 {
   min-width: 0;
-  max-width: 20ch;
+  max-width: 22ch;
   overflow-wrap: break-word;
   font-family: var(--display);
-  font-size: clamp(38px, 5vw, 60px);
+  font-size: clamp(34px, 4vw, 46px);
   font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1;
+  letter-spacing: -0.022em;
+  line-height: 1.06;
   text-wrap: balance;
 }
 
 .legal-updated {
-  justify-self: end;
+  margin-top: var(--sp-3);
   color: var(--ink-3);
   font-family: var(--mono);
   font-size: 13px;
@@ -146,32 +134,92 @@
   line-height: 1.5;
 }
 
+.legal-intro {
+  max-width: 700px;
+  margin-top: var(--sp-6);
+  color: var(--ink-2);
+  font-size: 16px;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+
+/* Index on the left, prose on the right. The index is a reading aid, so it
+   stays a plain list of links with no numbering or pills. */
+.legal-grid {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(32px, 5vw, 64px);
+  margin-top: clamp(32px, 4vw, 48px);
+}
+
+.legal-grid--plain {
+  grid-template-columns: minmax(0, 760px);
+}
+
+.legal-toc {
+  position: sticky;
+  top: var(--sp-6);
+}
+
+.legal-toc__label {
+  margin-bottom: var(--sp-3);
+  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.legal-toc ol {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legal-toc a {
+  display: block;
+  padding: 5px 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.legal-toc a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--signal);
+  text-decoration-thickness: var(--rule);
+  text-underline-offset: 3px;
+}
+
 .legal-body {
-  padding-top: var(--sp-8);
+  display: flex;
+  max-width: 700px;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
+.legal-section {
+  scroll-margin-top: var(--sp-6);
 }
 
 .legal-doc h2 {
-  margin: var(--sp-9) 0 var(--sp-3);
-  padding-top: var(--sp-4);
-  border-top: 1px solid var(--line-2);
+  margin: 0 0 var(--sp-3);
   font-family: var(--display);
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.15;
-}
-
-.legal-body > h2:first-child {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: 0;
+  letter-spacing: -0.012em;
+  line-height: 1.2;
+  text-wrap: balance;
 }
 
 .legal-doc p,
 .legal-doc li {
   max-width: 68ch;
   color: var(--ink-2);
-  font-size: 16.5px;
+  font-size: 16px;
   line-height: 1.72;
   text-wrap: pretty;
 }
@@ -185,23 +233,13 @@
   max-width: 68ch;
   flex-direction: column;
   gap: var(--sp-2);
-  margin-top: var(--sp-3);
+  margin: 0;
   padding-left: var(--sp-5);
   list-style: square;
 }
 
 .legal-doc li::marker {
   color: var(--signal);
-}
-
-.legal-lead {
-  max-width: 68ch;
-  padding: var(--sp-4) var(--sp-5);
-  border-inline-start: var(--rule) solid var(--signal);
-  background: var(--paper-2);
-  color: var(--ink);
-  font-size: 16px;
-  line-height: 1.65;
 }
 
 .legal-doc a {
@@ -217,28 +255,13 @@
   text-decoration-color: var(--signal);
 }
 
-/* ---------- Contact block ---------- */
-
-.legal-contact {
-  margin-top: var(--sp-7);
-  padding: var(--sp-6);
-  border: var(--rule) solid var(--ink);
-  background: var(--surface);
-  box-shadow: 8px 8px 0 var(--line-2);
-}
-
-.legal-contact__label {
-  color: var(--ink-2);
-  font-size: 14px;
-  font-weight: 500;
-}
+/* ---------- Contact ---------- */
 
 .legal-contact__value {
   display: inline-block;
-  margin-top: var(--sp-2);
   color: var(--ink);
   font-family: var(--display);
-  font-size: clamp(22px, 2.6vw, 30px);
+  font-size: clamp(22px, 2.4vw, 28px);
   font-weight: 700;
   letter-spacing: -0.015em;
   text-decoration: underline;
@@ -248,12 +271,8 @@
   overflow-wrap: anywhere;
 }
 
-.legal-contact__note {
-  max-width: 56ch;
-  margin-top: var(--sp-4);
-  color: var(--ink-2);
-  font-size: 15px;
-  line-height: 1.7;
+.legal-contact__value + p {
+  margin-top: var(--sp-3);
 }
 
 /* ---------- Footer: the ink band ---------- */
@@ -328,13 +347,12 @@
     margin-inline-start: auto;
   }
 
-  .legal-head {
+  .legal-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--sp-4);
   }
 
-  .legal-updated {
-    justify-self: start;
+  .legal-toc {
+    display: none;
   }
 }
 
@@ -344,12 +362,7 @@
   }
 
   .legal-head h1 {
-    font-size: clamp(34px, 9vw, 44px);
-  }
-
-  .legal-doc p,
-  .legal-doc li {
-    font-size: 16px;
+    font-size: clamp(30px, 8.5vw, 38px);
   }
 
   .legal-footer__inner {
