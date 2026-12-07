@@ -52,12 +52,16 @@ describe('YouTube error messages', () => {
     expect(isCaptionOnlyProblem('video_blocked')).toBe(false)
     expect(isCaptionOnlyProblem('content_not_lecture')).toBe(false)
     expect(isCaptionOnlyProblem('content_sensitive')).toBe(false)
+    expect(isCaptionOnlyProblem('allowlist_not_configured')).toBe(false)
+    expect(isCaptionOnlyProblem('subtitle_sensitive')).toBe(false)
     expect(transcriptStatusText('video_blocked')).toBe('Video bị chặn')
     expect(transcriptStatusText('content_sensitive')).toBe('Nội dung không phù hợp')
     expect(transcriptErrorMessage('content_not_lecture')).toContain('bài giảng')
     expect(transcriptErrorMessage('content_too_short')).toContain('quá ngắn')
     expect(transcriptErrorMessage('video_blocked')).not.toContain('.srt')
     expect(transcriptErrorMessage('content_sensitive')).not.toContain('.srt')
+    expect(transcriptErrorMessage('allowlist_not_configured')).not.toContain('.srt')
+    expect(transcriptErrorMessage('subtitle_sensitive')).not.toContain('.srt')
   })
 
   it('keeps the ASR failures informative but non-blocking', () => {

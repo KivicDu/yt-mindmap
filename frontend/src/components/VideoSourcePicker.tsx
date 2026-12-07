@@ -121,7 +121,7 @@ export default function VideoSourcePicker({
       setNextPage(data.next_page_token)
       setNotice(
         data.items.length === 0 && !append
-          ? 'Không tìm thấy video. Thử từ khóa khác hoặc dán link YouTube.'
+          ? 'Không có nguồn đã duyệt nào khớp. Thử từ khoá khác hoặc dán link đã duyệt.'
           : '',
       )
     } catch {
@@ -324,7 +324,7 @@ export default function VideoSourcePicker({
             {loading
               ? 'Đang tìm video…'
               : results.length > 0
-                ? `${results.length} video phù hợp`
+                ? `${results.length} nguồn đã duyệt`
                 : ''}
           </p>
           {searchError && <p className="source-picker__notice is-error">{searchError}</p>}
@@ -365,13 +365,14 @@ export default function VideoSourcePicker({
               disabled={loading}
               onClick={() => void runSearch(searchedQuery, nextPage, true)}
             >
-              {loading ? 'Đang tải…' : 'Xem thêm video'}
+              {loading ? 'Đang tải…' : 'Xem thêm nguồn'}
             </button>
           )}
 
           {!searchError && results.length === 0 && !notice && !loading && (
             <p className="source-picker__notice">
-              Gõ tên bài giảng rồi bấm Tìm. Không thấy video? Chuyển sang dán link.
+              Tìm trong các nguồn đã duyệt rồi bấm Tìm. Không thấy bài giảng? Dán link
+              đã duyệt.
             </p>
           )}
         </section>
