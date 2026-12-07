@@ -1,0 +1,221 @@
+.error-screen {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.error-screen__header {
+  display: flex;
+  width: min(100%, 1280px);
+  min-height: 68px;
+  align-items: center;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4vw, 56px);
+}
+
+.error-screen__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+
+.error-screen__logo {
+  display: block;
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+
+.error-screen__content {
+  display: flex;
+  width: min(100% - 40px, 620px);
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  padding: 22px 0 72px;
+  text-align: center;
+}
+
+.error-screen__illustration {
+  width: min(100%, 340px);
+  height: auto;
+  margin-bottom: 12px;
+  overflow: visible;
+}
+
+.error-screen__branch {
+  stroke: var(--accent-line);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.error-screen__branch--faded {
+  stroke-dasharray: 2 7;
+  opacity: 0.65;
+}
+
+.error-screen__branch--broken {
+  stroke-dasharray: 5 8;
+  opacity: 0.8;
+}
+
+.error-screen__node {
+  stroke-width: 1.5;
+}
+
+.error-screen__node--root {
+  fill: var(--accent-soft);
+  stroke: var(--accent-line);
+}
+
+.error-screen__node--branch {
+  fill: var(--surface);
+  stroke: var(--accent-line);
+}
+
+.error-screen__node--alert {
+  fill: var(--danger-soft);
+  stroke: var(--danger-line);
+}
+
+.error-screen__mark {
+  stroke: var(--danger);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.error-screen__spark {
+  fill: var(--accent-line);
+}
+
+.error-screen__spark--small {
+  fill: var(--accent);
+  opacity: 0.55;
+}
+
+.error-screen__content h1 {
+  max-width: 20ch;
+  font-size: clamp(29px, 5vw, 42px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.error-screen__copy {
+  max-width: 52ch;
+  margin: 14px auto 0;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.error-screen__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.error-screen__primary,
+.error-screen__secondary {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 17px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  font-size: 13px;
+  font-weight: 550;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+.error-screen__primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.error-screen__primary:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+.error-screen__secondary {
+  border-color: var(--line-2);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.error-screen__secondary:hover {
+  border-color: var(--line-strong);
+  background: var(--paper-2);
+}
+
+.error-screen__primary:focus-visible,
+.error-screen__secondary:focus-visible,
+.error-screen__brand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (max-height: 700px) {
+  .error-screen__content {
+    padding: 0 0 18px;
+  }
+
+  .error-screen__illustration {
+    width: min(100%, 240px);
+    margin-bottom: 5px;
+  }
+
+  .error-screen__copy {
+    margin-top: 8px;
+  }
+
+  .error-screen__actions {
+    margin-top: 14px;
+  }
+}
+
+@media (max-width: 520px) {
+  .error-screen__content {
+    width: min(100% - 32px, 620px);
+    padding-bottom: 40px;
+  }
+
+  .error-screen__illustration {
+    width: min(100%, 280px);
+  }
+
+  .error-screen__content h1 {
+    font-size: clamp(27px, 8vw, 36px);
+  }
+
+  .error-screen__copy {
+    font-size: 14px;
+  }
+
+  .error-screen__actions {
+    width: 100%;
+  }
+
+  .error-screen__primary,
+  .error-screen__secondary {
+    flex: 1 1 180px;
+  }
+}

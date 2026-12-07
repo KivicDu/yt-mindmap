@@ -77,7 +77,7 @@ const TreeMap = forwardRef<MindMapHandle, TreeMapProps>(
     const refSvg = useRef<SVGSVGElement>(null)
     const mm = useRef<Markmap | null>(null)
     const lastTree = useRef<{ title: string; nodes: MapNode[] }>({
-      title: 'Lecture Mind Map',
+      title: 'Bài giảng',
       nodes: INITIAL_TREE,
     })
     const knownIds = useRef(new Set<string>())

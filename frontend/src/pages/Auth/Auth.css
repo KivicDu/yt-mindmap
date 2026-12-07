@@ -745,6 +745,19 @@
   gap: 14px;
 }
 
+.auth-note-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.auth-note-brand img {
+  display: block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
 .auth-note-links a:hover {
   color: var(--ink);
 }

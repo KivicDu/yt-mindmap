@@ -138,7 +138,7 @@ describe('buildMapData', () => {
   it('shows a placeholder branch when the map is empty', () => {
     const data = buildMapData({ title: 'My lecture', nodes: [] })
     expect(data.children).toHaveLength(1)
-    expect(data.children[0].content).toContain('Mind map will build')
+    expect(data.children[0].content).toContain('Sơ đồ sẽ lớn dần')
   })
 
   it('escapes the title', () => {
@@ -385,5 +385,24 @@ describe('normalizeTree user state', () => {
 
   it('omits the alias key when there are none', () => {
     expect('aliases' in normalizeTree([{ id: 'a', label: 'A' }])[0]).toBe(false)
+  })
+
+  it('keeps grounded evidence and role for the on-demand panel', () => {
+    const tree = normalizeTree([
+      {
+        id: 'a',
+        label: 'Core idea',
+        evidence: [
+          { start: 12.5, text: '  core   idea here  ' },
+          { start: 13, text: '   ' },
+          { start: 14, text: 'second cue' },
+        ],
+        role: 'definition',
+        modeFit: false,
+      },
+    ])
+    expect(tree[0].evidence).toEqual([{ start: 12.5, text: 'core idea here' }])
+    expect(tree[0].role).toBe('definition')
+    expect(tree[0].modeFit).toBe(false)
   })
 })

@@ -28,9 +28,9 @@ export interface ShortcutDefinition {
 export const SHORTCUTS: ShortcutDefinition[] = [
   { keys: 'K', label: 'Phát hoặc tạm dừng video', action: 'toggle-play' },
   { keys: 'J / L', label: 'Tua lùi hoặc tiến 5 giây', action: 'seek-back' },
-  { keys: 'S', label: 'Mở tab Phiên học', action: 'tab-session' },
-  { keys: 'T', label: 'Mở tab Phụ đề', action: 'tab-transcript' },
-  { keys: 'H', label: 'Mở tab Lịch sử', action: 'tab-history' },
+  { keys: 'S', label: 'Mở Tổng quan bài học', action: 'tab-session' },
+  { keys: 'T', label: 'Mở Phụ đề', action: 'tab-transcript' },
+  { keys: 'H', label: 'Mở Lịch sử phiên bản', action: 'tab-history' },
   { keys: 'F', label: 'Thu sơ đồ vừa khung', action: 'fit-map' },
   { keys: 'Esc', label: 'Đóng trình chỉnh sửa hoặc hộp thoại', action: 'escape' },
   { keys: '?', label: 'Mở danh sách phím tắt', action: 'toggle-help' },

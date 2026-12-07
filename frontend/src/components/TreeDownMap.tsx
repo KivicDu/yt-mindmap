@@ -29,7 +29,7 @@ const TreeDownMap = forwardRef<MindMapHandle, TreeDownMapProps>(
   ({ palette, onSeek, onSelect, selectedId, collapseOld, onReady, maskedIds }, ref) => {
     const canvas = useRef<MindMapHandle>(null)
     const [tree, setTree] = useState<{ title: string; nodes: MapNode[] }>({
-      title: 'Lecture Mind Map',
+      title: 'Bài giảng',
       nodes: [],
     })
 

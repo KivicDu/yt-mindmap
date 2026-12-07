@@ -1,3 +1,8 @@
+export interface MapEvidence {
+  start: number
+  text: string
+}
+
 export interface MapNode {
   id: string
   parentId: string | null
@@ -6,6 +11,12 @@ export interface MapNode {
   note?: string
   pinned?: boolean
   aliases?: string[]
+  /** Caption cue that supports this node (ADR 0017). Shown only on demand. */
+  evidence?: MapEvidence[]
+  /** Role stated by the caption, not invented by the mapper. */
+  role?: string
+  /** Whether this node passed the ADR 0013 mode contract. */
+  modeFit?: boolean
   children?: MapNode[]
 }
 
@@ -24,7 +35,7 @@ export interface MapTree {
 }
 
 const SEEK_PREFIX = '#seek-'
-const EMPTY_HINT = 'Mind map will build as video plays...'
+const EMPTY_HINT = 'Sơ đồ sẽ lớn dần khi video phát…'
 
 export function escapeHtml(value: unknown): string {
   return String(value ?? '')
@@ -48,6 +59,22 @@ export function cleanNote(value: unknown): string {
     .replace(/\r/g, '\n')
     .trim()
     .slice(0, MAX_NOTE_CHARS)
+}
+
+export function cleanEvidence(value: unknown): MapEvidence[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .filter(
+      (item): item is MapEvidence =>
+        Boolean(item) &&
+        typeof item === 'object' &&
+        typeof (item as MapEvidence).start === 'number' &&
+        Number.isFinite((item as MapEvidence).start) &&
+        typeof (item as MapEvidence).text === 'string',
+    )
+    .slice(0, 2)
+    .map((item) => ({ start: item.start, text: item.text.replace(/\s+/g, ' ').trim() }))
+    .filter((item) => item.text.length > 0)
 }
 
 function hasTime(value: number | null | undefined): value is number {
@@ -255,6 +282,12 @@ export function normalizeTree(raw: unknown): MapNode[] {
         children: normalizeTree(entry.children),
       }
       if (aliases.length > 0) node.aliases = aliases
+      const evidence = cleanEvidence(entry.evidence)
+      if (evidence.length > 0) node.evidence = evidence
+      if (typeof entry.role === 'string' && entry.role.trim()) {
+        node.role = entry.role.trim().slice(0, 32)
+      }
+      if (typeof entry.modeFit === 'boolean') node.modeFit = entry.modeFit
       return node
     })
     .filter((entry) => entry.label.length > 0)

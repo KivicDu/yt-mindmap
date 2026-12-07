@@ -158,7 +158,17 @@ function Dashboard() {
   return (
     <div className="dash">
       <aside className="dash-sidebar">
-        <Link className="dash-brand" to="/">yt-mindmap</Link>
+        <Link className="dash-brand" to="/">
+          <img
+            className="dash-brand__mark"
+            src="/yt-mindmap-icon.png"
+            alt=""
+            width={20}
+            height={20}
+            aria-hidden="true"
+          />
+          <span>yt-mindmap</span>
+        </Link>
 
         <nav className="dash-nav" aria-label="Dashboard">
           {sections.map((section) => (
