@@ -58,7 +58,7 @@
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
 
-  --sans: Inter, "SF Pro Display", -apple-system, "Noto Sans", system-ui, BlinkMacSystemFont,
+  --sans: "Archivo", "Noto Sans", -apple-system, system-ui, BlinkMacSystemFont,
     "Segoe UI", Roboto, Helvetica, Arial, "PingFang SC", "Hiragino Sans GB",
     "Microsoft YaHei", "Apple SD Gothic Neo", "Malgun Gothic",
     "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Meiryo",
@@ -114,6 +114,102 @@
   --t-slow: 280ms;
 }
 
+[data-palette='slate'] {
+  --paper: #f5f7f8;
+  --paper-2: #edf1f4;
+  --paper-3: #e3e9ee;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f0f3f5;
+  --ink: #1d2732;
+  --ink-2: #4d5966;
+  --ink-3: #667483;
+  --ink-inverse: #f5f7f8;
+  --line: #dfe5ea;
+  --line-2: #cdd6df;
+  --line-strong: #b4c1ce;
+  --accent: #526a84;
+  --accent-hover: #40566f;
+  --accent-ink: #40566f;
+  --accent-soft: #e9eef4;
+  --accent-soft-2: #dce5ef;
+  --accent-line: #c4d2e0;
+  --chrome: rgba(252, 253, 254, 0.88);
+  --focus-ring: rgba(82, 106, 132, 0.32);
+}
+
+[data-theme='dark'][data-palette='slate'] {
+  --paper: #151a20;
+  --paper-2: #1b222a;
+  --paper-3: #222c36;
+  --surface: #1c232b;
+  --surface-raised: #222a33;
+  --surface-sunken: #12171d;
+  --ink: #edf1f5;
+  --ink-2: #b9c3ce;
+  --ink-3: #929eaa;
+  --ink-inverse: #151a20;
+  --line: #2b3540;
+  --line-2: #374451;
+  --line-strong: #4a5a69;
+  --accent: #91a9c1;
+  --accent-hover: #a9bdd1;
+  --accent-ink: #b3c5d7;
+  --accent-soft: #242f3a;
+  --accent-soft-2: #2e3c4a;
+  --accent-line: #415366;
+  --chrome: rgba(23, 29, 36, 0.88);
+  --focus-ring: rgba(145, 169, 193, 0.45);
+}
+
+[data-palette='terracotta'] {
+  --paper: #faf7f2;
+  --paper-2: #f3ece2;
+  --paper-3: #eadfd2;
+  --surface: #fffdfa;
+  --surface-raised: #fffdfa;
+  --surface-sunken: #f6f0e8;
+  --ink: #2b241f;
+  --ink-2: #62564c;
+  --ink-3: #796b5e;
+  --ink-inverse: #faf7f2;
+  --line: #e9dfd3;
+  --line-2: #d9c9b8;
+  --line-strong: #c7b29d;
+  --accent: #a35b43;
+  --accent-hover: #884a36;
+  --accent-ink: #874a37;
+  --accent-soft: #f4e9e1;
+  --accent-soft-2: #ead6ca;
+  --accent-line: #dfc0b1;
+  --chrome: rgba(255, 252, 247, 0.88);
+  --focus-ring: rgba(163, 91, 67, 0.32);
+}
+
+[data-theme='dark'][data-palette='terracotta'] {
+  --paper: #1c1714;
+  --paper-2: #251e19;
+  --paper-3: #30251f;
+  --surface: #251f1b;
+  --surface-raised: #2d2520;
+  --surface-sunken: #171310;
+  --ink: #f5eee7;
+  --ink-2: #c8b9ac;
+  --ink-3: #a18f80;
+  --ink-inverse: #1c1714;
+  --line: #3a2f28;
+  --line-2: #4a3b31;
+  --line-strong: #604b3d;
+  --accent: #d18b70;
+  --accent-hover: #e0a18a;
+  --accent-ink: #e3ad98;
+  --accent-soft: #35251f;
+  --accent-soft-2: #453028;
+  --accent-line: #634638;
+  --chrome: rgba(30, 24, 20, 0.88);
+  --focus-ring: rgba(209, 139, 112, 0.45);
+}
+
 [data-theme='dark'] {
   color-scheme: dark;
 
@@ -161,4 +257,31 @@
   --shadow-2: 0 12px 30px -22px rgba(0, 0, 0, 0.9);
   --shadow-3: 0 28px 70px -44px rgba(0, 0, 0, 0.95);
   --shadow-float: 0 8px 24px -14px rgba(0, 0, 0, 0.8);
+}
+
+/* ============================================================
+   Landing page — Terrazzo material, scoped to .home
+   Off-white paper, ink rules, one rust signal (the app icon).
+   ============================================================ */
+
+:root {
+  --home-signal: #b4552d;
+  --home-band-rule: #4a3d33;
+  --home-band-muted: #d3c6b7;
+  --home-display: "Space Grotesk", "Archivo", system-ui, sans-serif;
+  --home-body: "Onest", "Archivo", system-ui, sans-serif;
+  --home-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --home-rule: 2px;
+  --home-offset: 12px;
+  --home-container: 1440px;
+  --home-gutter: clamp(20px, 4.5vw, 64px);
+  --home-gap-s: 72px;
+  --home-gap: 104px;
+  --home-gap-l: 136px;
+}
+
+[data-theme='dark'] {
+  --home-signal: #e3a087;
+  --home-band-rule: #cbbfae;
+  --home-band-muted: #6a5f53;
 }
