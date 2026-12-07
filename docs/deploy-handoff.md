@@ -34,10 +34,12 @@ Names only; all values come from step 1 or from your deployment plan.
 - OAuth: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`,
   `GITHUB_CLIENT_SECRET`. The registered callback URLs must match
   `<OAUTH_CALLBACK_BASE>/api/auth/<provider>/callback` exactly.
-- Content gate: `CONTENT_POLICY`, `CONTENT_ALLOW_*`, `CONTENT_BLOCK_*`,
-  `CONTENT_SHARE_REQUIRE_VERIFIED` and the `CONTENT_CLASSIFIER_*` /
-  `CONTENT_VISUAL_*` flags. Keep the share requirement on unless you are
-  deliberately migrating old rows.
+- Content gate: `CONTENT_REQUIRE_ALLOWLIST` (keep on), `CONTENT_ALLOW_CHANNEL_IDS`
+  (primary), `CONTENT_ALLOW_VIDEO_IDS` (exception), `CONTENT_ALLOW_SUBTITLE_SHA256`,
+  the `CONTENT_BLOCK_*` lists, `CONTENT_SHARE_REQUIRE_VERIFIED` and the
+  `CONTENT_CLASSIFIER_*` / `CONTENT_VISUAL_*` flags (reachable only when the
+  allowlist is explicitly disabled). Keep the share requirement on unless you are
+  deliberately migrating project rows that predate provenance.
 - Abuse limits: `RATE_LIMIT_*`, `AI_DAILY_QUOTA_*`, `TRUST_PROXY_HEADERS`. Only
   enable proxy trust behind a proxy that overwrites `X-Forwarded-For`.
 - Frontend build: `VITE_API_BASE`, `VITE_CONTACT_EMAIL`. These are baked into

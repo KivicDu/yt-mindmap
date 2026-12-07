@@ -103,15 +103,26 @@ for the boundaries and rollout decision, and `.env.example` for the `ASR_*`
 settings. Migration `0013_asr_fallback` adds the `video_transcripts` table and
 `projects.transcript_source`; run `alembic upgrade head` before enabling.
 
+## Content gate
+
+`CONTENT_POLICY=enforce` is the default, and `CONTENT_REQUIRE_ALLOWLIST=true`
+means only a source the owner listed can be opened (ADR 0019). Channel ids
+(`CONTENT_ALLOW_CHANNEL_IDS`) are the primary key; video ids are the exception
+for a mixed channel, and channel names remain a weaker legacy fallback. A
+subtitle file is a text-only private source and is shareable only when the
+SHA-256 of its normalised cues is allowlisted. Uploads are scanned offline by
+`subtitle_guard`; see [docs/product-scope.md](../docs/product-scope.md) for the
+Vietnamese edge cases and the limits.
+
 ## Content gate visual check
 
-`CONTENT_VISUAL_CHECK_ENABLED` is `false` by default, so production behaviour is
-unchanged until it is explicitly enabled. When on, `/transcript` samples a few
-bounded public JPEGs (thumbnail, three spread-out frames, up to two storyboard
-sheets) and passes them to the **same** layer-2 classifier call. Failures degrade
-to text-only; the label set and the open-by-default policy do not change. Cache
-entries include a digest of the sampled images. See
-[docs/product-scope.md](../docs/product-scope.md) for the limits.
+`CONTENT_VISUAL_CHECK_ENABLED` is `false` by default. The classifier is only
+reachable when an owner explicitly sets `CONTENT_REQUIRE_ALLOWLIST=false`; when
+that opt-out is active, `/transcript` can sample a few bounded public JPEGs
+(thumbnail, three spread-out frames, up to two storyboard sheets) and pass them
+to the same classifier call. Failures degrade to text-only. A classifier
+`lecture` verdict never counts as verification, and cache entries include a
+digest of the sampled images.
 
 ## Layout
 
@@ -122,6 +133,7 @@ entries include a digest of the sampled images. See
 | `node_tree.py` | Node ids, normalisation, merge/dedupe, note/label edits, Markdown projection + legacy parse |
 | `chunking.py` | Pure seek/chunk rules (no FastAPI import) |
 | `subtitles.py` | `.srt` / `.vtt` parser |
+| `app/services/subtitle_guard.py` | ADR 0019: offline Vietnamese text scan + cue digest for uploads |
 | `transcript.py` | YouTube captions fetcher (`TranscriptResult` carries manual/auto provenance) |
 | `asr.py` | ADR 0012: audio download, Gemini transcription, defensive cue parsing |
 | `app/services/asr_jobs.py` | In-memory ASR job store, concurrency limit, cancel and TTL sweep |
