@@ -1,3 +1,8 @@
+/* Hallmark · genre: modern-minimal · theme: terrazzo (off-white) · shape: split sheet · scope: app screen · system pass, not a Hallmark run · v2.0.0
+ * critique: P4 H4 E4 S4 R4 V4 · weakest: S, the mascot is the one playful thing the product owns; the sheet around it turns quiet and ruled
+ * keeps: the mascot moods, caret tracking, both panels, every field, OAuth and link. adds: ink frame, ruled aside, ink submit, statement footer
+ * waive 23 · the rust signal is the submit hover rule, focus and link underlines, under 5% of the viewport */
+
 /* ============================================================
    Auth (login / register)
    ============================================================ */
@@ -7,9 +12,16 @@
   flex-direction: column;
   align-items: center;
   min-height: 100dvh;
-  padding: 0 clamp(20px, 5vw, 72px) 32px;
+  padding: 0 clamp(20px, 5vw, 64px) 32px;
   background: var(--paper);
   color: var(--ink);
+  font-family: var(--sans);
+  overflow-x: clip;
+}
+
+.auth :focus-visible {
+  outline: var(--rule) solid var(--signal);
+  outline-offset: 2px;
 }
 
 .auth-topbar {
@@ -18,54 +30,65 @@
   justify-content: space-between;
   gap: 16px;
   width: 100%;
-  max-width: 1320px;
-  padding: 22px 0;
+  max-width: 1180px;
+  min-height: 72px;
+  padding: 0;
+  border-bottom: var(--rule) solid var(--ink);
 }
 
 .auth-brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  border-radius: var(--r-sm);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  gap: var(--sp-2);
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1;
 }
 
 .auth-brand img {
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
   object-fit: contain;
 }
 
+.auth-brand:hover span {
+  text-decoration: underline;
+  text-decoration-color: var(--signal);
+  text-decoration-thickness: var(--rule);
+  text-underline-offset: 4px;
+}
+
 .auth-back {
-  padding: 6px 10px;
-  border-radius: var(--r-sm);
+  padding: 6px 0;
   color: var(--ink-2);
   font-size: 14px;
-  transition:
-    background-color var(--t-fast) var(--ease),
-    color var(--t-fast) var(--ease);
+  font-weight: 500;
+  transition: color var(--t-fast) var(--ease);
 }
 
 .auth-back:hover {
-  background: var(--hover);
   color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--signal);
+  text-decoration-thickness: var(--rule);
+  text-underline-offset: 4px;
 }
 
 .auth-card {
   width: 100%;
   max-width: 1180px;
   min-height: min(720px, calc(100dvh - 130px));
-  margin: clamp(12px, 3vh, 32px) 0 0;
-  padding: 10px;
+  margin: clamp(16px, 3vh, 32px) 0 0;
+  padding: 0;
   display: grid;
   grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
   overflow: hidden;
-  border: 1px solid var(--line-2);
-  border-radius: 18px;
-  background: var(--paper-2);
-  box-shadow: 0 20px 64px -48px rgba(28, 27, 25, 0.4);
+  border: var(--rule) solid var(--ink);
+  border-radius: 0;
+  background: var(--surface);
+  box-shadow: var(--home-offset) var(--home-offset) 0 var(--line-2);
   animation: rise 480ms var(--ease) both;
 }
 
@@ -74,9 +97,13 @@
   min-width: 0;
   place-items: center;
   overflow: hidden;
-  padding: 28px;
-  border-radius: 10px;
-  background: var(--accent-soft);
+  padding: clamp(20px, 3vw, 36px);
+  border-inline-end: var(--rule) solid var(--ink);
+  border-radius: 0;
+  background-color: var(--paper-2);
+  background-image:
+    repeating-linear-gradient(to right, var(--line-2) 0 1px, transparent 1px 56px),
+    repeating-linear-gradient(to bottom, var(--line-2) 0 1px, transparent 1px 56px);
 }
 
 .auth-mascot {
@@ -85,9 +112,9 @@
   width: min(100%, 420px);
   aspect-ratio: 1.22;
   place-items: center;
-  border: 1px solid var(--accent-line);
-  border-radius: 22px;
-  background-color: var(--paper);
+  border: var(--rule) solid var(--ink);
+  border-radius: 0;
+  background-color: var(--surface);
   background-image: radial-gradient(var(--line-2) 0.75px, transparent 0.75px);
   background-position: 8px 8px;
   background-size: 18px 18px;
@@ -108,45 +135,45 @@
 
 .mascot-branch {
   fill: none;
-  stroke: #b6c4b0;
+  stroke: var(--mascot-branch);
   stroke-linecap: round;
   stroke-width: 5;
 }
 
 .mascot-branch--one,
 .mascot-branch--four {
-  stroke: #a7b99f;
+  stroke: var(--mascot-branch-2);
 }
 
 .mascot-node rect {
-  stroke: #fffaf0;
+  stroke: var(--mascot-paper);
   stroke-width: 3;
-  filter: drop-shadow(0 3px 2px rgba(48, 48, 38, 0.1));
+  filter: drop-shadow(0 3px 2px var(--mascot-shadow));
 }
 
 .mascot-node circle {
-  fill: #fffaf0;
+  fill: var(--mascot-paper);
   opacity: 0.86;
 }
 
 .mascot-node--one rect {
-  fill: #e6b866;
+  fill: var(--mascot-node-1);
 }
 
 .mascot-node--two rect {
-  fill: #d7a399;
+  fill: var(--mascot-node-2);
 }
 
 .mascot-node--three rect {
-  fill: #c9b5d2;
+  fill: var(--mascot-node-3);
 }
 
 .mascot-node--four rect {
-  fill: #a8c1aa;
+  fill: var(--mascot-node-4);
 }
 
 .mascot-node--five rect {
-  fill: #e4cf8e;
+  fill: var(--mascot-node-5);
 }
 
 .mascot-character {
@@ -163,21 +190,21 @@
 }
 
 .mascot-core {
-  fill: #f5df9e;
-  stroke: #766b4d;
+  fill: var(--mascot-core);
+  stroke: var(--mascot-outline);
   stroke-width: 4;
 }
 
 .mascot-core-top {
-  fill: #f8e9bd;
-  stroke: #766b4d;
+  fill: var(--mascot-core-top);
+  stroke: var(--mascot-outline);
   stroke-width: 4;
 }
 
 .mascot-arm,
 .mascot-foot {
   fill: none;
-  stroke: #766b4d;
+  stroke: var(--mascot-outline);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 7;
@@ -196,7 +223,7 @@
 }
 
 .mascot-eye-socket {
-  fill: #fffaf0;
+  fill: var(--mascot-paper);
 }
 
 .mascot-pupil,
@@ -236,14 +263,14 @@
 
 .mascot-closed-eyes {
   fill: none;
-  stroke: #38372f;
+  stroke: var(--mascot-ink);
   stroke-linecap: round;
   stroke-width: 4;
 }
 
 .mascot-mouth {
   fill: none;
-  stroke: #38372f;
+  stroke: var(--mascot-ink);
   stroke-linecap: round;
   stroke-width: 4;
   transform: translate(var(--mouth-x), var(--mouth-y)) rotate(var(--mouth-tilt));
@@ -256,12 +283,12 @@
 }
 
 .mascot-mouth--grin {
-  fill: #38372f;
+  fill: var(--mascot-ink);
   stroke: none;
 }
 
 .mascot-mouth-tongue {
-  fill: #e48f91;
+  fill: var(--mascot-tongue);
   transform: translate(var(--mouth-x), var(--mouth-y));
   transition:
     transform 720ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -269,7 +296,7 @@
 }
 
 .mascot-blush {
-  fill: #dc9488;
+  fill: var(--mascot-blush);
   transition: opacity 650ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -357,7 +384,7 @@
 }
 
 .mascot-celebration {
-  fill: #d19b54;
+  fill: var(--mascot-spark);
   transform-box: fill-box;
   transform-origin: center;
   transition: opacity 650ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -369,7 +396,7 @@
 
 .mascot-confused {
   fill: none;
-  stroke: #9c8050;
+  stroke: var(--mascot-puzzled);
   stroke-linecap: round;
   stroke-width: 4;
   transition: opacity 650ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -446,7 +473,6 @@
   min-width: 0;
   align-items: center;
   overflow: hidden;
-  border: 1px solid var(--line);
   background: var(--surface);
 }
 
@@ -479,19 +505,20 @@
 
 .auth-eyebrow {
   display: block;
-  margin-bottom: 6px;
-  color: var(--accent-ink);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  margin-bottom: var(--sp-2);
+  color: var(--ink-2);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .auth-title {
-  margin-bottom: 8px;
-  font-size: clamp(28px, 2.5vw, 36px);
-  line-height: 1.12;
-  letter-spacing: -0.03em;
+  margin-bottom: var(--sp-2);
+  font-family: var(--display);
+  font-size: clamp(30px, 3vw, 40px);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
@@ -499,6 +526,7 @@
   color: var(--ink-2);
   font-size: 15px;
   line-height: 1.65;
+  text-wrap: pretty;
 }
 
 /* ---------- form ---------- */
@@ -535,21 +563,25 @@
 
 .auth-inline-link {
   margin-bottom: 4px;
-  color: var(--ink-3);
-  font-size: 12.5px;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
   transition: color var(--t-fast) var(--ease);
 }
 
 .auth-inline-link:hover {
-  color: var(--accent);
+  color: var(--ink);
+  text-decoration-color: var(--signal);
 }
 
 .auth-field input {
   width: 100%;
-  height: 44px;
+  height: 46px;
   padding: 0 14px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-md);
+  border: 1.5px solid var(--line-2);
+  border-radius: 0;
   background: var(--paper);
   color: var(--ink);
   font-size: 15px;
@@ -564,14 +596,14 @@
 }
 
 .auth-field input:hover {
-  border-color: var(--line-strong);
+  border-color: var(--ink-3);
 }
 
 .auth-field input:focus {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--ink);
   background: var(--surface);
-  box-shadow: 0 0 0 3px var(--focus-ring);
+  box-shadow: 0 0 0 3px var(--signal-soft);
 }
 
 .auth-password-control {
@@ -585,15 +617,15 @@
 .auth-password-toggle {
   position: absolute;
   top: 50%;
-  right: 8px;
+  right: 6px;
   display: grid;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   padding: 6px;
   place-items: center;
   transform: translateY(-50%);
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: 0;
   background: transparent;
   color: var(--ink-3);
   cursor: pointer;
@@ -603,12 +635,12 @@
 }
 
 .auth-password-toggle:hover {
-  background: var(--hover);
+  background: var(--paper-2);
   color: var(--ink);
 }
 
 .auth-password-toggle:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--rule) solid var(--signal);
   outline-offset: 1px;
 }
 
@@ -629,9 +661,9 @@
 }
 
 .auth-error {
-  padding: 10px 14px;
-  border: 1px solid var(--danger-line);
-  border-radius: var(--r-sm);
+  padding: 12px 14px;
+  border: 1.5px solid var(--danger);
+  border-radius: 0;
   background: var(--danger-soft);
   color: var(--danger);
   font-size: 14px;
@@ -639,26 +671,35 @@
 }
 
 .auth-submit {
-  height: 48px;
-  margin-top: 4px;
-  border: 1px solid var(--accent);
-  border-radius: var(--r-md);
-  background: var(--accent);
-  color: var(--accent-contrast);
+  height: 50px;
+  margin-top: var(--sp-1);
+  border: var(--rule) solid var(--ink);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--ink-inverse);
   font-size: 15px;
   font-weight: 500;
   transition:
     background-color var(--t-fast) var(--ease),
-    border-color var(--t-fast) var(--ease);
+    border-color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
 }
 
 .auth-submit:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+  background: var(--ink-2);
+  border-color: var(--ink-2);
+}
+
+.auth-submit:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .auth-submit:disabled {
-  opacity: 0.55;
+  border-color: var(--line-2);
+  background: var(--paper-2);
+  color: var(--ink-3);
+  opacity: 1;
+  cursor: not-allowed;
 }
 
 /* ---------- divider + oauth ---------- */
@@ -687,19 +728,22 @@
 }
 
 .auth-oauth button {
-  height: 38px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-md);
+  height: 40px;
+  border: 1.5px solid var(--line-2);
+  border-radius: 0;
   background: var(--surface);
-  color: var(--ink-3);
+  color: var(--ink-2);
   font-size: 14px;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  transition:
+    border-color var(--t-fast) var(--ease),
+    background-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
 }
 
 .auth-oauth button:hover:not(:disabled) {
-  border-color: var(--ink-3);
-  background: var(--hover);
+  border-color: var(--ink);
+  background: var(--paper-2);
   color: var(--ink);
 }
 
@@ -711,30 +755,39 @@
 /* ---------- footer ---------- */
 
 .auth-footer {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--line-2);
   color: var(--ink-2);
   font-size: 14px;
   text-align: center;
 }
 
 .auth-footer a {
-  color: var(--accent-ink);
+  color: var(--ink);
   font-weight: 500;
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: var(--rule);
+  text-underline-offset: 3px;
+}
+
+.auth-footer a:hover {
+  text-decoration-color: var(--signal);
 }
 
 .auth-note {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 20px;
   width: 100%;
   max-width: 1180px;
-  margin-top: 14px;
-  color: var(--ink-3);
-  font-size: 12px;
+  margin-top: var(--sp-6);
+  padding-top: var(--sp-4);
+  border-top: var(--rule) solid var(--ink);
+  color: var(--ink-2);
+  font-size: 13px;
   line-height: 1.6;
   text-align: left;
 }
@@ -742,24 +795,31 @@
 .auth-note-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: var(--sp-5);
 }
 
 .auth-note-brand {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .auth-note-brand img {
   display: block;
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 .auth-note-links a:hover {
   color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--signal);
+  text-underline-offset: 3px;
 }
 
 @media (max-width: 760px) {
@@ -768,21 +828,24 @@
   }
 
   .auth-topbar {
-    padding: 14px 0;
+    min-height: 64px;
   }
 
   .auth-card {
     max-width: 560px;
     min-height: 0;
-    margin-top: 8px;
+    margin-top: 12px;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(250px, auto) minmax(540px, auto);
-    border-radius: 14px;
+    grid-template-rows: minmax(240px, auto) minmax(540px, auto);
+    border-radius: 0;
+    box-shadow: 6px 6px 0 var(--line-2);
   }
 
   .auth-aside {
-    min-height: 250px;
-    padding: 16px;
+    min-height: 240px;
+    padding: 18px;
+    border-inline-end: 0;
+    border-bottom: var(--rule) solid var(--ink);
   }
 
   .auth-mascot {
@@ -801,9 +864,10 @@
 
   .auth-note {
     flex-direction: column;
-    gap: 4px;
+    align-items: flex-start;
+    gap: var(--sp-2);
     max-width: 560px;
-    padding: 0 4px;
+    padding: 16px 4px 0;
   }
 }
 
@@ -812,17 +876,12 @@
     padding: 0 12px 20px;
   }
 
-  .auth-topbar {
-    padding: 10px 0;
-  }
-
   .auth-card {
-    grid-template-rows: minmax(230px, auto) minmax(560px, auto);
-    padding: 6px;
+    grid-template-rows: minmax(220px, auto) minmax(560px, auto);
   }
 
   .auth-aside {
-    min-height: 230px;
+    min-height: 220px;
     padding: 12px;
   }
 

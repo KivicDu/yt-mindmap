@@ -35,7 +35,7 @@ function ForgotPassword() {
 
   return (
     <AccountShell
-      eyebrow="KHÔI PHỤC TÀI KHOẢN"
+      eyebrow="Khôi phục tài khoản"
       title={sent ? 'Kiểm tra hộp thư' : 'Quên mật khẩu?'}
       tone={sent ? 'ok' : 'default'}
     >

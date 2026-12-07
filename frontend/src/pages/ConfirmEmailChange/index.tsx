@@ -44,7 +44,7 @@ function ConfirmEmailChange() {
 
   if (phase === 'loading') {
     return (
-      <AccountShell eyebrow="ĐỔI EMAIL" title="Đang xác nhận…">
+      <AccountShell eyebrow="Đổi email" title="Đang xác nhận…">
         <p className="account-text">Chỉ mất một giây, bạn đợi nhé.</p>
       </AccountShell>
     )
@@ -52,7 +52,7 @@ function ConfirmEmailChange() {
 
   if (phase === 'success') {
     return (
-      <AccountShell eyebrow="ĐỔI EMAIL" title="Email đã được cập nhật" tone="ok">
+      <AccountShell eyebrow="Đổi email" title="Email đã được cập nhật" tone="ok">
         <p className="account-text">
           Tài khoản giờ dùng <strong>{email}</strong>. Mọi phiên đăng nhập đã bị thu hồi,
           hãy đăng nhập lại bằng địa chỉ mới.
@@ -70,7 +70,7 @@ function ConfirmEmailChange() {
   }
 
   return (
-    <AccountShell eyebrow="ĐỔI EMAIL" title="Chưa xác nhận được" tone="error">
+    <AccountShell eyebrow="Đổi email" title="Chưa xác nhận được" tone="error">
       <p className="account-text">{message}</p>
       <div className="account-actions">
         <Link className="account-cta" to="/login">

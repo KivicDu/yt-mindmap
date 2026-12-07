@@ -20,7 +20,7 @@ function ResetPassword() {
 
   if (!token) {
     return (
-      <AccountShell eyebrow="ĐẶT LẠI MẬT KHẨU" title="Link chưa đầy đủ" tone="error">
+      <AccountShell eyebrow="Đặt lại mật khẩu" title="Link chưa đầy đủ" tone="error">
         <p className="account-text">{error}</p>
         <div className="account-actions">
           <Link className="account-cta" to="/forgot-password">
@@ -58,7 +58,7 @@ function ResetPassword() {
 
   if (done) {
     return (
-      <AccountShell eyebrow="ĐẶT LẠI MẬT KHẨU" title="Mật khẩu đã được đặt lại" tone="ok">
+      <AccountShell eyebrow="Đặt lại mật khẩu" title="Mật khẩu đã được đặt lại" tone="ok">
         <p className="account-text">
           Đăng nhập bằng mật khẩu mới. Mọi phiên đăng nhập cũ đã bị thu hồi.
         </p>
@@ -75,7 +75,7 @@ function ResetPassword() {
   }
 
   return (
-    <AccountShell eyebrow="ĐẶT LẠI MẬT KHẨU" title="Chọn mật khẩu mới">
+    <AccountShell eyebrow="Đặt lại mật khẩu" title="Chọn mật khẩu mới">
       <p className="account-text">
         Mật khẩu cần ít nhất 8 ký tự. Sau khi lưu, mọi thiết bị khác sẽ đăng xuất.
       </p>

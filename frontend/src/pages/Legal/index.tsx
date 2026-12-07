@@ -4,6 +4,12 @@ import './Legal.css'
 
 const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || 'contact@ytmindmap.local'
 
+const LEGAL_LINKS: Array<[string, string]> = [
+  ['/privacy', 'Quyền riêng tư'],
+  ['/terms', 'Điều khoản'],
+  ['/contact', 'Liên hệ'],
+]
+
 function LegalShell({
   eyebrow,
   title,
@@ -16,28 +22,60 @@ function LegalShell({
   children: ReactNode
 }) {
   return (
-    <main className="legal">
+    <div className="legal">
       <header className="legal-topbar">
-        <Link className="legal-brand" to="/">
-          <img src="/yt-mindmap-icon.png" alt="" aria-hidden="true" />
-          <span>yt-mindmap</span>
-        </Link>
-        <Link className="legal-back" to="/">← Về trang chủ</Link>
+        <div className="legal-topbar__inner">
+          <Link className="legal-brand" to="/">
+            <img src="/yt-mindmap-icon.png" alt="" width={30} height={30} aria-hidden="true" />
+            <span>yt-mindmap</span>
+          </Link>
+
+          <nav className="legal-nav" aria-label="Trang pháp lý">
+            {LEGAL_LINKS.map(([to, label]) => (
+              <Link key={to} to={to}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+
+          <Link className="legal-back" to="/">← Về trang chủ</Link>
+        </div>
       </header>
 
-      <article className="legal-doc">
-        <p className="legal-eyebrow">{eyebrow}</p>
-        <h1>{title}</h1>
-        <p className="legal-updated">Cập nhật lần cuối: {updated}</p>
-        {children}
-      </article>
+      <main className="legal-main">
+        <article className="legal-doc">
+          <header className="legal-head">
+            <div className="legal-head__title">
+              <p className="legal-kicker">{eyebrow}</p>
+              <h1>{title}</h1>
+            </div>
+            <p className="legal-updated">Cập nhật lần cuối: {updated}</p>
+          </header>
+
+          <div className="legal-body">{children}</div>
+        </article>
+      </main>
 
       <footer className="legal-footer">
-        <Link to="/privacy">Quyền riêng tư</Link>
-        <Link to="/terms">Điều khoản</Link>
-        <Link to="/contact">Liên hệ</Link>
+        <div className="legal-footer__inner">
+          <div className="legal-footer__sign">
+            <Link className="legal-brand legal-brand--footer" to="/">
+              <img src="/yt-mindmap-icon.png" alt="" width={26} height={26} aria-hidden="true" />
+              <span>yt-mindmap</span>
+            </Link>
+            <p>© 2026 yt-mindmap.</p>
+          </div>
+
+          <nav className="legal-footer__links" aria-label="Liên kết pháp lý">
+            {LEGAL_LINKS.map(([to, label]) => (
+              <Link key={to} to={to}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+        </div>
       </footer>
-    </main>
+    </div>
   )
 }
 
