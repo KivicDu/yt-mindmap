@@ -1,3 +1,8 @@
+/* Hallmark · genre: modern-minimal · theme: terrazzo (off-white) · shape: icon · scope: component · system pass, not a Hallmark run · v2.0.0
+ * critique: P4 H4 E4 S4 R4 V4 · weakest: S, a two-state icon should never depend on a transition to be legible
+ * keeps: both glyphs and the toggle label; adds: one icon at rest, a display swap with no motion
+ * waive 23 · no rust signal is spent on a 20px glyph; the button frame carries the state */
+
 .theme-toggle {
   position: relative;
   overflow: hidden;
@@ -14,27 +19,26 @@
   inset: 0;
   width: 18px;
   height: 18px;
-  transition:
-    opacity var(--t) var(--ease),
-    transform var(--t) var(--ease);
+}
+
+/* Sun by default, moon in the light theme, then sun again in the dark theme.
+   Nothing hides behind an opacity transition, so a failed script still shows one icon. */
+.theme-toggle__moon {
+  display: none;
 }
 
 html[data-theme="light"] .theme-toggle__sun {
-  opacity: 0;
-  transform: scale(0.5) rotate(-40deg);
+  display: none;
 }
 
 html[data-theme="light"] .theme-toggle__moon {
-  opacity: 1;
-  transform: none;
+  display: block;
 }
 
 html[data-theme="dark"] .theme-toggle__sun {
-  opacity: 1;
-  transform: none;
+  display: block;
 }
 
 html[data-theme="dark"] .theme-toggle__moon {
-  opacity: 0;
-  transform: scale(0.5) rotate(40deg);
+  display: none;
 }

@@ -8,7 +8,7 @@
   height: 34px;
   padding: 0 25px 0 10px;
   border: 1px solid var(--ink-3);
-  border-radius: var(--r-md);
+  border-radius: 0;
   appearance: none;
   background:
     linear-gradient(45deg, transparent 50%, var(--ink-3) 50%) right 11px center / 5px 5px no-repeat,
@@ -20,7 +20,7 @@
 }
 
 .palette-select select:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--rule) solid var(--signal);
   outline-offset: 2px;
 }
 

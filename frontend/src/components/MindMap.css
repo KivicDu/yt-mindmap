@@ -32,7 +32,7 @@
 }
 
 .mindmap:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--rule) solid var(--signal);
   outline-offset: -4px;
 }
 
@@ -94,13 +94,13 @@
 }
 
 .mindmap .mm-row a:hover {
-  color: var(--accent-ink);
-  border-bottom-color: var(--accent-line);
+  color: var(--ink);
+  border-bottom-color: var(--signal);
 }
 
 .mindmap [data-node-id]:focus-visible {
   border-radius: var(--r-xs);
-  outline: 2px solid var(--accent);
+  outline: var(--rule) solid var(--signal);
   outline-offset: 3px;
 }
 
@@ -136,7 +136,7 @@
   display: block;
   margin-top: 3px;
   padding-left: 7px;
-  border-left: 2px solid var(--accent-line);
+  border-left: var(--rule) solid var(--signal);
   color: var(--ink-2);
   font-size: 0.88em;
   font-weight: 400;
@@ -150,17 +150,17 @@
    ============================================================ */
 
 .mindmap .markmap-node:hover > .markmap-foreign .mm-row {
-  background: var(--hover);
+  background: var(--paper-2);
 }
 
 .mindmap .markmap-node.mm-selected > .markmap-foreign .mm-row {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent-line);
+  background: var(--signal-soft);
+  box-shadow: inset 0 0 0 var(--rule) var(--signal);
 }
 
 .mindmap .markmap-node.mm-selected > .markmap-foreign .mm-row,
 .mindmap .markmap-node.mm-selected > .markmap-foreign .mm-row a {
-  color: var(--accent-ink);
+  color: var(--ink);
 }
 
 .mindmap .markmap-node > circle {
@@ -170,8 +170,8 @@
 }
 
 .mindmap .markmap-node > circle:hover {
-  fill: var(--accent-soft);
-  stroke: var(--accent);
+  fill: var(--signal-soft);
+  stroke: var(--ink);
 }
 
 /* ============================================================
@@ -211,14 +211,14 @@
 .mindmap--radial .radial-node .mm-row {
   display: block;
   padding: 4px 10px;
-  border-radius: 12px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--branch, var(--line)) 12%, var(--paper));
   border: 1px solid color-mix(in srgb, var(--branch, var(--line)) 30%, transparent);
   text-align: center;
 }
 
 .mindmap--radial .radial-node.is-root .mm-row {
-  border-radius: 16px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--ink-3) 10%, var(--paper));
   border-color: var(--line-strong);
 }
@@ -228,12 +228,12 @@
 }
 
 .mindmap--radial .radial-node.mm-selected .mm-row {
-  background: var(--accent-soft);
-  border-color: var(--accent-line);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 32%, transparent);
+  background: var(--signal-soft);
+  border-color: var(--signal);
+  box-shadow: 0 0 0 var(--rule) var(--signal);
 }
 
 .mindmap--radial .radial-node.mm-selected .mm-row,
 .mindmap--radial .radial-node.mm-selected .mm-row a {
-  color: var(--accent-ink);
+  color: var(--ink);
 }

@@ -1,19 +1,21 @@
+/* Hallmark · genre: modern-minimal · theme: terrazzo (off-white) · shape: margin note · scope: component · system pass, not a Hallmark run · v2.0.0
+ * critique: P4 H4 E4 S4 R4 V4 · weakest: S, a coverage note is a caption, so it keeps the paper fill and drops the pill
+ * keeps: the label, ranges and jump buttons; adds: square ranges, mono numerals, ink hover
+ * waive 23 · the rust signal is one thin rule and one focus mark, far under 5% of the surface */
 .coverage-notice {
   display: flex;
   flex-direction: column;
   gap: 5px;
   padding: 10px 12px;
   border: 1px solid var(--line-2);
-  border-radius: var(--r-md);
+  border-radius: 0;
   background: var(--paper-2);
 }
 
 .coverage-notice__label {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-3);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2);
 }
 
 .coverage-notice strong {
@@ -33,10 +35,10 @@
 .coverage-notice__range {
   padding: 1px 6px;
   border: 1px solid var(--line-2);
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--surface);
-  font: 500 11px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: var(--accent-ink);
+  font: 500 11px/1.6 var(--mono);
+  color: var(--ink-2);
 }
 
 button.coverage-notice__range {
@@ -44,7 +46,8 @@ button.coverage-notice__range {
 }
 
 button.coverage-notice__range:hover {
-  border-color: var(--accent-line);
+  border-color: var(--ink);
+  color: var(--ink);
 }
 
 .coverage-notice p {

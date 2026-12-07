@@ -1,3 +1,7 @@
+/* Hallmark · genre: modern-minimal · theme: terrazzo (off-white) · shape: margin note · scope: component · system pass, not a Hallmark run · v2.0.0
+ * critique: P4 H4 E4 S4 R4 V4 · weakest: S, self-check is a quiet count, so the card marks itself with one rust rule and no score
+ * keeps: the entry, questions, fractions and verdicts; adds: square fields, signal edge, sentence-case label
+ * waive 23 · the rust signal is one thin rule and one focus mark, far under 5% of the surface */
 /* ADR 0014: a quiet card inside the session panel. No scores, no streaks. */
 
 .self-check-entry {
@@ -6,7 +10,7 @@
   gap: 6px;
   padding: 10px 12px;
   border: 1px solid var(--line-2);
-  border-radius: var(--r-md);
+  border-radius: 0;
   background: var(--paper-2);
 }
 
@@ -33,8 +37,9 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--accent-line);
-  border-radius: var(--r-md);
+  border: 1px solid var(--line-2);
+  border-inline-start: var(--rule) solid var(--signal);
+  border-radius: 0;
   background: var(--surface);
 }
 
@@ -58,11 +63,9 @@
 }
 
 .self-check__label {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-3);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2);
 }
 
 .self-check__intro,
@@ -108,9 +111,9 @@
 .self-check__questions textarea,
 .self-check__idea textarea {
   width: 100%;
-  padding: 7px 8px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-sm);
+  padding: 8px 9px;
+  border: 1.5px solid var(--line-2);
+  border-radius: 0;
   background: var(--paper);
   color: var(--ink);
   font: inherit;
@@ -120,13 +123,13 @@
 
 .self-check__questions textarea:focus-visible,
 .self-check__idea textarea:focus-visible {
-  outline: 2px solid var(--accent-line);
+  outline: var(--rule) solid var(--signal);
   outline-offset: 1px;
 }
 
 .self-check__idea {
   padding-top: 8px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--line-2);
 }
 
 .self-check__actions {
@@ -148,7 +151,7 @@
   gap: 3px;
   padding: 8px 10px;
   border: 1px solid var(--line-2);
-  border-radius: var(--r-sm);
+  border-radius: 0;
   background: var(--paper-2);
 }
 
@@ -194,7 +197,7 @@
   gap: 4px;
   padding: 8px 9px;
   border: 1px solid var(--line-2);
-  border-radius: var(--r-sm);
+  border-radius: 0;
 }
 
 .self-check__item-head {
@@ -206,16 +209,18 @@
 .self-check__verdict {
   flex: none;
   padding: 1px 6px;
-  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  border-radius: 0;
   background: var(--paper-2);
-  color: var(--ink-3);
-  font-size: 10px;
-  font-weight: 600;
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 500;
 }
 
 .self-check__verdict.is-right {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
+  border-color: var(--signal);
+  background: var(--signal-soft);
+  color: var(--ink);
 }
 
 .self-check__prompt {
@@ -241,16 +246,19 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent-ink);
-  font-size: 11px;
+  color: var(--ink);
+  font-size: 11.5px;
   text-decoration: underline;
+  text-decoration-color: var(--signal);
   text-underline-offset: 2px;
   cursor: pointer;
 }
 
 .self-check__override:disabled {
-  opacity: 0.6;
-  cursor: default;
+  color: var(--ink-3);
+  opacity: 1;
+  text-decoration: none;
+  cursor: not-allowed;
 }
 
 .self-check__reminder {
@@ -264,7 +272,7 @@
 
 .self-check__reminder input {
   margin-top: 2px;
-  accent-color: var(--accent);
+  accent-color: var(--signal);
 }
 
 .self-check__reminder small {

@@ -1,3 +1,7 @@
+/* Hallmark · genre: modern-minimal · theme: terrazzo (off-white) · shape: toolbar slot · scope: component · system pass, not a Hallmark run · v2.0.0
+ * critique: P4 H4 E4 S4 R4 V4 · weakest: S, search and paste are one slot, so the field stays compact and the results open as a sheet
+ * keeps: both modes, icon toggles, errors and result rows; adds: square field, signal focus, offset results sheet
+ * waive 23 · the rust signal is one thin rule and one focus mark, far under 5% of the surface */
 /* One slot for both ways in: search by default, paste-link on demand. */
 
 .source-picker {
@@ -15,8 +19,8 @@
   gap: 2px;
   height: 40px;
   padding: 0 4px 0 12px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-md);
+  border: 1.5px solid var(--line-2);
+  border-radius: 0;
   background: var(--surface);
   transition:
     border-color var(--t-fast) var(--ease),
@@ -25,8 +29,8 @@
 
 .source-picker__field:focus-within,
 .source-picker__field.is-open {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--focus-ring);
+  outline: var(--rule) solid var(--signal);
+  outline-offset: 1px;
 }
 
 .source-picker__form {
@@ -71,16 +75,20 @@
   flex: none;
   height: 30px;
   padding: 0 12px;
-  border-radius: var(--r-sm);
-  background: var(--accent);
-  color: var(--accent-contrast);
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--ink-inverse);
   font-size: 12.5px;
-  font-weight: 600;
-  transition: filter var(--t-fast) var(--ease);
+  font-weight: 500;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease);
 }
 
 .source-picker__go:hover:not(:disabled) {
-  filter: brightness(1.06);
+  background: var(--ink-2);
+  border-color: var(--ink-2);
 }
 
 .source-picker__go:disabled {
@@ -94,7 +102,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: var(--r-sm);
+  border-radius: 0;
   color: var(--ink-3);
   transition:
     background-color var(--t-fast) var(--ease),
@@ -103,18 +111,19 @@
 
 .source-picker__icon:first-of-type {
   margin-left: 4px;
-  border-left: 1px solid var(--line);
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  border-left: 1px solid var(--line-2);
+  border-radius: 0;
   padding-left: 4px;
 }
 
 .source-picker__icon:hover:not(:disabled) {
-  background: var(--hover);
+  background: var(--paper-2);
   color: var(--ink);
 }
 
 .source-picker__icon[aria-pressed='true'] {
-  color: var(--accent-ink);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--signal);
 }
 
 .source-picker__icon:disabled {
@@ -133,13 +142,14 @@
   top: calc(100% + 6px);
   left: 0;
   max-width: 420px;
-  padding: 7px 10px;
-  border: 1px solid var(--danger-line);
-  border-radius: var(--r-sm);
+  padding: 8px 10px;
+  border: 1.5px solid var(--danger);
+  border-inline-start-width: 4px;
+  border-radius: 0;
   background: var(--surface);
   color: var(--danger);
-  box-shadow: var(--shadow-float);
-  font-size: 12px;
+  box-shadow: 6px 6px 0 var(--line-2);
+  font-size: 12.5px;
   line-height: 1.45;
 }
 
@@ -155,10 +165,10 @@
   max-height: min(440px, 60vh);
   padding: 6px;
   overflow-y: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border: var(--rule) solid var(--ink);
+  border-radius: 0;
   background: var(--surface);
-  box-shadow: var(--shadow-float);
+  box-shadow: 8px 8px 0 var(--line-2);
 }
 
 .source-picker__notice {
@@ -185,14 +195,14 @@
   display: flex;
   gap: 10px;
   width: 100%;
-  padding: 7px;
-  border-radius: var(--r-sm);
+  padding: 8px;
+  border-radius: 0;
   text-align: left;
   transition: background-color var(--t-fast) var(--ease);
 }
 
 .source-picker__results button:hover {
-  background: var(--hover);
+  background: var(--paper-2);
 }
 
 .source-picker__thumb {
@@ -202,7 +212,8 @@
   width: 74px;
   height: 42px;
   overflow: hidden;
-  border-radius: 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 0;
   background: var(--paper-3);
   color: var(--ink-3);
   font-size: 11px;
@@ -243,17 +254,23 @@
 .source-picker__more {
   margin: 4px 6px;
   padding: 7px 9px;
-  border-radius: var(--r-sm);
-  color: var(--accent-ink);
-  font-size: 12px;
+  border-radius: 0;
+  color: var(--ink);
+  font-size: 12.5px;
   font-weight: 600;
   text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--signal);
+  text-underline-offset: 3px;
 }
 
 .source-picker__more:hover:not(:disabled) {
-  background: var(--hover);
+  background: var(--paper-2);
 }
 
 .source-picker__more:disabled {
-  opacity: 0.55;
+  color: var(--ink-3);
+  text-decoration-color: transparent;
+  opacity: 1;
+  cursor: not-allowed;
 }

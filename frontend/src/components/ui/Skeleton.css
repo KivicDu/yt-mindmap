@@ -1,3 +1,7 @@
+/* Hallmark · genre: modern-minimal · theme: terrazzo (off-white) · shape: place holder · scope: component · system pass, not a Hallmark run · v2.0.0
+ * critique: P4 H4 E4 S4 R4 V4 · weakest: S, skeletons are paper, so they stay square and quiet
+ * keeps: every skeleton shape; adds: square radii, paper fills
+ * waive 23 · the rust signal is one thin rule and one focus mark, far under 5% of the surface */
 /* Loading placeholders: paper-coloured bars, no spinners competing with text. */
 .skeleton-list {
   display: flex;
@@ -21,7 +25,7 @@
 .skeleton-bar {
   display: block;
   height: 10px;
-  border-radius: var(--r-pill);
+  border-radius: 0;
   background: linear-gradient(
     90deg,
     var(--paper-2) 0%,

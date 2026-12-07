@@ -7,7 +7,7 @@
 .reader-outline__list li {
   margin-left: calc(var(--outline-depth, 0) * 16px);
   padding: 5px 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--line-2);
 }
 
 .reader-outline__list li:last-child {
@@ -27,8 +27,8 @@
   padding: 0;
   border: 0;
   background: none;
-  font: 500 11px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: var(--accent-ink);
+  font: 500 11px/1.6 var(--mono);
+  color: var(--ink-2);
 }
 
 button.reader-outline__stamp {
@@ -36,7 +36,10 @@ button.reader-outline__stamp {
 }
 
 button.reader-outline__stamp:hover {
+  color: var(--ink);
   text-decoration: underline;
+  text-decoration-color: var(--signal);
+  text-underline-offset: 2px;
 }
 
 .reader-outline__label {
