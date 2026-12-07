@@ -26,14 +26,14 @@
   --line-2: #d8d2c4;
   --line-strong: #c4bcab;
 
-  /* --- accent: muted leaf green --- */
-  --accent: #536b57;
-  --accent-hover: #425846;
-  --accent-ink: #435847;
-  --accent-soft: #edf1eb;
-  --accent-soft-2: #e1e9e0;
-  --accent-line: #cbd7ca;
-  --accent-contrast: #ffffff;
+  /* --- accent: giữ tên cũ cho các chỗ còn dùng, nay là mực + tín hiệu --- */
+  --accent: #1c1b19;
+  --accent-hover: #3a3833;
+  --accent-ink: #57544d;
+  --accent-soft: #f5e7e0;
+  --accent-soft-2: #ecd6c9;
+  --accent-line: #d9b6a4;
+  --accent-contrast: #faf9f6;
 
   /* --- chrome: thanh công cụ nổi trên giấy --- */
   --chrome: rgba(255, 253, 249, 0.86);
@@ -48,15 +48,48 @@
   --danger: #9b2c2c;
   --danger-soft: #fbeceb;
   --danger-line: #efcfcc;
+  --danger-contrast: #faf9f6;
+
+  /* lớp phủ sau hộp thoại */
+  --scrim: rgba(28, 27, 25, 0.34);
 
   /* --- interaction --- */
   --hover: rgba(28, 27, 25, 0.045);
   --hover-strong: rgba(28, 27, 25, 0.075);
-  --focus-ring: rgba(83, 107, 87, 0.32);
+  --focus-ring: rgba(180, 85, 45, 0.28);
 
   /* --- type --- */
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
+
+  /* Tiêu đề trang dùng cùng mặt chữ với landing page. */
+  --display: "Space Grotesk", "Archivo", system-ui, sans-serif;
+
+  /* Một tín hiệu ấm duy nhất, trùng màu icon: gạch chân, focus, dấu nhấn. */
+  --signal: #b4552d;
+  --signal-soft: #f5e7e0;
+  --rule: 2px;
+  /* chữ phụ trên dải mực */
+  --band-muted: #d3c6b7;
+
+  /* --- mascot: bảng màu riêng của nhân vật trang đăng nhập --- */
+  --mascot-branch: #b6c4b0;
+  --mascot-branch-2: #a7b99f;
+  --mascot-paper: #fffaf0;
+  --mascot-shadow: rgba(48, 48, 38, 0.1);
+  --mascot-node-1: #e6b866;
+  --mascot-node-2: #d7a399;
+  --mascot-node-3: #c9b5d2;
+  --mascot-node-4: #a8c1aa;
+  --mascot-node-5: #e4cf8e;
+  --mascot-core: #f5df9e;
+  --mascot-core-top: #f8e9bd;
+  --mascot-outline: #766b4d;
+  --mascot-ink: #38372f;
+  --mascot-tongue: #e48f91;
+  --mascot-blush: #dc9488;
+  --mascot-spark: #d19b54;
+  --mascot-puzzled: #9c8050;
 
   --sans: "Archivo", "Noto Sans", -apple-system, system-ui, BlinkMacSystemFont,
     "Segoe UI", Roboto, Helvetica, Arial, "PingFang SC", "Hiragino Sans GB",
@@ -93,12 +126,12 @@
   --sp-10: 72px;
   --sp-section: 96px;
 
-  /* --- radius --- */
-  --r-xs: 4px;
-  --r-sm: 6px;
-  --r-md: 8px;
-  --r-lg: 12px;
-  --r-xl: 16px;
+  /* --- radius: giấy cắt vuông, chỉ chip và avatar được tròn --- */
+  --r-xs: 0;
+  --r-sm: 0;
+  --r-md: 0;
+  --r-lg: 0;
+  --r-xl: 0;
   --r-pill: 999px;
 
   /* --- elevation: giấy, gần như phẳng --- */
@@ -229,13 +262,13 @@
   --line-2: #3b372c;
   --line-strong: #4b4638;
 
-  --accent: #7f9b82;
-  --accent-hover: #9ab59d;
-  --accent-ink: #aec4ae;
-  --accent-soft: #222a23;
-  --accent-soft-2: #2b362c;
-  --accent-line: #3d4c3e;
-  --accent-contrast: #ffffff;
+  --accent: #f3f0e8;
+  --accent-hover: #ffffff;
+  --accent-ink: #bdb7a9;
+  --accent-soft: #36251d;
+  --accent-soft-2: #453026;
+  --accent-line: #634638;
+  --accent-contrast: #16150f;
 
   --live: #7fbfa0;
   --live-soft: #1b2a22;
@@ -246,12 +279,18 @@
   --danger: #e8918b;
   --danger-soft: #2c1d1c;
   --danger-line: #4a2f2d;
+  --danger-contrast: #16150f;
+  --scrim: rgba(0, 0, 0, 0.62);
 
   --chrome: rgba(24, 23, 17, 0.86);
 
+  --signal: #e3a087;
+  --signal-soft: #36251d;
+  --band-muted: #6a5f53;
+
   --hover: rgba(255, 250, 240, 0.055);
   --hover-strong: rgba(255, 250, 240, 0.09);
-  --focus-ring: rgba(127, 155, 130, 0.45);
+  --focus-ring: rgba(227, 160, 135, 0.4);
 
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-2: 0 12px 30px -22px rgba(0, 0, 0, 0.9);
