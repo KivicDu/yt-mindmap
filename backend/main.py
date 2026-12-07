@@ -38,7 +38,9 @@ from app.services import (
     content_policy,
     map_verifier,
     stream_tickets,
+    subtitle_guard,
     video_visuals,
+    youtube_search,
 )
 from app.services import projects as project_service
 from app.services import sharing as sharing_service
@@ -702,6 +704,10 @@ def video_metadata(
     oembed: dict[str, Any],
     transcript: list[dict[str, Any]] | None = None,
     duration_seconds: float | None = None,
+    *,
+    channel_id: str | None = None,
+    subtitle_hash: str | None = None,
+    source: str = "youtube",
 ) -> content_policy.VideoMetadata:
     """Turn data the endpoint already has into the gate's input."""
 
@@ -724,21 +730,42 @@ def video_metadata(
             if isinstance(oembed.get("author_name"), str)
             else None
         ),
+        channel_id=channel_id,
         oembed_checked=bool(oembed.get("checked")),
         cue_count=len(cues),
         duration_seconds=duration,
+        subtitle_hash=subtitle_hash,
+        source=source,
     )
 
 
 def content_error(decision: content_policy.Decision) -> HTTPException:
-    """Maps a policy denial to the same `{code, message}` contract as captions."""
+    """Maps a policy denial to the same `{code, message}` contract as captions.
 
+    The message is the one the learner sees, so it is Vietnamese. The internal
+    reason stays in the code and the logs, never in the UI text.
+    """
+
+    messages = {
+        "video_blocked": "Nguồn này nằm trong danh sách không cho phép.",
+        "content_not_lecture": "Nguồn này chưa được duyệt để học.",
+        "allowlist_not_configured": (
+            "Chưa có nguồn nào được duyệt. Thêm kênh hoặc video vào danh sách "
+            "nguồn trước khi mở bài giảng."
+        ),
+        "content_sensitive": "Nội dung này không phù hợp để tóm tắt học tập.",
+    }
+    code = decision.code or "content_not_lecture"
+    message = messages.get(code)
+    if message is None:
+        message = (
+            "Chưa xác minh được nguồn này. Thử lại hoặc dán link đã duyệt."
+            if decision.reason == "allowlist_metadata_unavailable"
+            else "Nguồn này không vượt qua chính sách nội dung."
+        )
     return HTTPException(
         status_code=422,
-        detail={
-            "code": decision.code or "content_not_lecture",
-            "message": f"Content policy: {decision.reason or 'not allowed'}",
-        },
+        detail={"code": code, "message": message},
     )
 
 
@@ -756,27 +783,36 @@ async def build_session_from_cues(
     initial_nodes: list[dict[str, Any]] | None = None,
     map_layout: str | None = None,
     output_language: str | None = None,
+    channel_id: str | None = None,
 ) -> dict[str, Any]:
-    """Run the unchanged two content gates and create a session from any cues.
+    """Run the owner's source gate and create a session from approved cues.
 
-    Caption cues and ADR 0012 audio cues go through the exact same policy and
-    classifier path. A successful transcription is never itself a verdict.
+    Caption cues and ADR 0012 audio cues go through the same policy. A
+    successful transcription is never itself a verdict.
     """
-    label = "unverified"
-    content_verified = False
     decision = content_policy.evaluate(
-        video_metadata(video_id, oembed, transcript, duration_seconds)
+        video_metadata(
+            video_id,
+            oembed,
+            transcript,
+            duration_seconds,
+            channel_id=channel_id,
+            source=source,
+        )
     )
     if not decision.allowed:
         raise content_error(decision)
     label = decision.label
-    # Only an explicit allowlist or the AI verdict counts as proof for layer 3.
-    content_verified = decision.reason == "allowlist"
+    content_verified = decision.verified
 
-    # Layer 2: a small AI call confirms the layer-1 guess from the cue sample.
-    # An allowlisted video is already trusted. Every AI failure stays
-    # `unverified` and lets the learner in -- a safety net must not be a lock.
-    if decision.reason != "allowlist":
+    # Layer 2 is only reachable when the owner explicitly opted out of the
+    # allowlist (CONTENT_REQUIRE_ALLOWLIST=false). It can reject a guess, but it
+    # can never promote one: an owner approval is the only proof (ADR 0019).
+    if (
+        get_settings().CONTENT_CLASSIFIER_ENABLED
+        and source != "upload"
+        and decision.reason == "allowlist_not_required"
+    ):
         classify_title = title or (
             oembed.get("title") if isinstance(oembed.get("title"), str) else None
         )
@@ -812,13 +848,10 @@ async def build_session_from_cues(
                         if ai_label == "not_lecture"
                         else "content_sensitive"
                     ),
-                    label="unverified",
+                    label=content_policy.LABEL_UNVERIFIED,
                     reason=f"classifier:{ai_label}",
                 )
             )
-        if ai_label == "lecture":
-            label = "lecture"
-            content_verified = True
 
     # A client restoring a map sends its own nodes/markdown/pointer. Those bytes
     # are untrusted, so the session may be read but never promoted to the cache.
@@ -839,6 +872,11 @@ async def build_session_from_cues(
         sessions[session_id]["content_label"] = label
         sessions[session_id]["content_verified"] = content_verified
         sessions[session_id]["transcript_source"] = source
+        author = oembed.get("author_name")
+        sessions[session_id]["video_author"] = (
+            author if isinstance(author, str) else None
+        )
+        sessions[session_id]["video_channel_id"] = channel_id
         return {
             "transcript": transcript,
             "video_id": video_id,
@@ -871,6 +909,7 @@ async def start_asr_fallback(
     video_id: str,
     oembed: dict[str, Any],
     user: User | None,
+    channel_id: str | None = None,
 ) -> dict[str, Any]:
     """Queue audio transcription, or serve a finished transcript from the cache."""
     settings = get_settings()
@@ -910,6 +949,7 @@ async def start_asr_fallback(
             initial_nodes=request.initial_nodes,
             map_layout=request.map_layout,
             output_language=request.output_language,
+            channel_id=channel_id,
         )
 
     try:
@@ -955,6 +995,7 @@ async def start_asr_fallback(
                 initial_nodes=request.initial_nodes,
                 map_layout=request.map_layout,
                 output_language=request.output_language,
+                channel_id=channel_id,
             )
         )
         with SessionLocal() as job_db:
@@ -1091,6 +1132,62 @@ async def get_transcript(
                     detail={"code": e.code, "message": e.message},
                 ) from e
 
+        decision: content_policy.Decision
+        subtitle_hash = project.subtitle_sha256
+        if source == "upload":
+            # The row is text, not a video. Re-scan it because a collaborator
+            # may have edited the cues after the first approval, and hash what
+            # is actually stored rather than trusting an old digest.
+            digest = subtitle_guard.digest_cues(transcript)
+            subtitle_hash = digest
+            if get_settings().CONTENT_SUBTITLE_SCAN_ENABLED:
+                scan = subtitle_guard.scan(transcript)
+                if not scan.allowed:
+                    raise content_error(
+                        content_policy.Decision(
+                            False,
+                            "subtitle_sensitive",
+                            content_policy.LABEL_TEXT_SOURCE,
+                            scan.reason,
+                        )
+                    )
+            decision = content_policy.evaluate(
+                content_policy.VideoMetadata(
+                    video_id="",
+                    subtitle_hash=digest,
+                    source="upload",
+                )
+            )
+        else:
+            # ADR 0019: reopening is a fresh gate pass. A source that fell out
+            # of the allowlist must not keep playing because a row says so.
+            decision = content_policy.evaluate(
+                content_policy.VideoMetadata(
+                    video_id=vid or "",
+                    title=title,
+                    author_name=project.video_author,
+                    channel_id=project.video_channel_id,
+                    oembed_checked=bool(project.video_author or vid),
+                )
+            )
+            if (
+                not decision.allowed
+                and project.content_verified
+                and not project.video_author
+                and not project.video_channel_id
+                and not project.subtitle_sha256
+            ):
+                # Rows saved before provenance was stored cannot be re-checked;
+                # keep them usable instead of destroying existing maps. Any row
+                # written from now on carries enough data to be re-verified.
+                decision = content_policy.Decision(
+                    True,
+                    label=content_policy.LABEL_LECTURE,
+                    reason="allowlist:legacy",
+                )
+        if not decision.allowed:
+            raise content_error(decision)
+
         # Everyone editing the same project shares one live session, so an
         # edit or AI diff from one collaborator reaches the others over SSE.
         session_id = find_project_session(project.id)
@@ -1124,11 +1221,15 @@ async def get_transcript(
                     live["markdown"] = tree_to_markdown(restored)
                     live.setdefault("maps", {})[live.get("map_mode", "tree")] = restored
 
-        # Keep the row's verdict in the live session so autosave never demotes
-        # a project simply because it was reopened.
-        sessions[session_id]["content_verified"] = bool(project.content_verified)
+        # Keep the re-checked verdict in the live session so autosave writes the
+        # same answer this request just proved.
+        sessions[session_id]["content_label"] = decision.label
+        sessions[session_id]["content_verified"] = decision.verified
         sessions[session_id]["transcript_source"] = source
         sessions[session_id]["output_language"] = project.output_language
+        sessions[session_id]["video_author"] = project.video_author
+        sessions[session_id]["video_channel_id"] = project.video_channel_id
+        sessions[session_id]["subtitle_sha256"] = subtitle_hash
 
         project.last_opened_at = utcnow()
         db.commit()
@@ -1140,6 +1241,8 @@ async def get_transcript(
             "title": title,
             "language": language,
             "transcript_source": source,
+            "content_label": decision.label,
+            "content_verified": decision.verified,
             "map_layout": project.map_layout or "tree",
             "map_palette": project.map_palette or "paper",
             "cached": cached,
@@ -1154,34 +1257,6 @@ async def get_transcript(
             transcript = parse_vtt_or_srt(request.file_content)
             if not transcript:
                 raise ValueError("No subtitle entries found in the uploaded file")
-            vid = extract_video_id(request.url) if request.url else None
-            title = request.title
-            if not title and request.url:
-                title = await _fetch_youtube_title(request.url)
-            session_id, cached = create_session(
-                vid,
-                transcript,
-                initial_markdown=request.initial_markdown,
-                resume_at=request.resume_at,
-                initial_nodes=request.initial_nodes,
-                title=title,
-                language=None,
-                map_layout=request.map_layout,
-                cacheable=False,
-                output_language=request.output_language,
-            )
-            # A learner-supplied file has no provenance to confirm.
-            sessions[session_id]["content_verified"] = False
-            sessions[session_id]["transcript_source"] = "upload"
-            return {
-                "transcript": transcript,
-                "video_id": vid,
-                "title": title,
-                "language": None,
-                "transcript_source": "upload",
-                "cached": cached,
-                **session_payload(session_id),
-            }
         except ValueError as e:
             logger.warning("Invalid uploaded subtitle: %s", e)
             raise HTTPException(
@@ -1201,18 +1276,104 @@ async def get_transcript(
                 },
             ) from e
 
+        # ADR 0019: a subtitle file is text, so the text is what gets checked.
+        # The scanner is deterministic and has no provider call.
+        if get_settings().CONTENT_SUBTITLE_SCAN_ENABLED:
+            scan = subtitle_guard.scan(transcript)
+            if not scan.allowed:
+                logger.warning(
+                    "Subtitle scan refused cue %s (%s)",
+                    scan.finding.cue_index if scan.finding else -1,
+                    scan.reason,
+                )
+                raise HTTPException(
+                    status_code=422,
+                    detail={
+                        "code": "subtitle_sensitive",
+                        "message": (
+                            "Tệp phụ đề có nội dung không phù hợp để học. "
+                            "Chỉ tải lên phụ đề bài giảng."
+                        ),
+                    },
+                )
+
+        digest = subtitle_guard.digest_cues(transcript)
+        source_video = extract_video_id(request.url) if request.url else None
+        decision = content_policy.evaluate(
+            content_policy.VideoMetadata(
+                # The id only participates in the blocklist. It can never turn
+                # an uploaded transcript into a verified video.
+                video_id=source_video or "",
+                subtitle_hash=digest,
+                source="upload",
+            )
+        )
+        if not decision.allowed:
+            raise content_error(decision)
+
+        title = request.title or "Nguồn tải lên"
+        try:
+            session_id, cached = create_session(
+                # No player: the app cannot know what the file's video looks
+                # like, so it must not pretend this is the video's transcript.
+                None,
+                transcript,
+                initial_markdown=request.initial_markdown,
+                resume_at=request.resume_at,
+                initial_nodes=request.initial_nodes,
+                title=title,
+                language=None,
+                map_layout=request.map_layout,
+                cacheable=False,
+                output_language=request.output_language,
+            )
+        except Exception as e:
+            logger.warning("Could not create a study session: %s", e)
+            raise HTTPException(
+                status_code=500,
+                detail={
+                    "code": "session_error",
+                    "message": "Không tạo được phiên học. Thử lại sau vài phút.",
+                },
+            ) from e
+
+        sessions[session_id]["content_label"] = decision.label
+        sessions[session_id]["content_verified"] = decision.verified
+        sessions[session_id]["transcript_source"] = "upload"
+        sessions[session_id]["subtitle_sha256"] = digest
+        sessions[session_id]["video_author"] = None
+        sessions[session_id]["video_channel_id"] = None
+        return {
+            "transcript": transcript,
+            "video_id": None,
+            "title": title,
+            "language": None,
+            "content_label": decision.label,
+            "content_verified": decision.verified,
+            "transcript_source": "upload",
+            "cached": cached,
+            **session_payload(session_id),
+        }
+
     if request.url:
         video_id = extract_video_id(request.url)
-        oembed: dict[str, Any] = {}
-        if video_id:
-            # Decide what we can before fetching captions, so a blocked video
-            # never reaches the transcript client, the cache or the AI.
-            oembed = await fetch_oembed(video_id)
-            preflight = content_policy.evaluate(
-                video_metadata(video_id, oembed), check_length=False
+        if not video_id:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "code": "invalid_url",
+                    "message": "That is not a YouTube video link.",
+                },
             )
-            if not preflight.allowed:
-                raise content_error(preflight)
+        # Decide before fetching captions, so a blocked video never reaches the
+        # transcript client, the cache or the AI.
+        oembed = await fetch_oembed(video_id)
+        channel_id = await youtube_search.fetch_channel_id(video_id)
+        preflight = content_policy.evaluate(
+            video_metadata(video_id, oembed, channel_id=channel_id)
+        )
+        if not preflight.allowed:
+            raise content_error(preflight)
 
         try:
             # The YouTube client is synchronous; keeping it off the event loop
@@ -1225,7 +1386,9 @@ async def get_transcript(
                 and should_attempt_asr(e.code)
                 and get_settings().ASR_ENABLED
             ):
-                return await start_asr_fallback(request, video_id, oembed, user)
+                return await start_asr_fallback(
+                    request, video_id, oembed, user, channel_id
+                )
             raise HTTPException(
                 status_code=e.status_code,
                 detail={"code": e.code, "message": e.message},
@@ -1263,40 +1426,16 @@ async def get_transcript(
                 initial_nodes=request.initial_nodes,
                 map_layout=request.map_layout,
                 output_language=request.output_language,
+                channel_id=channel_id,
             )
 
-        # A bare id without oEmbed cannot be gated or titled; keep the old
-        # minimal path so this input still returns a usable session.
-        try:
-            session_id, cached = create_session(
-                video_id,
-                transcript,
-                initial_markdown=request.initial_markdown,
-                resume_at=request.resume_at,
-                initial_nodes=request.initial_nodes,
-                title=request.title,
-                language=language,
-                map_layout=request.map_layout,
-                cacheable=False,
-                output_language=request.output_language,
-            )
-            return {
-                "transcript": transcript,
-                "video_id": video_id,
-                "title": request.title,
-                "language": language,
-                "cached": cached,
-                **session_payload(session_id),
-            }
-        except Exception as e:
-            logger.warning("Could not create a study session: %s", e)
-            raise HTTPException(
-                status_code=500,
-                detail={
-                    "code": "session_error",
-                    "message": "Không tạo được phiên học. Thử lại sau vài phút.",
-                },
-            ) from e
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "invalid_url",
+                "message": "That is not a YouTube video link.",
+            },
+        )
 
     raise HTTPException(
         status_code=400,

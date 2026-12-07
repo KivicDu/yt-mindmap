@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-StudyFit = Literal["likely", "unknown", "blocked"]
+StudyFit = Literal["approved"]
 
 
 class SearchResult(BaseModel):
@@ -14,6 +14,7 @@ class SearchResult(BaseModel):
     url: str
     title: str
     channel: str
+    channel_id: str | None = None
     thumbnail: str | None = None
     duration_seconds: int | None = None
     topic_code: str

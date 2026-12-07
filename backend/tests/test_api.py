@@ -3,6 +3,7 @@ import json
 from fastapi.testclient import TestClient
 
 import main as main_module
+from app.core.config import get_settings
 
 client = TestClient(main_module.app)
 
@@ -27,14 +28,20 @@ def test_healthz_is_a_bare_liveness_probe():
     assert response.json() == {"status": "ok"}
 
 
-def test_transcript_from_uploaded_subtitles_creates_session():
+def test_transcript_from_uploaded_subtitles_creates_a_text_source(monkeypatch):
+    monkeypatch.setattr(get_settings(), "CONTENT_POLICY", "enforce")
     response = client.post(
         "/transcript",
         json={"url": "https://www.youtube.com/watch?v=abcdefghijk", "file_content": SRT},
     )
     assert response.status_code == 200
     body = response.json()
-    assert body["video_id"] == "abcdefghijk"
+    # ADR 0019: a text upload is not the video. No player id is kept, and the
+    # session is honest about being an unverified text source.
+    assert body["video_id"] is None
+    assert body["content_label"] == "text_source"
+    assert body["content_verified"] is False
+    assert body["title"] == "Nguồn tải lên"
     assert body["cached"] is False
     assert len(body["transcript"]) == 2
     assert body["session_id"] in main_module.sessions
@@ -289,7 +296,7 @@ def test_new_children_are_merged_into_an_existing_branch(monkeypatch):
     assert parent["children"][0]["parentId"] == parent["id"]
 
 
-def test_transcript_response_includes_the_restored_tree():
+def test_upload_does_not_use_the_shared_video_cache():
     main_module.video_cache["abcdefghijk"] = {
         "nodes": [
             {"id": "a", "parentId": None, "label": "Cached", "time": 3.0, "children": []}
@@ -303,8 +310,9 @@ def test_transcript_response_includes_the_restored_tree():
         json={"url": "https://youtu.be/abcdefghijk", "file_content": SRT},
     )
     body = response.json()
-    assert body["nodes"][0]["id"] == "a"
-    assert body["markdown"] == "- [Cached](#seek-3.0)"
+    # An upload has no video id, so it can never inherit another video's map.
+    assert body["nodes"] == []
+    assert body["markdown"] == ""
 
 
 def _session_with_nodes(nodes):

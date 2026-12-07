@@ -13,7 +13,7 @@ import asyncio
 import re
 import time
 from collections import OrderedDict
-from typing import Any, Literal
+from typing import Any
 
 import httpx
 
@@ -54,43 +54,83 @@ def parse_iso_duration(value: Any) -> int | None:
     return total or None
 
 
-def _fit(
+async def fetch_channel_id(
+    video_id: str,
+    settings: Settings | None = None,
+    client: Any = None,
+) -> str | None:
+    """Resolve a video's channel id with one ``videos.list`` call (1 unit).
+
+    oEmbed returns a channel *name* but not its stable ``UC…`` id. The allowlist
+    prefers ids because a channel can rename itself, so a pasted link is
+    resolved here when a Data API key is configured. No key, no network call,
+    no failure: the gate then falls back to a video-id or name match.
+    """
+
+    cfg = settings or get_settings()
+    if not cfg.YOUTUBE_DATA_API_KEY:
+        return None
+    # One unit per paste is small but not free; refuse the lookup rather than
+    # overspend the shared daily cap. The gate then falls back to a video-id or
+    # channel-name match instead of failing the request.
+    allowed, _ = youtube_quota.consume_units(
+        "youtube_search:global", 1, int(cfg.YOUTUBE_SEARCH_DAILY_UNITS)
+    )
+    if not allowed:
+        return None
+    key = cfg.YOUTUBE_DATA_API_KEY.get_secret_value()
+    try:
+        if client is not None:
+            response = await client.get(
+                VIDEOS_URL,
+                params={"part": "snippet", "id": video_id, "key": key},
+            )
+        else:
+            async with httpx.AsyncClient(timeout=5.0) as http:
+                response = await http.get(
+                    VIDEOS_URL,
+                    params={"part": "snippet", "id": video_id, "key": key},
+                )
+        if response.status_code >= 400:
+            return None
+        payload = response.json()
+    except Exception:
+        # Never surface the exception: httpx URLs contain the key.
+        return None
+    items = payload.get("items", []) if isinstance(payload, dict) else []
+    if not isinstance(items, list) or not items:
+        return None
+    snippet = items[0].get("snippet", {}) if isinstance(items[0], dict) else {}
+    channel_id = snippet.get("channelId") if isinstance(snippet, dict) else None
+    return channel_id if isinstance(channel_id, str) and channel_id else None
+
+
+def _approval(
     video_id: str,
     title: str,
     channel: str,
-    duration: int | None,
+    channel_id: str | None,
     settings: Settings,
-) -> tuple[Literal["likely", "unknown", "blocked"], str, str | None]:
+) -> bool:
+    """True only when the same gate the paste flow uses would allow this.
+
+    Search must never return a video the paste gate would refuse, otherwise the
+    picker becomes a way around the allowlist. With the policy off, the gate
+    allows everything and search keeps its legacy behaviour.
+    """
+
     decision = content_policy.evaluate(
         content_policy.VideoMetadata(
             video_id=video_id,
             title=title,
             author_name=channel,
-            # Data API confirmed the video exists and supplied its title, which
-            # is the same evidence oEmbed gives the paste-a-link flow.
+            channel_id=channel_id,
+            # The Data API confirmed the video exists and supplied its title.
             oembed_checked=bool(title),
-            duration_seconds=duration or 0,
         ),
         settings,
-        check_length=False,
     )
-    reason_map = {
-        "video_blocked": "Kênh hoặc video này nằm trong danh sách không cho phép.",
-        "content_not_lecture": "Tiêu đề có dấu hiệu không phải bài giảng.",
-        "outside_allowlist": "Video không nằm trong danh sách kênh được phép.",
-    }
-    if not decision.allowed:
-        return (
-            "blocked",
-            "Không phù hợp",
-            reason_map.get(decision.code or "", "Video không vượt qua chính sách nội dung."),
-        )
-    if duration is not None and duration < settings.CONTENT_MIN_DURATION_SECONDS:
-        minutes = max(1, settings.CONTENT_MIN_DURATION_SECONDS // 60)
-        return ("unknown", "Quá ngắn để học", f"Video ngắn hơn {minutes} phút.")
-    if decision.label == "lecture":
-        return ("likely", "Có vẻ là bài giảng", None)
-    return ("unknown", "Chưa rõ", None)
+    return decision.allowed
 
 
 class YouTubeSearchService:
@@ -129,6 +169,19 @@ class YouTubeSearchService:
         if len(normalized) < 2:
             return SearchResponse(
                 unavailable=True, message="Nhập ít nhất 2 ký tự để tìm video."
+            )
+        if (
+            self.settings.CONTENT_POLICY == "enforce"
+            and not content_policy.has_source_allowlist(self.settings)
+        ):
+            # Do not spend a single Data API unit on a search whose results
+            # could never be opened.
+            return SearchResponse(
+                unavailable=True,
+                message=(
+                    "Chưa có nguồn nào được duyệt. Thêm kênh hoặc video vào "
+                    "danh sách nguồn trước khi tìm kiếm."
+                ),
             )
 
         limit = max(1, min(20, int(self.settings.YOUTUBE_SEARCH_MAX_RESULTS)))
@@ -193,6 +246,11 @@ class YouTubeSearchService:
                 items=self._results(query, search_payload, details_payload),
                 next_page_token=self._next_page_token(search_payload),
             )
+            if not result.items:
+                result.message = (
+                    "Không có video nào từ nguồn đã duyệt. Thử từ khoá khác "
+                    "hoặc dán link đã được duyệt."
+                )
             _CACHE[cache_key] = (time.monotonic(), result)
             _CACHE.move_to_end(cache_key)
             while len(_CACHE) > MAX_CACHE_ENTRIES:
@@ -267,6 +325,8 @@ class YouTubeSearchService:
             channel = str(
                 detail_snippet.get("channelTitle") or snippet.get("channelTitle") or ""
             )
+            channel_id = detail_snippet.get("channelId") or snippet.get("channelId")
+            channel_id = channel_id if isinstance(channel_id, str) and channel_id else None
             thumbnails = snippet.get("thumbnails", {})
             thumbnail = None
             if isinstance(thumbnails, dict):
@@ -283,20 +343,24 @@ class YouTubeSearchService:
                 else ()
             )
             topic = video_topics.classify(query, title, channel, tags)
-            fit, fit_label, fit_reason = _fit(video_id, title, channel, duration, self.settings)
+            if not _approval(video_id, title, channel, channel_id, self.settings):
+                # The gate is the same one the paste flow uses. A result the
+                # learner cannot open is noise, not a suggestion.
+                continue
             results.append(
                 SearchResult(
                     video_id=video_id,
                     url=f"https://www.youtube.com/watch?v={video_id}",
                     title=title,
                     channel=channel,
+                    channel_id=channel_id,
                     thumbnail=thumbnail,
                     duration_seconds=duration,
                     topic_code=topic["code"],
                     topic_label=topic["label"],
-                    fit=fit,
-                    fit_label=fit_label,
-                    fit_reason=fit_reason,
+                    fit="approved",
+                    fit_label="Nguồn đã duyệt",
+                    fit_reason=None,
                 )
             )
         return results

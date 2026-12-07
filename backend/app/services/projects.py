@@ -440,6 +440,11 @@ def save_session(
     # restored from an old project must not silently demote that project.
     if "content_verified" in session:
         project.content_verified = bool(session["content_verified"])
+    # ADR 0019 provenance. A missing key means "this path did not look", not
+    # "forget what the row already knows".
+    for field in ("video_author", "video_channel_id", "subtitle_sha256"):
+        if field in session:
+            setattr(project, field, session[field])
     project.last_opened_at = utcnow()
     project.search_text = build_search_text(
         title=project.title,
