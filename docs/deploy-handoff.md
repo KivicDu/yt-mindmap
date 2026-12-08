@@ -23,7 +23,7 @@ secret manager's normal injection path.
 Names only; all values come from step 1 or from your deployment plan.
 
 - App: `APP_ENV=production`, `FRONTEND_URL`, `OAUTH_CALLBACK_BASE`.
-- Database: `DATABASE_URL`.
+- Database: `DATABASE_URL` (see below).
 - Signing: `JWT_SECRET_KEY`, `JWT_ALGORITHM`, `JWT_ISSUER`, `JWT_AUDIENCE`.
 - Cookies: `COOKIE_SECURE`, `COOKIE_SAMESITE`, `COOKIE_DOMAIN`,
   `REFRESH_ALLOWED_ORIGINS`. The app refuses to boot in production unless
@@ -45,11 +45,48 @@ Names only; all values come from step 1 or from your deployment plan.
 - Frontend build: `VITE_API_BASE`, `VITE_CONTACT_EMAIL`. These are baked into
   the bundle, so a change requires a frontend rebuild.
 
+### Database: keep Postgres, point it at a real server
+
+`localhost:5432` only works while the API and Postgres run on the same machine.
+A domain changes the API's address, not the database engine: the API keeps
+using PostgreSQL, but `DATABASE_URL` must name a server it can reach.
+
+- **Same host (VPS with Docker Compose):** the `db` service is already on the
+  private Compose network. Keep the host as `db`, do not publish port 5432 to
+  the internet, and replace the development `POSTGRES_PASSWORD` with a real
+  secret. The backend command already runs `alembic upgrade head` before
+  serving.
+- **Managed Postgres (Neon, Supabase, Railway, Render, RDS, ...):** create the
+  database in the provider console, copy its connection string, and add the
+  psycopg driver marker plus the TLS option the provider asks for:
+
+  ```text
+  DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:PORT/DBNAME?sslmode=require
+  ```
+
+  The backend reads only this variable; no code change is needed. Keep the API
+  and the database in the same region, and allow the API's egress address in
+  the database firewall if the provider uses one.
+- **Frontend-only hosts (Vercel, Netlify, Cloudflare Pages):** they serve the
+  SPA and never talk to Postgres. The backend runs elsewhere and is the only
+  process that connects; the browser only calls `VITE_API_BASE`.
+- **Migrations:** run `alembic upgrade head` once per release, before the new
+  backend serves traffic. Use the platform's release command, or the start
+  command shown in `docker-compose.yml`. Do not run migrations from every
+  replica at the same moment.
+- **Do not switch production to SQLite.** The test suite uses it as a double,
+  not as a deployment target: it is a single local file with one writer, no
+  network access and no backup story for this app.
+
+Local Homebrew Postgres and `scripts/dev-backend.sh` are development tools. They
+are never part of the production path.
+
 ## 3. Deploy order
 
 1. Take a database backup (`./scripts/backup-db.sh`) and copy it off the host.
 2. Inject the rotated values from step 1. Do not write them into tracked files.
-3. Run `alembic upgrade head` — this includes `0011_refresh_token_family`.
+3. Run `alembic upgrade head` — currently through
+   `0015_content_provenance`.
 4. Deploy backend **and** frontend together. Older frontends still call
    `/stream/{session_id}` and will be rejected by the ticket-based stream.
 5. Smoke test with curl, without printing any response that carries a token:
