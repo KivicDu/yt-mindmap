@@ -1,0 +1,65 @@
+.node-context {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The card is external context, so it gets its own divider only when shown. */
+.node-context--card {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.node-context__status {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.node-context__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.node-context__title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.node-context__desc {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.node-context__extract {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.node-context__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+
+.node-context__link {
+  color: var(--ink);
+  font-size: 12px;
+  text-underline-offset: 3px;
+}
+
+.node-context__license {
+  color: var(--ink-3);
+  font-size: 11px;
+}
