@@ -27,11 +27,14 @@ cp .env.example .env
 brew services start postgresql@18
 psql -h 127.0.0.1 -d postgres -c "create role ytmindmap with login password 'ytmindmap';"
 psql -h 127.0.0.1 -d postgres -c "create database ytmindmap owner ytmindmap;"
-./venv/bin/alembic upgrade head
 ```
 
-5. Run server:
+5. Run the server:
 ```bash
+# From the repository root: starts Postgres if needed, migrates, then serves.
+./scripts/dev-backend.sh
+# Or do the steps yourself:
+./venv/bin/alembic upgrade head
 uvicorn main:app --reload --port 8001 --host 127.0.0.1
 ```
 

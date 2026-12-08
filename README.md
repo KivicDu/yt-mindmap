@@ -82,6 +82,12 @@ This project creates a dual-view setup: alongside the YouTube video, there's a d
 
 ## Getting Started
 
+> Local Postgres is for development only. On a domain, the API still uses
+> PostgreSQL, but `DATABASE_URL` must point at a server the API can reach: the
+> `db` service in Docker Compose on the same host, or a managed Postgres
+> (Neon, Supabase, Railway, Render, RDS, ...). See
+> [docs/deploy-handoff.md](docs/deploy-handoff.md#database-keep-postgres-point-it-at-a-real-server).
+
 ### Option A — Docker (one command)
 
 ```bash
@@ -120,17 +126,33 @@ pip install -r requirements.txt
 cp .env.example .env              # then set GEMINI_API_KEY, DATABASE_URL, JWT_SECRET_KEY
 ```
 
-Accounts need PostgreSQL. With Homebrew:
+Accounts need PostgreSQL. Install it and create the role/database once:
 
 ```bash
-brew install postgresql@18 && brew services start postgresql@18
+brew install postgresql@18
+brew services start postgresql@18
 psql -h 127.0.0.1 -d postgres -c "create role ytmindmap with login password 'ytmindmap';"
 psql -h 127.0.0.1 -d postgres -c "create database ytmindmap owner ytmindmap;"
-./venv/bin/alembic upgrade head
 ```
 
+From the repository root, start the backend with:
+
 ```bash
-uvicorn main:app --port 8001 --host 127.0.0.1
+./scripts/dev-backend.sh
+```
+
+The script starts the Homebrew service when Postgres is down, waits until it
+accepts connections, applies `alembic upgrade head` and then runs uvicorn with
+reload. Extra flags are passed to uvicorn (`./scripts/dev-backend.sh --port 8002`).
+Homebrew also registers Postgres to start at login, so it normally stays up
+between reboots.
+
+To run the server yourself instead:
+
+```bash
+cd backend
+./venv/bin/alembic upgrade head
+./venv/bin/uvicorn main:app --port 8001 --host 127.0.0.1 --reload
 ```
 
 API docs: http://127.0.0.1:8001/docs · Health: http://127.0.0.1:8001/healthz
