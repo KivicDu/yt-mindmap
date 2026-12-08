@@ -188,3 +188,23 @@ CONTENT_ALLOW_VIDEO_IDS=<id-video-1>,<id-video-2>
   lấy mẫu vẫn có thể lọt. Đây chưa phải kiểm duyệt khung hình.
 - Chặn không có nghĩa là kiểm duyệt mọi nội dung. Nghĩa là sản phẩm chỉ xử lý
   những gì nằm trong phạm vi đã cam kết ở trang này.
+
+## Bối cảnh một nhánh, chỉ khi có nguồn
+
+Một nhánh như *Huế* có thể cần một câu giải thích mà bài giảng không nói. Khi chủ
+sở hữu bật `ENTITY_CONTEXT_ENABLED`, cuối ngăn chi tiết có một nút
+`Tra bối cảnh`; chỉ cú bấm đó mới gửi nhãn nhánh sang Wikipedia.
+
+- Chỉ nhận bài có **đúng tên** nhãn (hoặc một trang đổi hướng từ đúng tên đó),
+  thuộc không gian chính, không phải trang định hướng, phần mở đầu đủ dài.
+- Dấu là một phần của tên: *Huế* là thành phố, *hue* không phải. Không có "ý bạn
+  là", không đoán, không gọi AI.
+- Thẻ chỉ có chữ, kèm `Nguồn: Wikipedia · CC BY-SA 4.0` và link bài gốc. Không
+  ảnh, không lưu vào cơ sở dữ liệu, không trộn vào map, không có trong bản xuất
+  markdown/PDF và không gửi lại cho mô hình.
+- Không tìm thấy, hết hạn mức hay lỗi mạng thì không hiện gì: không khung rỗng,
+  không báo lỗi.
+- Vì nút là một cú bấm có chủ đích, nhãn người học tự đổi tên cũng được gửi khi
+  họ bấm. Đừng bấm nếu tên nhánh là thông tin riêng.
+- Phiên bản này chỉ tra hai ngôn ngữ `vi` và `en`: ưu tiên ngôn ngữ đầu ra của
+  map, nếu không có thì theo ngôn ngữ phụ đề.

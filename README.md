@@ -77,6 +77,7 @@ This project creates a dual-view setup: alongside the YouTube video, there's a d
 - [x] Map version history with rollback; restoring keeps the replaced map and syncs every open tab
 - [x] Chapter rail built from the map's timed topics
 - [x] Bilingual captions: a second YouTube track shown under the primary one
+- [x] Optional sourced node context: `Tra bối cảnh` shows a short Wikipedia extract with attribution, only on an exact title match (`ENTITY_CONTEXT_ENABLED=true`; see [ADR 0020](docs/adr/0020-sourced-entity-context.md))
 - [x] Toast feedback, loading skeletons, workspace keyboard shortcuts and a WCAG AA accessibility pass
 
 ## Getting Started
@@ -238,6 +239,8 @@ yt-mindmap/
 - [ADR 0015](docs/adr/0015-output-language.md) — the map follows the learner's language, not the caption's
 - [ADR 0016](docs/adr/0016-youtube-search.md) — search lectures in-app with a study-field label (default-off, needs a Data API key)
 - [ADR 0017](docs/adr/0017-grounded-map-nodes.md) — every map node is checked against captions before it is shown
+- [ADR 0019](docs/adr/0019-allowlist-content-gate.md) — the owner's allowlist is the only content gate
+- [ADR 0020](docs/adr/0020-sourced-entity-context.md) — a node's context card comes from Wikipedia or it does not appear (default-off)
 - [Backup and restore](docs/backup-restore.md) — `pg_dump` scripts and the restore runbook
 - [Contributing workflow](CONTRIBUTING.md) — branch model and commit conventions
 
