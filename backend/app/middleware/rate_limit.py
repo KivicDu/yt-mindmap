@@ -17,7 +17,14 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
-from app.services.rate_limit import Limit, ai_limiter, ai_quota, auth_limiter, get_limiter
+from app.services.rate_limit import (
+    Limit,
+    ai_limiter,
+    ai_quota,
+    auth_limiter,
+    entity_context_limiter,
+    get_limiter,
+)
 from app.utils.security import decode_token
 
 # Only POSTs that either create accounts/sessions or can trigger an AI call.
@@ -75,6 +82,10 @@ GET_PATH_PATTERNS = (
     re.compile(r"^/api/share/meta$"),
 )
 
+# ADR 0020: one outbound wiki request per click, so this path gets a tighter
+# per-IP limit than the generic GET bucket instead of joining it.
+ENTITY_CONTEXT_PATH = "/api/entities/context"
+
 
 def is_get_limited(path: str) -> bool:
     """True for GET endpoints that cost an outbound call or a held socket."""
@@ -98,6 +109,17 @@ class RateLimitMiddleware:
         request = Request(scope)
         path = scope.get("path", "")
         method = scope.get("method", "")
+
+        if method == "GET" and path == ENTITY_CONTEXT_PATH:
+            limit = Limit(
+                "entity", settings.ENTITY_CONTEXT_RATE_LIMIT_PER_MINUTE
+            )
+            retry_after = entity_context_limiter.hit(
+                f"entity:{_client_ip(request)}", limit
+            )
+            if retry_after is not None:
+                await _reject(scope, receive, send, retry_after, "rate_limited")
+                return
 
         if method == "GET" and is_get_limited(path):
             limit = Limit("get", settings.RATE_LIMIT_GET_PER_MINUTE)

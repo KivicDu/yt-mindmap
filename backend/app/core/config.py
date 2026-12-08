@@ -170,6 +170,22 @@ class Settings(BaseSettings):
     # Default to closed; set false only while migrating old rows.
     CONTENT_SHARE_REQUIRE_VERIFIED: bool = True
 
+    # ADR 0020: a node's context card comes from Wikipedia or it does not
+    # appear. Off by default because it is the only outbound call triggered by
+    # selecting a node, and it sends that label to a third party.
+    ENTITY_CONTEXT_ENABLED: bool = False
+    ENTITY_CONTEXT_LANGS: str = "vi,en"
+    ENTITY_CONTEXT_TIMEOUT_SECONDS: float = 4.0
+    ENTITY_CONTEXT_CACHE_TTL_SECONDS: int = 86_400
+    ENTITY_CONTEXT_NEGATIVE_TTL_SECONDS: int = 3_600
+    # Per client IP, on top of the daily upstream-fetch cap. Wikimedia asks
+    # clients to identify themselves; keep this user agent descriptive.
+    ENTITY_CONTEXT_RATE_LIMIT_PER_MINUTE: int = 30
+    ENTITY_CONTEXT_DAILY_FETCH_LIMIT: int = 2_000
+    ENTITY_CONTEXT_MAX_LABEL_CHARS: int = 80
+    ENTITY_CONTEXT_MAX_EXTRACT_CHARS: int = 600
+    ENTITY_CONTEXT_USER_AGENT: str = "IVAN/1.0 (+https://github.com/KivicDu/yt-mindmap)"
+
     # ADR 0012: audio fallback for videos with no captions. Off by default —
     # enabling it starts billable audio uploads and model calls. The separate
     # daily counter keeps the general AI allowance untouched.

@@ -124,6 +124,18 @@ to the same classifier call. Failures degrade to text-only. A classifier
 `lecture` verdict never counts as verification, and cache entries include a
 digest of the sampled images.
 
+## Sourced node context (ADR 0020)
+
+`ENTITY_CONTEXT_ENABLED=false` by default. When the owner turns it on, the node
+drawer can ask `/api/entities/context` for a short Wikipedia extract; the
+request only happens after an explicit `Tra bối cảnh` click and only for an
+exact title match in a whitelisted language edition. Accents are significant
+(`Huế` is the city, `hue` is not), a disambiguation page is rejected, and a
+miss, timeout or spent budget all return `{"entity": null}` so the drawer shows
+nothing. Cards are cached in memory (24 h positive, 1 h negative), capped at
+2 000 upstream fetches/day, and attributed CC BY-SA 4.0; nothing is stored in
+PostgreSQL and nothing is exported with the map.
+
 ## Layout
 
 | File | Responsibility |
@@ -134,6 +146,7 @@ digest of the sampled images.
 | `chunking.py` | Pure seek/chunk rules (no FastAPI import) |
 | `subtitles.py` | `.srt` / `.vtt` parser |
 | `app/services/subtitle_guard.py` | ADR 0019: offline Vietnamese text scan + cue digest for uploads |
+| `app/services/entity_context.py` | ADR 0020: exact-title Wikipedia context, cached and budgeted |
 | `transcript.py` | YouTube captions fetcher (`TranscriptResult` carries manual/auto provenance) |
 | `asr.py` | ADR 0012: audio download, Gemini transcription, defensive cue parsing |
 | `app/services/asr_jobs.py` | In-memory ASR job store, concurrency limit, cancel and TTL sweep |
