@@ -14,6 +14,7 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.services.asr_jobs import reset_asr_jobs
 from app.services.content_classifier import reset_classifier_cache
+from app.services.entity_context import reset_context_cache
 from app.services.rate_limit import reset_rate_limits
 from app.services.review import reset_quiz_cache
 from app.services.youtube_search import reset_search_cache
@@ -56,12 +57,16 @@ def isolated_state(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     # with a fake Data API client; the key is never read from the real env.
     monkeypatch.setattr(settings, "YOUTUBE_SEARCH_ENABLED", False)
     monkeypatch.setattr(settings, "YOUTUBE_DATA_API_KEY", None)
+    # ADR 0020: no test may reach Wikipedia. Context tests enable it with a
+    # fake client; every other suite sees a disabled proxy.
+    monkeypatch.setattr(settings, "ENTITY_CONTEXT_ENABLED", False)
     # ADR 0017 is exercised in its own tests with fake captions and a fake
     # verifier reply. Everywhere else the plain generation path stays unchanged.
     monkeypatch.setattr(settings, "MAP_GROUNDING_ENABLED", False)
     monkeypatch.setattr(settings, "MAP_VERIFY_MODEL_ENABLED", False)
     reset_classifier_cache()
     reset_search_cache()
+    reset_context_cache()
     reset_quiz_cache()
     main_module.sessions.clear()
     main_module.video_cache.clear()
@@ -74,6 +79,7 @@ def isolated_state(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     reset_rate_limits()
     reset_quiz_cache()
     reset_search_cache()
+    reset_context_cache()
 
 
 @pytest.fixture()

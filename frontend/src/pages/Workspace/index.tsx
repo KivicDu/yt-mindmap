@@ -59,7 +59,9 @@ import { findEmptyMinutes } from '../../lib/coverage'
 import CoverageNotice from '../../components/CoverageNotice'
 import SelfCheckPanel from '../../components/SelfCheckPanel'
 import VideoSourcePicker from '../../components/VideoSourcePicker'
+import NodeContext from '../../components/NodeContext'
 import { isTypingTarget, shortcutFor } from '../../lib/shortcuts'
+import { contextLanguage } from '../../lib/entityContext'
 import { PlaybackClock } from '../../lib/playbackClock'
 import { PlaybackProgress, PlaybackTime } from '../../components/PlaybackTime'
 import {
@@ -1812,6 +1814,7 @@ function App() {
 
   const hasHistoryTab = Boolean(projectId && canEdit)
   const selectedNode = selectedNodeId ? findNodeById(nodesRef.current, selectedNodeId) : null
+  const contextLang = contextLanguage(outputLanguage, transcriptLang)
 
   const togglePlay = useCallback(() => {
     if (!player) return
@@ -2939,6 +2942,12 @@ function App() {
                           )}
                         </div>
                       )}
+
+                      <NodeContext
+                        key={`${selectedNode.id}:${selectedNode.label}`}
+                        label={selectedNode.label}
+                        lang={contextLang}
+                      />
                     </>
                   )}
                 </div>
