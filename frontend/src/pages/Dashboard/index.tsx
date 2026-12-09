@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { t } from '../../lib/i18n'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import ThemeToggle from '../../components/ThemeToggle'
@@ -7,7 +8,6 @@ import { SkeletonList } from '../../components/ui/Skeleton'
 import { useToast } from '../../components/ui/useToast'
 import { useAuth } from '../../context/AuthContext'
 import { accountErrorMessage, validateEmailChange, validatePasswordChange } from '../../lib/account'
-import { formatTime as formatClock } from '../../lib/mindmapTree'
 import {
   deleteProject,
   duplicateProject,
@@ -20,19 +20,15 @@ import {
   parseShareSlug,
   purgeProject,
   restoreProject,
-  searchProjects,
   updateProject,
   type ProjectStats,
   type ProjectSort,
   type ProjectSummary,
-  type SearchMatch,
-  type SearchResult,
   type SharedProjectSummary,
   type TagCount,
   type TrashedProject,
 } from '../../lib/projects'
 import { dueProjects, type DueProject } from '../../lib/review'
-import { transcriptSourceLabel, type TranscriptSource } from '../../lib/youtube'
 import ShareDialog from './ShareDialog'
 import './Dashboard.css'
 
@@ -40,31 +36,23 @@ type SectionID =
   | 'overview'
   | 'projects'
   | 'drafts'
-  | 'search'
   | 'shared'
   | 'trash'
-  | 'join'
   | 'settings'
 
-const sections: { id: SectionID; label: string }[] = [
-  { id: 'overview', label: 'Tổng quan' },
-  { id: 'projects', label: 'Dự án của tôi' },
-  { id: 'drafts', label: 'Bản nháp' },
-  { id: 'search', label: 'Tìm kiếm' },
-  { id: 'shared', label: 'Được chia sẻ' },
-  { id: 'trash', label: 'Thùng rác' },
-  { id: 'join', label: 'Tham gia dự án' },
-  { id: 'settings', label: 'Cài đặt' },
+const sections = (): { id: SectionID; label: string }[] => [
+  { id: 'overview', label: t("Tổng quan") },
+  { id: 'projects', label: t("Dự án") },
+  { id: 'drafts', label: t("Bản nháp") },
+  { id: 'shared', label: t("Được chia sẻ") },
+  { id: 'trash', label: t("Thùng rác") },
+  { id: 'settings', label: t("Cài đặt") },
 ]
 
-const API_MESSAGE = 'Không tải được dữ liệu. Kiểm tra kết nối rồi thử lại.'
+const apiMessage = () => t("Không tải được dữ liệu. Kiểm tra kết nối rồi thử lại.")
 const PAGE_SIZE = 10
 
-const SORT_OPTIONS: { value: ProjectSort; label: string }[] = [
-  { value: 'updated', label: 'Mới cập nhật' },
-  { value: 'created', label: 'Mới tạo' },
-  { value: 'title', label: 'Tên A–Z' },
-]
+const SORT_VALUES: ProjectSort[] = ['updated', 'created', 'title']
 
 function SortSelect({
   value,
@@ -73,20 +61,88 @@ function SortSelect({
   value: ProjectSort
   onChange: (value: ProjectSort) => void
 }) {
+  const labels: Record<ProjectSort, string> = {
+    updated: t("Mới cập nhật"),
+    created: t("Mới tạo"),
+    title: t("Tên A–Z"),
+  }
+
   return (
     <label className="dash-sort">
-      <span className="sr-only">Sắp xếp danh sách</span>
+      <span className="sr-only">{t("Sắp xếp danh sách")}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value as ProjectSort)}
       >
-        {SORT_OPTIONS.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
+        {SORT_VALUES.map((option) => (
+          <option key={option} value={option}>
+            {labels[option]}
           </option>
         ))}
       </select>
     </label>
+  )
+}
+
+/** The actions that do not earn a permanent button live behind this menu. */
+function RowMenu({
+  label,
+  items,
+}: {
+  label: string
+  items: { label: string; onSelect: () => void; danger?: boolean }[]
+}) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  return (
+    <div className="dash-menu" ref={ref}>
+      <button
+        className="dash-mini dash-menu__trigger"
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={label}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span aria-hidden="true">⋯</span>
+      </button>
+      {open && (
+        <ul className="dash-menu__list" role="menu">
+          {items.map((item) => (
+            <li key={item.label}>
+              <button
+                type="button"
+                role="menuitem"
+                className={`dash-menu__item${item.danger ? ' dash-menu__item--danger' : ''}`}
+                onClick={() => {
+                  setOpen(false)
+                  item.onSelect()
+                }}
+              >
+                {item.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 
@@ -100,8 +156,6 @@ function Pagination({
   onChange: (offset: number) => void
 }) {
   if (total <= PAGE_SIZE) return null
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const page = Math.floor(offset / PAGE_SIZE) + 1
   const from = offset + 1
   const to = Math.min(total, offset + PAGE_SIZE)
 
@@ -117,11 +171,8 @@ function Pagination({
           disabled={offset <= 0}
           onClick={() => onChange(Math.max(0, offset - PAGE_SIZE))}
         >
-          Trước
+          {t("Trước")}
         </button>
-        <span className="dash-pagination__page">
-          Trang {page} / {pages}
-        </span>
         <button
           className="dash-mini"
           type="button"
@@ -151,9 +202,9 @@ function Dashboard() {
 
   const refresh = useCallback(() => setRevision((value) => value + 1), [])
 
-  const displayName = user?.display_name || 'bạn'
+  const displayName = user?.display_name || t("bạn")
   const initial = displayName.trim().charAt(0).toUpperCase()
-  const activeSection = sections.find((section) => section.id === active)
+  const currentLabel = sections().find((section) => section.id === active)?.label ?? ''
 
   return (
     <div className="dash">
@@ -171,7 +222,7 @@ function Dashboard() {
         </Link>
 
         <nav className="dash-nav" aria-label="Dashboard">
-          {sections.map((section) => (
+          {sections().map((section) => (
             <button
               key={section.id}
               type="button"
@@ -184,23 +235,20 @@ function Dashboard() {
         </nav>
 
         <div className="dash-sidebar-footer">
-          <Link className="dash-nav-item" to="/app">Mở workspace</Link>
-          <Link className="dash-nav-item" to="/">Về trang chủ</Link>
+          <Link className="dash-nav-item" to="/app">{t("Mở workspace")}</Link>
+          <Link className="dash-nav-item" to="/">{t("Về trang chủ")}</Link>
         </div>
       </aside>
 
       <main className="dash-main">
         <header className="dash-header">
-          <div className="dash-heading">
-            <span className="dash-eyebrow">Dashboard</span>
-            <h1>{activeSection?.label}</h1>
-          </div>
+          <h1>{currentLabel}</h1>
           <div className="dash-account">
             <span className="dash-avatar" aria-hidden="true">{initial}</span>
             <span className="dash-account-name">{displayName}</span>
             <ThemeToggle />
             <button className="dash-logout" type="button" onClick={handleLogout}>
-              Đăng xuất
+              {t("Đăng xuất")}
             </button>
           </div>
         </header>
@@ -215,10 +263,8 @@ function Dashboard() {
           {active === 'drafts' && (
             <ProjectList key="drafts" draft revision={revision} onChanged={refresh} />
           )}
-          {active === 'search' && <SearchSection />}
-          {active === 'shared' && <SharedList revision={revision} />}
+          {active === 'shared' && <SharedSection revision={revision} />}
           {active === 'trash' && <TrashSection revision={revision} onChanged={refresh} />}
-          {active === 'join' && <JoinSection />}
           {active === 'settings' && <SettingsSection />}
         </div>
       </main>
@@ -251,7 +297,7 @@ function Overview({
         setError('')
       })
       .catch(() => {
-        if (!cancelled) setError(API_MESSAGE)
+        if (!cancelled) setError(apiMessage())
       })
     return () => {
       cancelled = true
@@ -261,20 +307,9 @@ function Overview({
   return (
     <>
       <section className="dash-intro">
-        <h2>Xin chào, {displayName}</h2>
-        <p>
-          Sơ đồ được lưu tự động vào tài khoản sau khi bạn ngừng chỉnh sửa ít giây. Mở lại
-          bất kỳ dự án nào để tiếp tục đúng chỗ đang học — phụ đề, ghi chú và ghim vẫn còn nguyên.
-        </p>
+        <h2>{t("Xin chào,")} {displayName}</h2>
         <div className="dash-actions">
-          <NewProjectButton className="dash-cta">Tạo mindmap mới</NewProjectButton>
-          <button
-            className="dash-cta dash-cta--ghost"
-            type="button"
-            onClick={() => onOpen('projects')}
-          >
-            Xem dự án
-          </button>
+          <NewProjectButton className="dash-cta">{t("Tạo mindmap mới")}</NewProjectButton>
         </div>
       </section>
 
@@ -282,71 +317,48 @@ function Overview({
 
       {error && <p className="dash-error" role="alert">{error}</p>}
 
-      <section className="dash-stats" aria-label="Thống kê">
-        <article className="dash-stat">
-          <span className="dash-stat-label">Dự án đã lưu</span>
+      <section className="dash-stats" aria-label={t("Thống kê")}>
+        <button className="dash-stat" type="button" onClick={() => onOpen('projects')}>
+          <span className="dash-stat-label">{t("Dự án")}</span>
           <strong>{stats ? stats.saved : '—'}</strong>
-          <span className="dash-stat-note">Sơ đồ bạn chủ động đặt tên</span>
-        </article>
-        <article className="dash-stat">
-          <span className="dash-stat-label">Bản nháp</span>
+        </button>
+        <button className="dash-stat" type="button" onClick={() => onOpen('drafts')}>
+          <span className="dash-stat-label">{t("Bản nháp")}</span>
           <strong>{stats ? stats.drafts : '—'}</strong>
-          <span className="dash-stat-note">Tự động lưu, chưa đặt tên</span>
-        </article>
-        <article className="dash-stat">
-          <span className="dash-stat-label">Đang chia sẻ</span>
-          <strong>{stats ? stats.shared : '—'}</strong>
-          <span className="dash-stat-note">
-            {stats && stats.shared_with_me > 0
-              ? `+ ${stats.shared_with_me} dự án người khác chia sẻ với bạn`
-              : 'Dự án bạn đang mở link hoặc mời người khác'}
-          </span>
-        </article>
-        <article className="dash-stat">
-          <span className="dash-stat-label">Trong thùng rác</span>
+        </button>
+        <button className="dash-stat" type="button" onClick={() => onOpen('shared')}>
+          <span className="dash-stat-label">{t("Được chia sẻ")}</span>
+          <strong>{stats ? stats.shared_with_me : '—'}</strong>
+        </button>
+        <button className="dash-stat" type="button" onClick={() => onOpen('trash')}>
+          <span className="dash-stat-label">{t("Thùng rác")}</span>
           <strong>{stats ? stats.trashed : '—'}</strong>
-          <span className="dash-stat-note">
-            <button className="dash-panel-link" type="button" onClick={() => onOpen('trash')}>
-              Mở thùng rác
-            </button>{' '}
-            · tự xoá sau 30 ngày
-          </span>
-        </article>
+        </button>
       </section>
 
       <section className="dash-panel">
         <header className="dash-panel-header">
-          <h2>Gần đây</h2>
-          {stats && stats.recent.length > 0 && (
-            <button className="dash-panel-link" type="button" onClick={() => onOpen('projects')}>
-              Xem tất cả
-            </button>
-          )}
+          <h2>{t("Gần đây")}</h2>
         </header>
         {stats ? (
           stats.recent.length > 0 ? (
             <ul className="dash-list">
               {stats.recent.map((project) => (
                 <li key={project.id} className="dash-item">
-                  <Link className="dash-item__main" to={`/app/${project.id}`}>
+                  <Link className="dash-item__main dash-item__link" to={`/app/${project.id}`}>
                     <span className="dash-item__title">{project.title}</span>
                     <span className="dash-item__meta">
-                      {project.node_count} nhánh · cập nhật {formatWhen(project.updated_at)}
-                      {transcriptSourceLabel(project.transcript_source as TranscriptSource)
-                        ? ` · ${transcriptSourceLabel(project.transcript_source as TranscriptSource)}`
-                        : ''}
+                      {project.node_count} {t("nhánh ·")} {formatWhen(project.updated_at)}
                     </span>
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="dash-empty-inline">
-              Chưa có dự án nào. Mở workspace và bấm “Lưu dự án”, hoặc để bản nháp tự lưu.
-            </p>
+            <p className="dash-empty-inline">{t("Chưa có dự án.")}</p>
           )
         ) : (
-          !error && <p className="dash-empty-inline">Đang tải…</p>
+          !error && <p className="dash-empty-inline">{t("Đang tải…")}</p>
         )}
       </section>
     </>
@@ -375,26 +387,21 @@ function DueReviewSection({ revision }: { revision: number }) {
   if (items.length === 0) return null
 
   return (
-    <section className="dash-panel dash-panel--review" aria-label="Cần ôn hôm nay">
+    <section className="dash-panel dash-panel--review">
       <header className="dash-panel-header">
-        <h2>Cần ôn hôm nay</h2>
-        <span className="dash-panel-note">{items.length} dự án</span>
+        <h2>{t("Cần ôn hôm nay")}</h2>
+        <span className="dash-panel-note">{items.length}</span>
       </header>
       <ul className="dash-list">
         {items.map((item) => (
           <li key={item.id} className="dash-item">
-            <Link className="dash-item__main" to={`/app/${item.id}`}>
+            <Link className="dash-item__main dash-item__link" to={`/app/${item.id}`}>
               <span className="dash-item__title">{item.title}</span>
-              <span className="dash-item__meta">
-                {item.node_count} nhánh · đến hạn {formatWhen(item.next_review_at)}
-              </span>
+              <span className="dash-item__meta">{item.node_count} {t("nhánh")}</span>
             </Link>
           </li>
         ))}
       </ul>
-      <p className="dash-search-hint">
-        Mở dự án rồi bấm “Kiểm tra lại bài này” để tự kiểm vài nhánh.
-      </p>
     </section>
   )
 }
@@ -455,7 +462,7 @@ function ProjectList({
           setError('')
         })
         .catch(() => {
-          if (!cancelled) setError(API_MESSAGE)
+          if (!cancelled) setError(apiMessage())
         })
         .finally(() => {
           if (!cancelled) setLoading(false)
@@ -472,26 +479,16 @@ function ProjectList({
     onChanged()
   }
 
-  const handleOpen = draft ? 'Tiếp tục' : 'Mở'
-  const heading = draft ? 'Bản nháp tự động' : 'Dự án đã lưu'
-
   return (
     <>
       <section className="dash-panel">
-        <header className="dash-panel-header">
-          <h2>{heading}</h2>
-          <span className="dash-panel-note">
-            {loading ? 'Đang tải…' : `${total} mục`}
-          </span>
-        </header>
-
         <div className="dash-toolbar">
           <input
             className="dash-search"
             type="search"
             value={query}
-            placeholder="Tìm theo tên hoặc mã video"
-            aria-label="Tìm dự án"
+            placeholder={t("Tìm dự án, ghi chú, phụ đề")}
+            aria-label={draft ? t("Tìm bản nháp") : t("Tìm dự án")}
             onChange={(event) => {
               setQuery(event.target.value)
               setOffset(0)
@@ -505,12 +502,12 @@ function ProjectList({
             }}
           />
           <NewProjectButton className="dash-cta dash-cta--ghost">
-            {draft ? 'Tạo bản nháp mới' : 'Tạo dự án mới'}
+            {t("Tạo mới")}
           </NewProjectButton>
         </div>
 
         {tags.length > 0 && (
-          <div className="dash-tag-filter" role="group" aria-label="Lọc theo thẻ">
+          <div className="dash-tag-filter" role="group" aria-label={t("Lọc theo thẻ")}>
             <button
               type="button"
               className={`dash-tag-chip${activeTag === null ? ' is-active' : ''}`}
@@ -520,7 +517,7 @@ function ProjectList({
                 setOffset(0)
               }}
             >
-              Tất cả
+              {t("Tất cả")}
             </button>
             {tags.map((item) => (
               <button
@@ -543,14 +540,14 @@ function ProjectList({
         {error && <p className="dash-error" role="alert">{error}</p>}
 
         {loading ? (
-          <SkeletonList rows={3} label="Đang tải danh sách dự án…" />
+          <SkeletonList rows={3} label={t("Đang tải danh sách dự án…")} />
         ) : !error && total === 0 ? (
           <p className="dash-empty-inline">
             {query || activeTag
-              ? 'Không tìm thấy dự án nào khớp bộ lọc.'
+              ? t("Không tìm thấy kết quả.")
               : draft
-                ? 'Chưa có bản nháp. Sơ đồ đang làm trong workspace sẽ tự lưu thành bản nháp.'
-                : 'Chưa có dự án nào. Mở workspace, tạo sơ đồ rồi bấm “Lưu dự án”.'}
+                ? t("Chưa có bản nháp.")
+                : t("Chưa có dự án.")}
           </p>
         ) : (
           <ul className="dash-list">
@@ -558,7 +555,7 @@ function ProjectList({
               <ProjectRow
                 key={project.id}
                 project={project}
-                openLabel={handleOpen}
+                draft={draft}
                 onChanged={changed}
                 onShare={() => setSharing(project)}
               />
@@ -578,12 +575,12 @@ function ProjectList({
 
 function ProjectRow({
   project,
-  openLabel,
+  draft,
   onChanged,
   onShare,
 }: {
   project: ProjectSummary
-  openLabel: string
+  draft: boolean
   onChanged: () => void
   onShare: () => void
 }) {
@@ -614,7 +611,7 @@ function ProjectRow({
       onChanged()
       return true
     } catch {
-      setError('Thao tác thất bại')
+      setError(t("Thao tác thất bại"))
       return false
     } finally {
       setBusy(false)
@@ -630,10 +627,6 @@ function ProjectRow({
     if (await run(() => updateProject(project.id, { title: next }))) setEditing(false)
   }
 
-  const promote = async () => {
-    await run(() => updateProject(project.id, { is_draft: false }))
-  }
-
   const saveTags = async (next: string[]) => {
     setTagError('')
     const previous = tags
@@ -643,7 +636,7 @@ function ProjectRow({
       onChanged()
     } catch {
       setTags(previous)
-      setTagError('Không lưu được thẻ')
+      setTagError(t("Không lưu được thẻ"))
     }
   }
 
@@ -651,7 +644,7 @@ function ProjectRow({
     const value = tagDraft.trim()
     if (!value) return
     if (tags.length >= 8) {
-      setTagError('Mỗi dự án tối đa 8 thẻ.')
+      setTagError(t("Tối đa 8 thẻ."))
       return
     }
     if (tags.includes(value)) {
@@ -662,23 +655,35 @@ function ProjectRow({
     void saveTags([...tags, value])
   }
 
+  const removeProject = async () => {
+    if (!(await run(() => deleteProject(project.id)))) return
+    setConfirming(false)
+    toast.undo(t("Đã chuyển “{0}” vào thùng rác", { 0: project.title }), async () => {
+      try {
+        await restoreProject(project.id)
+        onChanged()
+        toast.show({ message: t("Đã khôi phục “{0}”", { 0: project.title }), tone: 'success' })
+      } catch {
+        toast.show({ message: t("Không khôi phục được dự án"), tone: 'error' })
+      }
+    })
+  }
+
   const removeTag = (tag: string) => {
     void saveTags(tags.filter((value) => value !== tag))
   }
 
-  const removeProject = async () => {
-    if (!(await run(() => deleteProject(project.id)))) return
-    setConfirming(false)
-    toast.undo(`Đã chuyển “${project.title}” vào thùng rác`, async () => {
-      try {
-        await restoreProject(project.id)
-        onChanged()
-        toast.show({ message: `Đã khôi phục “${project.title}”`, tone: 'success' })
-      } catch {
-        toast.show({ message: 'Không khôi phục được dự án', tone: 'error' })
-      }
-    })
-  }
+  const menu = [
+    ...(draft
+      ? [{ label: t("Lưu thành dự án"), onSelect: () => void run(() => updateProject(project.id, { is_draft: false })) }]
+      : [
+          { label: t("Chia sẻ…"), onSelect: onShare },
+          { label: t("Nhân bản"), onSelect: () => void run(() => duplicateProject(project.id)) },
+        ]),
+    { label: t("Đổi tên"), onSelect: () => setEditing(true) },
+    { label: t("Thẻ"), onSelect: () => setTagging((value) => !value) },
+    { label: t("Xoá"), onSelect: () => setConfirming(true), danger: true },
+  ]
 
   return (
     <li className="dash-item">
@@ -695,10 +700,10 @@ function ProjectRow({
               value={title}
               maxLength={200}
               autoFocus
-              aria-label="Tên dự án"
+              aria-label={t("Tên dự án")}
               onChange={(event) => setTitle(event.target.value)}
             />
-            <button className="dash-mini" type="submit" disabled={busy}>Lưu</button>
+            <button className="dash-mini" type="submit" disabled={busy}>{t("Lưu")}</button>
             <button
               className="dash-mini"
               type="button"
@@ -707,26 +712,21 @@ function ProjectRow({
                 setEditing(false)
               }}
             >
-              Huỷ
+              {t("Huỷ")}
             </button>
           </form>
         ) : (
           <Link className="dash-item__link" to={`/app/${project.id}`}>
             <span className="dash-item__title">{project.title}</span>
             <span className="dash-item__meta">
-              {project.video_id ? `${project.video_id} · ` : ''}
-              {project.node_count} nhánh · cập nhật {formatWhen(project.updated_at)}
-              {transcriptSourceLabel(project.transcript_source as TranscriptSource)
-                ? ` · ${transcriptSourceLabel(project.transcript_source as TranscriptSource)}`
-                : ''}
-              {project.is_draft ? ' · bản nháp' : ''}
-              {project.visibility !== 'private' ? ' · đang chia sẻ' : ''}
+              {project.node_count} {t("nhánh ·")} {formatWhen(project.updated_at)}
+              {project.visibility !== 'private' ? t(" · đang chia sẻ") : ''}
             </span>
           </Link>
         )}
 
         {tags.length > 0 && (
-          <ul className="dash-item__tags" aria-label="Thẻ của dự án">
+          <ul className="dash-item__tags" aria-label={t("Thẻ của dự án")}>
             {tags.map((tag) => (
               <li key={tag} className="dash-item__tag">{tag}</li>
             ))}
@@ -743,20 +743,20 @@ function ProjectRow({
               }}
             >
               <label className="sr-only" htmlFor={`tag-${project.id}`}>
-                Thêm thẻ
+                {t("Thêm thẻ")}
               </label>
               <input
                 id={`tag-${project.id}`}
                 value={tagDraft}
                 maxLength={32}
-                placeholder="Thêm thẻ, ví dụ: giải tích"
+                placeholder={t("Thêm thẻ")}
                 onChange={(event) => {
                   setTagDraft(event.target.value)
                   if (tagError) setTagError('')
                 }}
               />
               <button className="dash-mini" type="submit" disabled={!tagDraft.trim()}>
-                Thêm
+                {t("Thêm")}
               </button>
             </form>
             {tags.length > 0 && (
@@ -766,19 +766,16 @@ function ProjectRow({
                     <button
                       type="button"
                       className="dash-tag-chip dash-tag-chip--removable"
-                      aria-label={`Bỏ thẻ ${tag}`}
+                      aria-label={t("Bỏ thẻ {0}", { 0: tag })}
                       onClick={() => void removeTag(tag)}
                     >
                       {tag}
-                      <span aria-hidden="true">×</span>
+                      <span aria-hidden="true">{t("×")}</span>
                     </button>
                   </li>
                 ))}
               </ul>
             )}
-            <p className="dash-tag-editor__hint">
-              Thẻ được chuẩn hoá (không dấu, chữ thường) để lọc dễ hơn.
-            </p>
             {tagError && <p className="dash-item__error" role="alert">{tagError}</p>}
           </div>
         )}
@@ -789,188 +786,29 @@ function ProjectRow({
       <div className="dash-item__actions">
         {confirming ? (
           <>
-            <span className="dash-item__confirm">Xoá dự án này?</span>
+            <span className="dash-item__confirm">{t("Xoá?")}</span>
             <button
               className="dash-mini dash-mini--danger"
               type="button"
               disabled={busy}
               onClick={() => void removeProject()}
             >
-              Xoá
+              {t("Xoá")}
             </button>
             <button className="dash-mini" type="button" onClick={() => setConfirming(false)}>
-              Huỷ
+              {t("Huỷ")}
             </button>
           </>
         ) : (
           <>
             <Link className="dash-mini dash-mini--link" to={`/app/${project.id}`}>
-              {openLabel}
+              {draft ? t("Tiếp tục") : t("Mở")}
             </Link>
-            <button className="dash-mini" type="button" onClick={() => setEditing(true)}>
-              Đổi tên
-            </button>
-            <button
-              className="dash-mini"
-              type="button"
-              aria-expanded={tagging}
-              onClick={() => setTagging((value) => !value)}
-            >
-              Thẻ
-            </button>
-            {project.is_draft ? (
-              <button className="dash-mini" type="button" disabled={busy} onClick={() => void promote()}>
-                Lưu thành dự án
-              </button>
-            ) : (
-              <>
-                <button
-                  className="dash-mini"
-                  type="button"
-                  disabled={busy}
-                  onClick={onShare}
-                >
-                  Chia sẻ
-                </button>
-                <button
-                  className="dash-mini"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void run(() => duplicateProject(project.id))}
-                >
-                  Nhân bản
-                </button>
-              </>
-            )}
-            <button
-              className="dash-mini dash-mini--danger"
-              type="button"
-              onClick={() => setConfirming(true)}
-            >
-              Xoá
-            </button>
+            <RowMenu label={t("Thao tác: {0}", { 0: project.title })} items={menu} />
           </>
         )}
       </div>
     </li>
-  )
-}
-
-/* ---------------------------------------------------------------- */
-/* Search                                                            */
-/* ---------------------------------------------------------------- */
-
-const MATCH_LABEL: Record<SearchMatch['kind'], string> = {
-  title: 'Tên dự án',
-  node: 'Nhánh',
-  note: 'Ghi chú',
-  summary: 'Tóm tắt',
-  transcript: 'Phụ đề',
-}
-
-function SearchSection() {
-  const [query, setQuery] = useState('')
-  const [results, setResults] = useState<SearchResult[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const trimmed = query.trim()
-  // A one-character query is not sent to the API; hide stale results instead of
-  // clearing state inside the effect.
-  const active = trimmed.length >= 2
-  const shown = active ? results : []
-  const busy = active && loading
-
-  useEffect(() => {
-    if (!active) return
-    let cancelled = false
-    const timer = setTimeout(() => {
-      setLoading(true)
-      searchProjects(trimmed)
-        .then((data) => {
-          if (cancelled) return
-          setResults(data.items)
-          setError('')
-        })
-        .catch(() => {
-          if (!cancelled) setError(API_MESSAGE)
-        })
-        .finally(() => {
-          if (!cancelled) setLoading(false)
-        })
-    }, 300)
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
-  }, [active, trimmed])
-
-  return (
-    <section className="dash-panel">
-      <header className="dash-panel-header">
-        <h2>Tìm trong nội dung</h2>
-        <span className="dash-panel-note">
-          {busy ? 'Đang tìm…' : active ? `${shown.length} dự án` : 'Toàn bộ dự án'}
-        </span>
-      </header>
-
-      <div className="dash-toolbar">
-        <input
-          className="dash-search"
-          type="search"
-          value={query}
-          autoFocus
-          placeholder="Tìm trong nhãn, ghi chú, phụ đề, tóm tắt…"
-          aria-label="Tìm trong nội dung dự án"
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </div>
-
-      <p className="dash-search-hint">
-        Không cần gõ dấu: “dao ham” vẫn tìm thấy “đạo hàm”. Kết quả hiện kèm đoạn khớp để
-        bạn mở đúng chỗ.
-      </p>
-
-      {error && <p className="dash-error" role="alert">{error}</p>}
-
-      {!active ? (
-        <p className="dash-empty-inline">Gõ ít nhất 2 ký tự để bắt đầu tìm.</p>
-      ) : busy ? (
-        <SkeletonList rows={2} label="Đang tìm…" />
-      ) : shown.length === 0 ? (
-        <p className="dash-empty-inline">Không tìm thấy nội dung nào khớp “{trimmed}”.</p>
-      ) : (
-        <ul className="dash-list">
-          {shown.map((project) => (
-            <li key={project.id} className="dash-item">
-              <div className="dash-item__main">
-                <Link className="dash-item__link" to={`/app/${project.id}`}>
-                  <span className="dash-item__title">{project.title}</span>
-                  <span className="dash-item__meta">
-                    {project.match_count} đoạn khớp · cập nhật {formatWhen(project.updated_at)}
-                  </span>
-                </Link>
-                <ul className="dash-match-list">
-                  {project.matches.map((match, index) => (
-                    <li key={`${match.kind}-${index}`} className="dash-match">
-                      <span className="dash-match__kind">{MATCH_LABEL[match.kind]}</span>
-                      {match.time !== null && (
-                        <span className="dash-match__time">{formatClock(match.time)}</span>
-                      )}
-                      <span className="dash-match__text">{match.text}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="dash-item__actions">
-                <Link className="dash-mini dash-mini--link" to={`/app/${project.id}`}>
-                  Mở
-                </Link>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   )
 }
 
@@ -1009,7 +847,7 @@ function TrashSection({
         setError('')
       })
       .catch(() => {
-        if (!cancelled) setError(API_MESSAGE)
+        if (!cancelled) setError(apiMessage())
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -1023,11 +861,11 @@ function TrashSection({
     setBusyId(project.id)
     try {
       await restoreProject(project.id)
-      toast.show({ message: `Đã khôi phục “${project.title}”`, tone: 'success' })
+      toast.show({ message: t("Đã khôi phục “{0}”", { 0: project.title }), tone: 'success' })
       reload()
       onChanged()
     } catch {
-      toast.show({ message: 'Không khôi phục được dự án', tone: 'error' })
+      toast.show({ message: t("Không khôi phục được dự án"), tone: 'error' })
     } finally {
       setBusyId(null)
     }
@@ -1037,12 +875,12 @@ function TrashSection({
     setBusyId(project.id)
     try {
       await purgeProject(project.id)
-      toast.show({ message: `Đã xoá vĩnh viễn “${project.title}”`, tone: 'success' })
+      toast.show({ message: t("Đã xoá “{0}”", { 0: project.title }), tone: 'success' })
       setConfirmingId(null)
       reload()
       onChanged()
     } catch {
-      toast.show({ message: 'Không xoá được dự án', tone: 'error' })
+      toast.show({ message: t("Không xoá được dự án"), tone: 'error' })
     } finally {
       setBusyId(null)
     }
@@ -1051,23 +889,18 @@ function TrashSection({
   return (
     <section className="dash-panel">
       <header className="dash-panel-header">
-        <h2>Thùng rác</h2>
+        <h2>{t("Thùng rác")}</h2>
         <span className="dash-panel-note">
-          {loading ? 'Đang tải…' : `${items.length} mục · giữ 30 ngày`}
+          {loading ? t("Đang tải…") : t("{0} mục · tự xoá sau 30 ngày", { 0: items.length })}
         </span>
       </header>
-
-      <p className="dash-empty-inline">
-        Dự án đã xoá nằm đây 30 ngày rồi tự xoá vĩnh viễn. Link chia sẻ của dự án trong
-        thùng rác cũng ngừng hoạt động cho tới khi bạn khôi phục.
-      </p>
 
       {error && <p className="dash-error" role="alert">{error}</p>}
 
       {loading ? (
-        <SkeletonList rows={2} label="Đang tải thùng rác…" />
+        <SkeletonList rows={2} label={t("Đang tải thùng rác…")} />
       ) : items.length === 0 ? (
-        <p className="dash-empty-inline">Thùng rác đang trống.</p>
+        <p className="dash-empty-inline">{t("Thùng rác trống.")}</p>
       ) : (
         <ul className="dash-list">
           {items.map((project) => (
@@ -1075,30 +908,28 @@ function TrashSection({
               <div className="dash-item__main">
                 <span className="dash-item__title">{project.title}</span>
                 <span className="dash-item__meta">
-                  {project.node_count} nhánh · xoá {formatWhen(project.deleted_at)}
-                  {project.days_left > 0
-                    ? ` · còn ${project.days_left} ngày`
-                    : ' · sắp bị xoá vĩnh viễn'}
+                  {project.node_count} {t("nhánh ·")} {formatWhen(project.deleted_at)}
+                  {project.days_left > 0 ? t(" · còn {0} ngày", { 0: project.days_left }) : ''}
                 </span>
               </div>
               <div className="dash-item__actions">
                 {confirmingId === project.id ? (
                   <>
-                    <span className="dash-item__confirm">Xoá vĩnh viễn?</span>
+                    <span className="dash-item__confirm">{t("Xoá vĩnh viễn?")}</span>
                     <button
                       className="dash-mini dash-mini--danger"
                       type="button"
                       disabled={busyId === project.id}
                       onClick={() => void purge(project)}
                     >
-                      Xoá vĩnh viễn
+                      {t("Xoá")}
                     </button>
                     <button
                       className="dash-mini"
                       type="button"
                       onClick={() => setConfirmingId(null)}
                     >
-                      Huỷ
+                      {t("Huỷ")}
                     </button>
                   </>
                 ) : (
@@ -1109,14 +940,14 @@ function TrashSection({
                       disabled={busyId === project.id}
                       onClick={() => void restore(project)}
                     >
-                      Khôi phục
+                      {t("Khôi phục")}
                     </button>
                     <button
                       className="dash-mini dash-mini--danger"
                       type="button"
                       onClick={() => setConfirmingId(project.id)}
                     >
-                      Xoá vĩnh viễn
+                      {t("Xoá")}
                     </button>
                   </>
                 )}
@@ -1130,15 +961,15 @@ function TrashSection({
 }
 
 /* ---------------------------------------------------------------- */
-/* Shared with me                                                    */
+/* Shared with me + join by link                                     */
 /* ---------------------------------------------------------------- */
 
-const ROLE_TEXT: Record<string, string> = {
-  viewer: 'Chỉ xem',
-  editor: 'Có thể chỉnh sửa',
+function roleText(role: string): string {
+  return role === "editor" ? t("Chỉnh sửa") : t("Chỉ xem")
 }
 
-function SharedList({ revision }: { revision: number }) {
+function SharedSection({ revision }: { revision: number }) {
+  const navigate = useNavigate()
   const [items, setItems] = useState<SharedProjectSummary[]>([])
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<ProjectSort>('updated')
@@ -1146,6 +977,8 @@ function SharedList({ revision }: { revision: number }) {
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [code, setCode] = useState('')
+  const [codeError, setCodeError] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -1163,7 +996,7 @@ function SharedList({ revision }: { revision: number }) {
           setError('')
         })
         .catch(() => {
-          if (!cancelled) setError(API_MESSAGE)
+          if (!cancelled) setError(apiMessage())
         })
         .finally(() => {
           if (!cancelled) setLoading(false)
@@ -1175,187 +1008,112 @@ function SharedList({ revision }: { revision: number }) {
     }
   }, [query, sort, offset, revision])
 
-  return (
-    <section className="dash-panel">
-      <header className="dash-panel-header">
-        <h2>Được chia sẻ với tôi</h2>
-        <span className="dash-panel-note">
-          {loading ? 'Đang tải…' : `${total} mục`}
-        </span>
-      </header>
-
-      <div className="dash-toolbar">
-        <input
-          className="dash-search"
-          type="search"
-          value={query}
-          placeholder="Tìm theo tên hoặc mã video"
-          aria-label="Tìm dự án được chia sẻ"
-          onChange={(event) => {
-            setQuery(event.target.value)
-            setOffset(0)
-          }}
-        />
-        <SortSelect
-          value={sort}
-          onChange={(value) => {
-            setSort(value)
-            setOffset(0)
-          }}
-        />
-      </div>
-
-      {error && <p className="dash-error" role="alert">{error}</p>}
-
-      {!loading && !error && total === 0 ? (
-        <p className="dash-empty-inline">
-          {query
-            ? 'Không tìm thấy dự án nào khớp từ khoá.'
-            : 'Chưa có ai chia sẻ dự án với email của bạn. Khi được mời, dự án sẽ xuất hiện ở đây.'}
-        </p>
-      ) : (
-        <ul className="dash-list">
-          {items.map((project) => (
-            <li key={project.id} className="dash-item">
-              <div className="dash-item__main">
-                <Link className="dash-item__link" to={`/app/${project.id}`}>
-                  <span className="dash-item__title">
-                    {project.title}
-                    <span className={`share-badge share-badge--${project.role}`}>
-                      {ROLE_TEXT[project.role] || project.role}
-                    </span>
-                  </span>
-                  <span className="dash-item__meta">
-                    của {project.owner_name}
-                    {project.video_id ? ` · ${project.video_id}` : ''}
-                    {` · ${project.node_count} nhánh · cập nhật ${formatWhen(project.updated_at)}`}
-                  </span>
-                </Link>
-              </div>
-              <div className="dash-item__actions">
-                <Link className="dash-mini dash-mini--link" to={`/app/${project.id}`}>
-                  Mở
-                </Link>
-                {project.share_slug && (
-                  <Link
-                    className="dash-mini dash-mini--link"
-                    to={`/s/${project.share_slug}`}
-                  >
-                    Xem bằng link
-                  </Link>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <Pagination offset={offset} total={total} onChange={setOffset} />
-    </section>
-  )
-}
-
-/* ---------------------------------------------------------------- */
-/* Placeholders and account                                          */
-/* ---------------------------------------------------------------- */
-
-function JoinSection() {
-  const navigate = useNavigate()
-  const [value, setValue] = useState('')
-  const [error, setError] = useState('')
-
   const join = () => {
-    const slug = parseShareSlug(value)
+    const slug = parseShareSlug(code)
     if (!slug) {
-      setError('Mã chia sẻ chưa đúng. Ví dụ: YTMM-8F2K9QZ1 hoặc dán nguyên link được gửi.')
+      setCodeError(t("Mã chưa đúng. Ví dụ: YTMM-8F2K9QZ1"))
       return
     }
     navigate(`/s/${slug}`)
   }
 
   return (
-    <section className="dash-panel">
-      <header className="dash-panel-header">
-        <h2>Tham gia dự án được chia sẻ</h2>
-        <span className="dash-panel-note">Bằng link</span>
-      </header>
-      <p className="dash-empty-inline">
-        Dán link chia sẻ hoặc mã YTMM-… để mở sơ đồ của người khác. Nếu dự án chỉ dành
-        cho người được mời, bạn cần đăng nhập đúng email đã được mời.
-      </p>
-      <form
-        className="dash-join"
-        onSubmit={(event) => {
-          event.preventDefault()
-          join()
-        }}
-      >
-        <input
-          type="text"
-          placeholder="Ví dụ: YTMM-8F2K9QZ1"
-          aria-label="Mã hoặc link chia sẻ"
-          value={value}
-          onChange={(event) => {
-            setValue(event.target.value)
-            if (error) setError('')
+    <>
+      <section className="dash-panel">
+        <form
+          className="dash-join"
+          onSubmit={(event) => {
+            event.preventDefault()
+            join()
           }}
-        />
-        <button type="submit" disabled={!value.trim()}>Tham gia</button>
-      </form>
-      {error && <p className="dash-error" role="alert">{error}</p>}
-    </section>
+        >
+          <input
+            type="text"
+            placeholder={t("Dán link hoặc mã chia sẻ")}
+            aria-label={t("Link hoặc mã chia sẻ")}
+            value={code}
+            onChange={(event) => {
+              setCode(event.target.value)
+              if (codeError) setCodeError('')
+            }}
+          />
+          <button type="submit" disabled={!code.trim()}>{t("Mở")}</button>
+        </form>
+        {codeError && <p className="dash-error" role="alert">{codeError}</p>}
+      </section>
+
+      <section className="dash-panel">
+        <div className="dash-toolbar">
+          <input
+            className="dash-search"
+            type="search"
+            value={query}
+            placeholder={t("Tìm dự án được chia sẻ")}
+            aria-label={t("Tìm dự án được chia sẻ")}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setOffset(0)
+            }}
+          />
+          <SortSelect
+            value={sort}
+            onChange={(value) => {
+              setSort(value)
+              setOffset(0)
+            }}
+          />
+        </div>
+
+        {error && <p className="dash-error" role="alert">{error}</p>}
+
+        {loading ? (
+          <SkeletonList rows={2} label={t("Đang tải dự án được chia sẻ…")} />
+        ) : !error && total === 0 ? (
+          <p className="dash-empty-inline">
+            {query ? t("Không tìm thấy kết quả.") : t("Chưa ai chia sẻ dự án với bạn.")}
+          </p>
+        ) : (
+          <ul className="dash-list">
+            {items.map((project) => (
+              <li key={project.id} className="dash-item">
+                <Link className="dash-item__main dash-item__link" to={`/app/${project.id}`}>
+                  <span className="dash-item__title">
+                    {project.title}
+                    <span className={`share-badge share-badge--${project.role}`}>
+                      {roleText(project.role) || project.role}
+                    </span>
+                  </span>
+                  <span className="dash-item__meta">
+                    {project.owner_name} · {project.node_count} {t("nhánh ·")} {formatWhen(project.updated_at)}
+                  </span>
+                </Link>
+                <div className="dash-item__actions">
+                  <Link className="dash-mini dash-mini--link" to={`/app/${project.id}`}>
+                    {t("Mở")}
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <Pagination offset={offset} total={total} onChange={setOffset} />
+      </section>
+    </>
   )
 }
 
-function SettingsSection() {
-  const { user, logout } = useAuth()
+/* ---------------------------------------------------------------- */
+/* Settings                                                          */
+/* ---------------------------------------------------------------- */
 
+function SettingsSection() {
   return (
     <div className="dash-settings">
       <ProfileCard />
       <VerificationCard />
       <EmailCard />
-
-      <section className="dash-panel">
-        <header className="dash-panel-header">
-          <h2>Thông tin tài khoản</h2>
-          <span className="dash-panel-note">Chỉ bạn nhìn thấy</span>
-        </header>
-
-        <dl className="dash-rows">
-          <div>
-            <dt>Email</dt>
-            <dd>{user?.email}</dd>
-          </div>
-          <div>
-            <dt>Phương thức đăng nhập</dt>
-            <dd>{user?.provider === 'local' ? 'Email & mật khẩu' : user?.provider}</dd>
-          </div>
-          <div>
-            <dt>Lưu trữ</dt>
-            <dd>Dự án và bản nháp được lưu trong tài khoản, không phụ thuộc trình duyệt</dd>
-          </div>
-        </dl>
-      </section>
-
-      {user?.provider === 'local' && <PasswordCard />}
-
-      <section className="dash-panel">
-        <header className="dash-panel-header">
-          <h2>Phiên đăng nhập</h2>
-          <span className="dash-panel-note">Thiết bị này</span>
-        </header>
-        <p className="dash-empty-inline">
-          Đăng xuất sẽ thu hồi refresh token của trình duyệt này. Các thiết bị khác vẫn
-          giữ phiên riêng cho tới khi bạn đổi mật khẩu.
-        </p>
-        <div className="dash-actions">
-          <button className="dash-cta dash-cta--ghost" type="button" onClick={() => void logout()}>
-            Đăng xuất
-          </button>
-        </div>
-      </section>
-
+      <PasswordCard />
       <DangerZone />
     </div>
   )
@@ -1379,11 +1137,11 @@ function DangerZone() {
     if (!user || busy) return
 
     if (email.trim().toLowerCase() !== user.email.trim().toLowerCase()) {
-      setError('Gõ đúng email của tài khoản để xác nhận.')
+      setError(t("Gõ đúng email của tài khoản để xác nhận."))
       return
     }
     if (user.provider === 'local' && !password) {
-      setError('Nhập mật khẩu hiện tại để xoá tài khoản.')
+      setError(t("Nhập mật khẩu hiện tại để xoá tài khoản."))
       return
     }
 
@@ -1404,14 +1162,9 @@ function DangerZone() {
   return (
     <section className="dash-panel dash-panel--danger">
       <header className="dash-panel-header">
-        <h2>Xoá tài khoản</h2>
-        <span className="dash-panel-note">Không thể hoàn tác</span>
+        <h2>{t("Xoá tài khoản")}</h2>
+        <span className="dash-panel-note">{t("Không thể hoàn tác")}</span>
       </header>
-
-      <p className="dash-empty-inline">
-        Toàn bộ dự án, bản nháp, sơ đồ tư duy và phiên đăng nhập sẽ bị xoá vĩnh viễn.
-        Email của bạn cũng được gỡ khỏi mọi lời mời chia sẻ.
-      </p>
 
       {!confirming ? (
         <div className="dash-actions">
@@ -1420,13 +1173,13 @@ function DangerZone() {
             type="button"
             onClick={() => setConfirming(true)}
           >
-            Tôi muốn xoá tài khoản
+            {t("Xoá tài khoản")}
           </button>
         </div>
       ) : (
         <form className="dash-form" onSubmit={(event) => void submit(event)} noValidate>
           <label className="dash-field">
-            <span>Gõ lại email {user?.email}</span>
+            <span>{t("Gõ lại email")} {user?.email}</span>
             <input
               type="email"
               autoComplete="off"
@@ -1441,7 +1194,7 @@ function DangerZone() {
 
           {user?.provider === 'local' && (
             <label className="dash-field">
-              <span>Mật khẩu hiện tại</span>
+              <span>{t("Mật khẩu hiện tại")}</span>
               <input
                 type="password"
                 autoComplete="current-password"
@@ -1462,7 +1215,7 @@ function DangerZone() {
               type="submit"
               disabled={!emailMatches || busy}
             >
-              {busy ? 'Đang xoá…' : 'Xoá tài khoản vĩnh viễn'}
+              {busy ? t("Đang xoá…") : t("Xoá vĩnh viễn")}
             </button>
             <button
               className="dash-cta dash-cta--ghost"
@@ -1475,7 +1228,7 @@ function DangerZone() {
                 setError('')
               }}
             >
-              Huỷ
+              {t("Huỷ")}
             </button>
           </div>
         </form>
@@ -1513,13 +1266,12 @@ function ProfileCard() {
   return (
     <section className="dash-panel">
       <header className="dash-panel-header">
-        <h2>Hồ sơ</h2>
-        <span className="dash-panel-note">Tên hiển thị trong dự án được chia sẻ</span>
+        <h2>{t("Hồ sơ")}</h2>
       </header>
 
       <form className="dash-form" onSubmit={(event) => void submit(event)}>
         <label className="dash-field">
-          <span>Tên hiển thị</span>
+          <span>{t("Tên hiển thị")}</span>
           <input
             type="text"
             value={name}
@@ -1533,11 +1285,11 @@ function ProfileCard() {
         </label>
 
         {error && <p className="dash-feedback dash-feedback--error">{error}</p>}
-        {saved && <p className="dash-feedback dash-feedback--ok">Đã lưu tên hiển thị.</p>}
+        {saved && <p className="dash-feedback dash-feedback--ok">{t("Đã lưu.")}</p>}
 
         <div className="dash-form-actions">
           <button className="dash-cta" type="submit" disabled={!dirty || busy}>
-            {busy ? 'Đang lưu…' : 'Lưu hồ sơ'}
+            {busy ? t("Đang lưu…") : t("Lưu")}
           </button>
         </div>
       </form>
@@ -1551,6 +1303,9 @@ function VerificationCard() {
   const [error, setError] = useState('')
   const [sent, setSent] = useState(false)
   const [devLink, setDevLink] = useState<string | null>(null)
+
+  // A verified address needs no panel: the badge was the only thing left in it.
+  if (user?.email_verified) return null
 
   const request = async () => {
     if (busy) return
@@ -1570,44 +1325,24 @@ function VerificationCard() {
   return (
     <section className="dash-panel">
       <header className="dash-panel-header">
-        <h2>Xác minh email</h2>
-        <span className={`dash-badge${user?.email_verified ? ' dash-badge--ok' : ''}`}>
-          {user?.email_verified ? 'Đã xác minh' : 'Chưa xác minh'}
-        </span>
+        <h2>{t("Xác minh email")}</h2>
       </header>
 
-      {user?.email_verified ? (
-        <p className="dash-empty-inline">
-          Email <strong>{user.email}</strong> đã được xác minh. Người được mời bằng đúng
-          địa chỉ này sẽ mở được dự án chia sẻ.
-        </p>
-      ) : (
-        <>
-          <p className="dash-empty-inline">
-            Xác minh <strong>{user?.email}</strong> để chắc chắn lời mời chia sẻ đến đúng
-            người. Link xác minh được gửi tới hộp thư của bạn và hết hạn sau 24 giờ.
-          </p>
-
-          {error && <p className="dash-feedback dash-feedback--error">{error}</p>}
-          {sent && !devLink && (
-            <p className="dash-feedback dash-feedback--ok">
-              Đã gửi link xác minh. Kiểm tra hộp thư (và cả thư mục spam) nhé.
-            </p>
-          )}
-          {devLink && (
-            <p className="dash-feedback dash-feedback--ok">
-              Chế độ dev:{' '}
-              <a href={devLink}>mở link xác minh</a>.
-            </p>
-          )}
-
-          <div className="dash-actions">
-            <button className="dash-cta" type="button" onClick={() => void request()} disabled={busy}>
-              {busy ? 'Đang gửi…' : sent ? 'Gửi lại link' : 'Gửi link xác minh'}
-            </button>
-          </div>
-        </>
+      {error && <p className="dash-feedback dash-feedback--error">{error}</p>}
+      {sent && !devLink && (
+        <p className="dash-feedback dash-feedback--ok">{t("Đã gửi link xác minh.")}</p>
       )}
+      {devLink && (
+        <p className="dash-feedback dash-feedback--ok">
+          {t("Chế độ dev:")} <a href={devLink}>{t("mở link xác minh")}</a>.
+        </p>
+      )}
+
+      <div className="dash-actions">
+        <button className="dash-cta" type="button" onClick={() => void request()} disabled={busy}>
+          {busy ? t("Đang gửi…") : sent ? t("Gửi lại") : t("Gửi link xác minh")}
+        </button>
+      </div>
     </section>
   )
 }
@@ -1632,7 +1367,7 @@ function EmailCard() {
       return
     }
     if (user.provider === 'local' && !password) {
-      setError('Nhập mật khẩu hiện tại để đổi email.')
+      setError(t("Nhập mật khẩu hiện tại để đổi email."))
       return
     }
 
@@ -1646,7 +1381,7 @@ function EmailCard() {
         user.provider === 'local' ? password : undefined,
       )
       if (result.status === 'unchanged') {
-        setError('Email mới cần khác email hiện tại.')
+        setError(t("Email mới cần khác email hiện tại."))
         return
       }
       setSent(true)
@@ -1662,18 +1397,13 @@ function EmailCard() {
   return (
     <section className="dash-panel">
       <header className="dash-panel-header">
-        <h2>Đổi email</h2>
-        <span className="dash-panel-note">Cần xác nhận qua hộp thư mới</span>
+        <h2>Email</h2>
+        <span className="dash-panel-note">{user?.email}</span>
       </header>
-
-      <p className="dash-empty-inline">
-        Email hiện tại: <strong>{user?.email}</strong>. Link xác nhận sẽ gửi tới địa chỉ
-        mới; sau khi xác nhận, mọi thiết bị sẽ đăng xuất.
-      </p>
 
       <form className="dash-form" onSubmit={(event) => void submit(event)} noValidate>
         <label className="dash-field">
-          <span>Email mới</span>
+          <span>{t("Email mới")}</span>
           <input
             type="email"
             autoComplete="email"
@@ -1689,7 +1419,7 @@ function EmailCard() {
 
         {user?.provider === 'local' && (
           <label className="dash-field">
-            <span>Mật khẩu hiện tại</span>
+            <span>{t("Mật khẩu hiện tại")}</span>
             <input
               type="password"
               autoComplete="current-password"
@@ -1706,18 +1436,18 @@ function EmailCard() {
         {error && <p className="dash-feedback dash-feedback--error">{error}</p>}
         {sent && !devLink && (
           <p className="dash-feedback dash-feedback--ok">
-            Đã gửi link xác nhận tới <strong>{email.trim()}</strong>. Mở hộp thư để hoàn tất.
+            {t("Đã gửi link xác nhận tới")} <strong>{email.trim()}</strong>.
           </p>
         )}
         {devLink && (
           <p className="dash-feedback dash-feedback--ok">
-            Chế độ dev: <a href={devLink}>mở link xác nhận email mới</a>.
+            {t("Chế độ dev:")} <a href={devLink}>{t("mở link xác nhận")}</a>.
           </p>
         )}
 
         <div className="dash-form-actions">
           <button className="dash-cta" type="submit" disabled={busy}>
-            {busy ? 'Đang gửi…' : 'Gửi link xác nhận'}
+            {busy ? t("Đang gửi…") : t("Đổi email")}
           </button>
         </div>
       </form>
@@ -1726,13 +1456,16 @@ function EmailCard() {
 }
 
 function PasswordCard() {
-  const { changePassword } = useAuth()
+  const { user, changePassword } = useAuth()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
+
+  // OAuth accounts have no password to change.
+  if (user && user.provider !== 'local') return null
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -1764,13 +1497,12 @@ function PasswordCard() {
   return (
     <section className="dash-panel">
       <header className="dash-panel-header">
-        <h2>Đổi mật khẩu</h2>
-        <span className="dash-panel-note">Các thiết bị khác sẽ bị đăng xuất</span>
+        <h2>{t("Mật khẩu")}</h2>
       </header>
 
       <form className="dash-form" onSubmit={(event) => void submit(event)}>
         <label className="dash-field">
-          <span>Mật khẩu hiện tại</span>
+          <span>{t("Mật khẩu hiện tại")}</span>
           <input
             type="password"
             value={current}
@@ -1779,7 +1511,7 @@ function PasswordCard() {
           />
         </label>
         <label className="dash-field">
-          <span>Mật khẩu mới</span>
+          <span>{t("Mật khẩu mới")}</span>
           <input
             type="password"
             value={next}
@@ -1788,7 +1520,7 @@ function PasswordCard() {
           />
         </label>
         <label className="dash-field">
-          <span>Nhập lại mật khẩu mới</span>
+          <span>{t("Nhập lại mật khẩu mới")}</span>
           <input
             type="password"
             value={confirm}
@@ -1798,11 +1530,11 @@ function PasswordCard() {
         </label>
 
         {error && <p className="dash-feedback dash-feedback--error">{error}</p>}
-        {saved && <p className="dash-feedback dash-feedback--ok">Đã đổi mật khẩu và làm mới phiên đăng nhập.</p>}
+        {saved && <p className="dash-feedback dash-feedback--ok">{t("Đã đổi mật khẩu.")}</p>}
 
         <div className="dash-form-actions">
           <button className="dash-cta" type="submit" disabled={busy}>
-            {busy ? 'Đang đổi…' : 'Đổi mật khẩu'}
+            {busy ? t("Đang đổi…") : t("Đổi mật khẩu")}
           </button>
         </div>
       </form>
