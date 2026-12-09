@@ -1,0 +1,14 @@
+# Channels to approve for public sharing, one per line.
+#
+#   https://www.youtube.com/@handle
+#   https://www.youtube.com/channel/UC...
+#   https://www.youtube.com/user/legacy-name
+#   https://www.youtube.com/watch?v=VIDEO_ID   # approves that video's channel
+#   @handle
+#   UC...
+#
+# Then run a dry run (prints YAML, writes nothing):
+#   backend/venv/bin/python backend/tools/resolve_channels.py --topic "mathematics"
+#
+# Add --write to create content/approved_channels.yaml. It refuses to overwrite
+# an existing file, so the owner's hand edits are never lost.
