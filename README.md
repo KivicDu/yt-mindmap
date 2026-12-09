@@ -263,6 +263,7 @@ yt-mindmap/
 - [ADR 0017](docs/adr/0017-grounded-map-nodes.md) — every map node is checked against captions before it is shown
 - [ADR 0019](docs/adr/0019-allowlist-content-gate.md) — the owner's allowlist is the only content gate
 - [ADR 0020](docs/adr/0020-sourced-entity-context.md) — a node's context card comes from Wikipedia or it does not appear (default-off)
+- [ADR 0021](docs/adr/0021-two-tier-content-permission.md) — study stays open; only an approved source can be shared
 - [Backup and restore](docs/backup-restore.md) — `pg_dump` scripts and the restore runbook
 - [Contributing workflow](CONTRIBUTING.md) — branch model and commit conventions
 
