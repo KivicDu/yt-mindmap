@@ -10,6 +10,7 @@ import {
   readHomeLocale,
   storeHomeLocale,
 } from '../../lib/homeLocale'
+import { syncUiLocale } from '../../lib/uiLocale'
 import { applyRouteMetadata, getRouteMetadata } from '../../lib/seo'
 import './ReferenceHome.css'
 
@@ -87,6 +88,7 @@ function Home() {
     const nextLocale = normalizeHomeLocale(value)
     if (!nextLocale) return
     storeHomeLocale(nextLocale)
+    syncUiLocale()
     setLocale(nextLocale)
     applyRouteMetadata(getRouteMetadata('/'), '/')
   }

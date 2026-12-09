@@ -1,35 +1,39 @@
 /** Languages the learner may choose for the mind map's own text. */
+import { t } from './i18n'
+import { activeUiLocale } from './uiLocale'
 
 export interface OutputLanguage {
   code: string
-  name: string
 }
 
-export const OUTPUT_LANGUAGES: OutputLanguage[] = [
-  { code: 'vi', name: 'Tiếng Việt' },
-  { code: 'en', name: 'Tiếng Anh' },
-  { code: 'hi', name: 'Tiếng Hin-đi' },
-  { code: 'es', name: 'Tiếng Tây Ban Nha' },
-  { code: 'fr', name: 'Tiếng Pháp' },
-  { code: 'de', name: 'Tiếng Đức' },
-  { code: 'ja', name: 'Tiếng Nhật' },
-  { code: 'ko', name: 'Tiếng Hàn' },
-  { code: 'zh', name: 'Tiếng Trung' },
-  { code: 'pt', name: 'Tiếng Bồ Đào Nha' },
-  { code: 'ru', name: 'Tiếng Nga' },
-  { code: 'ar', name: 'Tiếng Ả Rập' },
-]
+const NAMES: Record<string, { vi: string; en: string }> = {
+  vi: { vi: 'Tiếng Việt', en: 'Vietnamese' },
+  en: { vi: 'Tiếng Anh', en: 'English' },
+  hi: { vi: 'Tiếng Hin-đi', en: 'Hindi' },
+  es: { vi: 'Tiếng Tây Ban Nha', en: 'Spanish' },
+  fr: { vi: 'Tiếng Pháp', en: 'French' },
+  de: { vi: 'Tiếng Đức', en: 'German' },
+  ja: { vi: 'Tiếng Nhật', en: 'Japanese' },
+  ko: { vi: 'Tiếng Hàn', en: 'Korean' },
+  zh: { vi: 'Tiếng Trung', en: 'Chinese' },
+  pt: { vi: 'Tiếng Bồ Đào Nha', en: 'Portuguese' },
+  ru: { vi: 'Tiếng Nga', en: 'Russian' },
+  ar: { vi: 'Tiếng Ả Rập', en: 'Arabic' },
+}
 
-/** A fresh workspace starts in Vietnamese; the caption track never decides. */
-export const DEFAULT_OUTPUT_LANGUAGE = 'vi'
+export const OUTPUT_LANGUAGES: OutputLanguage[] = Object.keys(NAMES).map((code) => ({
+  code,
+}))
+
+/** A fresh workspace follows the interface language unless the learner overrode it. */
+export function defaultOutputLanguage(): string {
+  return activeUiLocale()
+}
 
 const STORAGE_KEY = 'ytmm:output-language'
 
 export function isOutputLanguage(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    OUTPUT_LANGUAGES.some((item) => item.code === value.toLowerCase())
-  )
+  return typeof value === 'string' && value.toLowerCase() in NAMES
 }
 
 export function normalizeOutputLanguage(value: unknown): string | null {
@@ -38,8 +42,10 @@ export function normalizeOutputLanguage(value: unknown): string | null {
 }
 
 export function outputLanguageName(code: string | null): string {
-  if (!code) return 'Theo ngôn ngữ phụ đề'
-  return OUTPUT_LANGUAGES.find((item) => item.code === code)?.name ?? code
+  if (!code) return t('Theo ngôn ngữ phụ đề')
+  const entry = NAMES[code]
+  if (!entry) return code
+  return entry[activeUiLocale()]
 }
 
 /** Null is a real choice: it restores "follow the caption track". */

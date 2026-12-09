@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  DEFAULT_OUTPUT_LANGUAGE,
+  defaultOutputLanguage,
   normalizeOutputLanguage,
   outputLanguageName,
   readStoredOutputLanguage,
@@ -43,9 +43,11 @@ describe('output language', () => {
     expect(readStoredOutputLanguage()).toBeNull()
   })
 
-  it('starts a fresh workspace in Vietnamese', () => {
-    expect(DEFAULT_OUTPUT_LANGUAGE).toBe('vi')
-    expect(outputLanguageName(null)).toBe('Theo ngôn ngữ phụ đề')
-    expect(outputLanguageName('vi')).toBe('Tiếng Việt')
+  it('starts a fresh workspace in the interface language', () => {
+    // The test environment has no stored preference, so the landing page
+    // default applies: English.
+    expect(defaultOutputLanguage()).toBe('en')
+    expect(outputLanguageName(null)).toBe('Same as captions')
+    expect(outputLanguageName('vi')).toBe('Vietnamese')
   })
 })
