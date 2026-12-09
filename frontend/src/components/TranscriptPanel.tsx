@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { cueTextAt } from '../lib/bilingual'
 import { formatTime } from '../lib/mindmapTree'
@@ -131,18 +132,18 @@ function TranscriptPanel({
   }, [activeIndex, searching, filtered.length])
 
   const currentName =
-    languages.find((item) => item.code === language)?.name || language || 'Tự động'
+    languages.find((item) => item.code === language)?.name || language || t("Tự động")
   const secondaryName =
     languages.find((item) => item.code === secondaryLanguage)?.name ||
     secondaryLanguage ||
-    'Chọn ngôn ngữ'
+    t("Chọn ngôn ngữ")
   const secondaryOptions = languages.filter((item) => item.code !== language)
 
   return (
     <div className="transcript">
       <div className="transcript__toolbar">
         <label className="transcript__search">
-          <span className="sr-only">Tìm trong phụ đề</span>
+          <span className="sr-only">{t("Tìm trong phụ đề")}</span>
           <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
             <circle cx="9" cy="9" r="5.2" stroke="currentColor" strokeWidth="1.5" />
             <path
@@ -155,7 +156,7 @@ function TranscriptPanel({
           <input
             type="search"
             value={query}
-            placeholder="Tìm đoạn phụ đề…"
+            placeholder={t("Tìm đoạn phụ đề…")}
             autoComplete="off"
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -163,8 +164,8 @@ function TranscriptPanel({
 
         {!readOnly && (
           <>
-            <label className="transcript__lang" title="Chọn ngôn ngữ phụ đề">
-            <span className="sr-only">Ngôn ngữ phụ đề</span>
+            <label className="transcript__lang" title={t("Chọn ngôn ngữ phụ đề")}>
+            <span className="sr-only">{t("Ngôn ngữ phụ đề")}</span>
             <select
               value={language ?? ''}
               disabled={!canEdit || !canChangeLanguage || languageBusy || entries.length === 0}
@@ -175,17 +176,17 @@ function TranscriptPanel({
                 if (code && code !== language) onSelectLanguage(code)
               }}
             >
-              {!language && <option value="">Tự động</option>}
+              {!language && <option value="">{t("Tự động")}</option>}
               {language && !languages.some((item) => item.code === language) && (
                 <option value={language}>{currentName}</option>
               )}
               {languages.map((item) => (
                 <option key={item.code} value={item.code}>
                   {item.name}
-                  {item.generated ? ' (tự động)' : ''}
+                  {item.generated ? t(" (tự động)") : ''}
                 </option>
               ))}
-              {languagesLoading && <option value="">Đang tải…</option>}
+              {languagesLoading && <option value="">{t("Đang tải…")}</option>}
             </select>
           </label>
 
@@ -194,17 +195,17 @@ function TranscriptPanel({
             type="button"
             aria-pressed={bilingual}
             disabled={!canChangeLanguage || entries.length === 0}
-            title="Hiện thêm một track phụ đề khác bên dưới"
+            title={t("Hiện thêm một track phụ đề khác bên dưới")}
             onClick={onToggleBilingual}
           >
-            Song ngữ
+            {t("Song ngữ")}
           </button>
           </>
         )}
 
         {bilingual && (
-          <label className="transcript__lang" title="Chọn ngôn ngữ phụ đề thứ hai">
-            <span className="sr-only">Ngôn ngữ phụ đề thứ hai</span>
+          <label className="transcript__lang" title={t("Chọn ngôn ngữ phụ đề thứ hai")}>
+            <span className="sr-only">{t("Ngôn ngữ phụ đề thứ hai")}</span>
             <select
               value={secondaryLanguage ?? ''}
               disabled={secondaryBusy || secondaryOptions.length === 0}
@@ -215,17 +216,17 @@ function TranscriptPanel({
                 if (code) onSelectSecondary(code)
               }}
             >
-              {!secondaryLanguage && <option value="">Chọn ngôn ngữ</option>}
+              {!secondaryLanguage && <option value="">{t("Chọn ngôn ngữ")}</option>}
               {secondaryLanguage && !secondaryOptions.some((item) => item.code === secondaryLanguage) && (
                 <option value={secondaryLanguage}>{secondaryName}</option>
               )}
               {secondaryOptions.map((item) => (
                 <option key={item.code} value={item.code}>
                   {item.name}
-                  {item.generated ? ' (tự động)' : ''}
+                  {item.generated ? t(" (tự động)") : ''}
                 </option>
               ))}
-              {secondaryBusy && <option value="">Đang tải…</option>}
+              {secondaryBusy && <option value="">{t("Đang tải…")}</option>}
             </select>
           </label>
         )}
@@ -246,11 +247,11 @@ function TranscriptPanel({
       {entries.length === 0 ? (
         <p className="transcript__empty">
           {readOnly
-            ? 'Sơ đồ này chưa có phụ đề.'
-            : 'Chưa có phụ đề cho video này. Tải file .srt/.vtt hoặc chọn video khác.'}
+            ? t("Sơ đồ này chưa có phụ đề.")
+            : t("Chưa có phụ đề cho video này. Tải file .srt/.vtt hoặc chọn video khác.")}
         </p>
       ) : filtered.length === 0 ? (
-        <p className="transcript__empty">Không tìm thấy đoạn nào khớp “{query.trim()}”.</p>
+        <p className="transcript__empty">{t("Không tìm thấy đoạn nào khớp “")}{query.trim()}”.</p>
       ) : (
         <ol className="transcript__list" ref={listRef}>
           {filtered.map(({ entry, index }) => {
@@ -270,7 +271,7 @@ function TranscriptPanel({
                     <span className="transcript__text">{entry.text}</span>
                     {bilingual && (
                       <span className="transcript__text transcript__text--secondary">
-                        {translation || (secondaryBusy ? 'Đang tải bản dịch…' : '—')}
+                        {translation || (secondaryBusy ? t("Đang tải bản dịch…") : '—')}
                       </span>
                     )}
                   </span>
@@ -284,10 +285,10 @@ function TranscriptPanel({
       {entries.length > 0 && (
         <p className="transcript__meta">
           {searching
-            ? `${filtered.length} / ${entries.length} đoạn khớp`
+            ? t("{0} / {1} đoạn khớp", { 0: filtered.length, 1: entries.length })
             : bilingual
-              ? `${entries.length} đoạn · ${currentName} + ${secondaryName}`
-              : `${entries.length} đoạn · ${currentName}`}
+              ? t("{0} đoạn · {1} + {2}", { 0: entries.length, 1: currentName, 2: secondaryName })
+              : t("{0} đoạn · {1}", { 0: entries.length, 1: currentName })}
         </p>
       )}
     </div>

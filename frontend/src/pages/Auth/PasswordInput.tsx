@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n'
 import { useState } from 'react'
 
 interface PasswordInputProps {
@@ -52,7 +53,7 @@ function PasswordInput({
       <button
         className="auth-password-toggle"
         type="button"
-        aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+        aria-label={visible ? t("Ẩn mật khẩu") : t("Hiện mật khẩu")}
         aria-pressed={visible}
         onMouseDown={(event) => event.preventDefault()}
         onClick={handleVisibilityToggle}

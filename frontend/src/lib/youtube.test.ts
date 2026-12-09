@@ -36,12 +36,12 @@ describe('extractVideoId', () => {
 
 describe('YouTube error messages', () => {
   it('distinguishes a server-side IP block from a captionless video', () => {
-    expect(transcriptStatusText('ip_blocked')).toContain('chặn máy chủ')
-    expect(transcriptErrorMessage('no_transcript')).toContain('không có phụ đề')
+    expect(transcriptStatusText('ip_blocked')).toContain('blocking the server')
+    expect(transcriptErrorMessage('no_transcript')).toContain('no usable captions')
   })
 
   it('explains disabled embedding and links the user back to YouTube', () => {
-    expect(playerErrorMessage(150).message).toContain('tắt')
+    expect(playerErrorMessage(150).message).toContain('Allow embedding')
   })
 
   it('explains the missing referrer error', () => {
@@ -54,10 +54,10 @@ describe('YouTube error messages', () => {
     expect(isCaptionOnlyProblem('content_sensitive')).toBe(false)
     expect(isCaptionOnlyProblem('allowlist_not_configured')).toBe(false)
     expect(isCaptionOnlyProblem('subtitle_sensitive')).toBe(false)
-    expect(transcriptStatusText('video_blocked')).toBe('Video bị chặn')
-    expect(transcriptStatusText('content_sensitive')).toBe('Nội dung không phù hợp')
-    expect(transcriptErrorMessage('content_not_lecture')).toContain('bài giảng')
-    expect(transcriptErrorMessage('content_too_short')).toContain('quá ngắn')
+    expect(transcriptStatusText('video_blocked')).toBe('Video blocked')
+    expect(transcriptStatusText('content_sensitive')).toBe('Content not suitable')
+    expect(transcriptErrorMessage('content_not_lecture')).toContain('lectures')
+    expect(transcriptErrorMessage('content_too_short')).toContain('too short')
     expect(transcriptErrorMessage('video_blocked')).not.toContain('.srt')
     expect(transcriptErrorMessage('content_sensitive')).not.toContain('.srt')
     expect(transcriptErrorMessage('allowlist_not_configured')).not.toContain('.srt')
@@ -82,10 +82,10 @@ describe('YouTube error messages', () => {
 
 describe('transcriptSourceLabel', () => {
   it('names the provenance shown on the workspace and dashboard', () => {
-    expect(transcriptSourceLabel('youtube_manual')).toBe('Phụ đề của YouTube')
-    expect(transcriptSourceLabel('youtube_auto')).toContain('tự động')
-    expect(transcriptSourceLabel('asr')).toContain('nghe audio')
-    expect(transcriptSourceLabel('upload')).toContain('tải lên')
+    expect(transcriptSourceLabel('youtube_manual')).toBe('YouTube captions')
+    expect(transcriptSourceLabel('youtube_auto')).toContain('Auto captions')
+    expect(transcriptSourceLabel('asr')).toContain('transcribed the audio')
+    expect(transcriptSourceLabel('upload')).toContain('uploaded')
     expect(transcriptSourceLabel(undefined)).toBeNull()
   })
 })

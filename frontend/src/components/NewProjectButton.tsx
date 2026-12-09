@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -27,8 +28,8 @@ export default function NewProjectButton({ className, children }: NewProjectButt
       <MapStyleDialog
         open={open}
         initial={initial}
-        title="Tạo dự án mới"
-        confirmLabel="Bắt đầu"
+        title={t("Tạo dự án mới")}
+        confirmLabel={t("Bắt đầu")}
         onClose={() => setOpen(false)}
         onConfirm={(style) => {
           storeStyle(style)

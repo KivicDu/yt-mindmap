@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import { useCallback, useEffect, useRef, forwardRef, useImperativeHandle } from 'react'
 import type { CSSProperties, KeyboardEvent } from 'react'
 import { Markmap } from 'markmap-view'
@@ -77,7 +78,7 @@ const TreeMap = forwardRef<MindMapHandle, TreeMapProps>(
     const refSvg = useRef<SVGSVGElement>(null)
     const mm = useRef<Markmap | null>(null)
     const lastTree = useRef<{ title: string; nodes: MapNode[] }>({
-      title: 'Bài giảng',
+      title: t("Bài giảng"),
       nodes: INITIAL_TREE,
     })
     const knownIds = useRef(new Set<string>())
@@ -555,7 +556,7 @@ const TreeMap = forwardRef<MindMapHandle, TreeMapProps>(
         style={{ ...SVG_STYLE, ...styleVars({ layout: 'tree', palette }) }}
         tabIndex={0}
         role="group"
-        aria-label="Sơ đồ tư duy. Dùng Tab hoặc phím mũi tên để duyệt nhánh, Enter hoặc Space để chọn; phím + và − để phóng to thu nhỏ, phím 0 để vừa khung."
+        aria-label={t("Sơ đồ tư duy. Dùng Tab hoặc phím mũi tên để duyệt nhánh, Enter hoặc Space để chọn; phím + và − để phóng to thu nhỏ, phím 0 để vừa khung.")}
         onKeyDown={handleKeyDown}
         onDoubleClick={fit}
       />

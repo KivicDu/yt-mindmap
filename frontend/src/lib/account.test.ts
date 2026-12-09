@@ -13,8 +13,8 @@ describe('validateNewPassword', () => {
   })
 
   it('explains what is missing', () => {
-    expect(validateNewPassword('short', 'short')).toMatch(/8 ký tự/)
-    expect(validateNewPassword('brandnewpass', 'otherpass')).toMatch(/chưa khớp/)
+    expect(validateNewPassword('short', 'short')).toMatch(/8 characters/)
+    expect(validateNewPassword('brandnewpass', 'otherpass')).toMatch(/don't match/)
   })
 
   it('counts bytes, not characters, because bcrypt caps at 72', () => {
@@ -32,13 +32,13 @@ describe('validatePasswordChange', () => {
   })
 
   it('requires the current password and a different new one', () => {
-    expect(validatePasswordChange('', 'brandnewpass', 'brandnewpass')).toMatch(/hiện tại/)
-    expect(validatePasswordChange('hunter2pass', 'hunter2pass', 'hunter2pass')).toMatch(/khác/)
+    expect(validatePasswordChange('', 'brandnewpass', 'brandnewpass')).toMatch(/current password/i)
+    expect(validatePasswordChange('hunter2pass', 'hunter2pass', 'hunter2pass')).toMatch(/must differ/)
   })
 
   it('reuses the new-password rules', () => {
-    expect(validatePasswordChange('hunter2pass', 'short', 'short')).toMatch(/8 ký tự/)
-    expect(validatePasswordChange('hunter2pass', 'brandnewpass', 'otherpass')).toMatch(/chưa khớp/)
+    expect(validatePasswordChange('hunter2pass', 'short', 'short')).toMatch(/8 characters/)
+    expect(validatePasswordChange('hunter2pass', 'brandnewpass', 'otherpass')).toMatch(/don't match/)
   })
 })
 
@@ -49,25 +49,25 @@ describe('validateEmailChange', () => {
   })
 
   it('rejects a blank, malformed or unchanged address', () => {
-    expect(validateEmailChange('', 'old@example.com')).toMatch(/Nhập email/)
-    expect(validateEmailChange('not-an-email', 'old@example.com')).toMatch(/định dạng/)
-    expect(validateEmailChange('OLD@example.com', 'old@example.com')).toMatch(/khác email/)
+    expect(validateEmailChange('', 'old@example.com')).toMatch(/Enter the new email/)
+    expect(validateEmailChange('not-an-email', 'old@example.com')).toMatch(/valid address/)
+    expect(validateEmailChange('OLD@example.com', 'old@example.com')).toMatch(/must differ/)
   })
 })
 
 describe('accountErrorMessage', () => {
-  it('maps the API codes to Vietnamese copy', () => {
-    expect(accountErrorMessage(new ApiError(400, 'wrong_password'))).toMatch(/hiện tại/)
+  it('maps the API codes to readable copy', () => {
+    expect(accountErrorMessage(new ApiError(400, 'wrong_password'))).toMatch(/current password/i)
     expect(accountErrorMessage(new ApiError(400, 'password_not_set'))).toMatch(/Google\/GitHub/)
-    expect(accountErrorMessage(new ApiError(400, 'invalid_verification_token'))).toMatch(/hết hạn/)
-    expect(accountErrorMessage(new ApiError(400, 'invalid_reset_token'))).toMatch(/đặt lại/)
-    expect(accountErrorMessage(new ApiError(400, 'invalid_email_change_token'))).toMatch(/xác nhận email/)
-    expect(accountErrorMessage(new ApiError(409, 'email_taken'))).toMatch(/tài khoản khác/)
+    expect(accountErrorMessage(new ApiError(400, 'invalid_verification_token'))).toMatch(/expired/)
+    expect(accountErrorMessage(new ApiError(400, 'invalid_reset_token'))).toMatch(/reset link/)
+    expect(accountErrorMessage(new ApiError(400, 'invalid_email_change_token'))).toMatch(/confirmation link/)
+    expect(accountErrorMessage(new ApiError(409, 'email_taken'))).toMatch(/another account/)
     expect(accountErrorMessage(new ApiError(502, 'email_delivery_failed'))).toMatch(/SMTP/)
   })
 
   it('falls back for network and unknown failures', () => {
-    expect(accountErrorMessage(new TypeError('failed'))).toMatch(/Không kết nối được/)
-    expect(accountErrorMessage(new ApiError(500, null))).toMatch(/thử lại/)
+    expect(accountErrorMessage(new TypeError('failed'))).toMatch(/Couldn't reach the server/)
+    expect(accountErrorMessage(new ApiError(500, null))).toMatch(/Try again/)
   })
 })

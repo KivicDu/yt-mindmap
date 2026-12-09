@@ -1,3 +1,4 @@
+import { t } from './lib/i18n'
 import { createBrowserRouter } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute'
 import RootLayout from './layouts/RootLayout'
@@ -10,7 +11,7 @@ export const router = createBrowserRouter([
     errorElement: <RouteError />,
     HydrateFallback: () => (
       <div className="route-loading" role="status">
-        Đang mở trang…
+        {t("Đang mở trang…")}
       </div>
     ),
     children: [
