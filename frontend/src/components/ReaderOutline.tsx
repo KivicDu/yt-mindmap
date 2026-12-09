@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import type { CSSProperties } from 'react'
 import { formatTime } from '../lib/mindmapTree'
 import { parseStudyOutline } from '../lib/mapExport'
@@ -17,7 +18,7 @@ interface ReaderOutlineProps {
 export default function ReaderOutline({ markdown, onSeek }: ReaderOutlineProps) {
   const items = parseStudyOutline(markdown)
   if (items.length === 0) {
-    return <p className="reader-outline__empty">Chủ dự án chưa thêm ý nào.</p>
+    return <p className="reader-outline__empty">{t("Chủ dự án chưa thêm ý nào.")}</p>
   }
 
   return (
@@ -32,7 +33,7 @@ export default function ReaderOutline({ markdown, onSeek }: ReaderOutlineProps) 
               <button
                 type="button"
                 className="reader-outline__stamp"
-                title={`Tua tới ${formatTime(item.seconds)}`}
+                title={t("Tua tới {0}", { 0: formatTime(item.seconds) })}
                 onClick={() => onSeek(item.seconds as number)}
               >
                 {formatTime(item.seconds)}

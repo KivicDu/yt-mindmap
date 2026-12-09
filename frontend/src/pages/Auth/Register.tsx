@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
@@ -42,17 +43,17 @@ export function RegisterForm({
     onMoodChange('idle')
 
     if (displayName.trim().length === 0) {
-      setError('Hãy nhập tên hiển thị để mình biết gọi bạn là gì.')
+      setError(t("Hãy nhập tên hiển thị để mình biết gọi bạn là gì."))
       onMoodChange('error')
       return
     }
     if (password.length < MIN_PASSWORD) {
-      setError(`Mật khẩu cần ít nhất ${MIN_PASSWORD} ký tự.`)
+      setError(t("Mật khẩu cần ít nhất {0} ký tự.", { 0: MIN_PASSWORD }))
       onMoodChange('error')
       return
     }
     if (password !== confirm) {
-      setError('Hai lần nhập mật khẩu chưa khớp nhau.')
+      setError(t("Hai lần nhập mật khẩu chưa khớp nhau."))
       onMoodChange('error')
       return
     }
@@ -84,16 +85,16 @@ export function RegisterForm({
         onFocusTarget(null)
       }}
     >
-      <span className="auth-eyebrow">Tạo tài khoản</span>
-      <h2 className="auth-title">Bắt đầu lưu lại quá trình học</h2>
+      <span className="auth-eyebrow">{t("Tạo tài khoản")}</span>
+      <h2 className="auth-title">{t("Bắt đầu lưu lại quá trình học")}</h2>
       <p className="auth-subtitle">
-        Tài khoản giúp bạn giữ lại sơ đồ tư duy, quay lại đúng chỗ đang học và chia sẻ với người khác.
+        {t("Tài khoản giúp bạn giữ lại sơ đồ tư duy, quay lại đúng chỗ đang học và chia sẻ với người khác.")}
       </p>
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         {error && <p className="auth-error">{error}</p>}
 
         <div className="auth-field">
-          <label htmlFor="register-name">Tên hiển thị</label>
+          <label htmlFor="register-name">{t("Tên hiển thị")}</label>
           <input
             id="register-name"
             type="text"
@@ -144,14 +145,14 @@ export function RegisterForm({
         </div>
 
         <div className="auth-field">
-          <label htmlFor="register-password">Mật khẩu</label>
+          <label htmlFor="register-password">{t("Mật khẩu")}</label>
           <PasswordInput
             id="register-password"
             autoComplete="new-password"
             required
             minLength={MIN_PASSWORD}
             value={password}
-            placeholder="Ít nhất 8 ký tự"
+            placeholder={t("Ít nhất 8 ký tự")}
             onFocusTarget={onFocusTarget}
             onChange={(value) => {
               setPassword(value)
@@ -159,11 +160,11 @@ export function RegisterForm({
             }}
             onMoodChange={onMoodChange}
           />
-          <span className="auth-hint">Tối thiểu {MIN_PASSWORD} ký tự, tối đa 72 bytes.</span>
+          <span className="auth-hint">{t("Tối thiểu")} {MIN_PASSWORD} {t("ký tự, tối đa 72 bytes.")}</span>
         </div>
 
         <div className="auth-field">
-          <label htmlFor="register-confirm">Nhập lại mật khẩu</label>
+          <label htmlFor="register-confirm">{t("Nhập lại mật khẩu")}</label>
           <PasswordInput
             id="register-confirm"
             autoComplete="new-password"
@@ -180,14 +181,14 @@ export function RegisterForm({
         </div>
 
         <button className="auth-submit" type="submit" disabled={pending}>
-          {pending ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}
+          {pending ? t("Đang tạo tài khoản…") : t("Tạo tài khoản")}
         </button>
       </form>
 
-      <div className="auth-divider">hoặc</div>
+      <div className="auth-divider">{t("hoặc")}</div>
       <OAuthButtons />
       <div className="auth-footer">
-        Đã có tài khoản? <Link to="/login">Đăng nhập</Link>
+        {t("Đã có tài khoản?")} <Link to="/login">{t("Đăng nhập")}</Link>
       </div>
     </section>
   )

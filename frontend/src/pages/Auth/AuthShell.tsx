@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import AuthMascot, { type AuthMascotMood } from './AuthMascot'
@@ -26,7 +27,7 @@ function AuthShell({ mode, mascotMood, caretPosition, focusTarget, children }: A
           <img src="/yt-mindmap-icon.png" alt="" aria-hidden="true" />
           <span>yt-mindmap</span>
         </Link>
-        <Link className="auth-back" to="/">← Về trang chủ</Link>
+        <Link className="auth-back" to="/">{t("← Về trang chủ")}</Link>
       </header>
 
       <section className="auth-card">
@@ -50,11 +51,11 @@ function AuthShell({ mode, mascotMood, caretPosition, focusTarget, children }: A
           <img src="/yt-mindmap-icon.png" alt="" width={18} height={18} aria-hidden="true" />
           yt-mindmap
         </span>
-        <span>Biến bài giảng thành nội dung dễ ôn tập.</span>
-        <nav className="auth-note-links" aria-label="Pháp lý">
-          <Link to="/privacy">Quyền riêng tư</Link>
-          <Link to="/terms">Điều khoản</Link>
-          <Link to="/contact">Liên hệ</Link>
+        <span>{t("Biến bài giảng thành nội dung dễ ôn tập.")}</span>
+        <nav className="auth-note-links" aria-label={t("Pháp lý")}>
+          <Link to="/privacy">{t("Quyền riêng tư")}</Link>
+          <Link to="/terms">{t("Điều khoản")}</Link>
+          <Link to="/contact">{t("Liên hệ")}</Link>
         </nav>
       </footer>
     </main>

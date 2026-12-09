@@ -1,3 +1,5 @@
+import { t } from './i18n'
+import { uiDateLocale } from './uiLocale'
 /**
  * Saved projects (phase 2) and the guest draft that stands in before login.
  *
@@ -435,12 +437,12 @@ export function formatWhen(iso: string | null): string {
   const then = new Date(iso).getTime()
   if (Number.isNaN(then)) return '—'
   const seconds = Math.max(0, Math.round((Date.now() - then) / 1000))
-  if (seconds < 45) return 'vừa xong'
+  if (seconds < 45) return t("vừa xong")
   const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return `${minutes} phút trước`
+  if (minutes < 60) return t("{count} phút trước", { count: minutes })
   const hours = Math.round(minutes / 60)
-  if (hours < 24) return `${hours} giờ trước`
+  if (hours < 24) return t("{count} giờ trước", { count: hours })
   const days = Math.round(hours / 24)
-  if (days < 7) return `${days} ngày trước`
-  return new Date(then).toLocaleDateString('vi-VN')
+  if (days < 7) return t("{count} ngày trước", { count: days })
+  return new Date(then).toLocaleDateString(uiDateLocale())
 }

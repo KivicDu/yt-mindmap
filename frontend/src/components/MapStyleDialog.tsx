@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
@@ -154,8 +155,8 @@ function LayoutPreview({ layout, colors }: { layout: MapLayout; colors: readonly
 export default function MapStyleDialog({
   open,
   initial,
-  title = 'Chọn kiểu sơ đồ',
-  confirmLabel = 'Dùng kiểu này',
+  title = t("Chọn kiểu sơ đồ"),
+  confirmLabel = t("Dùng kiểu này"),
   onClose,
   onConfirm,
 }: MapStyleDialogProps) {
@@ -217,13 +218,13 @@ export default function MapStyleDialog({
       >
         <header className="mstyle-head">
           <div>
-            <span className="mstyle-eyebrow">Trước khi bắt đầu</span>
+            <span className="mstyle-eyebrow">{t("Trước khi bắt đầu")}</span>
             <h2 id="mstyle-title">{title}</h2>
             <p className="mstyle-lede">
-              Nội dung bài giảng không đổi — chỉ cách bày biện thay đổi. Bạn có thể đổi lại bất cứ lúc nào.
+              {t("Nội dung bài giảng không đổi — chỉ cách bày biện thay đổi. Bạn có thể đổi lại bất cứ lúc nào.")}
             </p>
           </div>
-          <button className="mstyle-close" type="button" onClick={onClose} aria-label="Đóng">
+          <button className="mstyle-close" type="button" onClick={onClose} aria-label={t("Đóng")}>
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
             </svg>
@@ -231,8 +232,8 @@ export default function MapStyleDialog({
         </header>
 
         <section className="mstyle-section">
-          <h3 className="mstyle-section-title">Bảng màu</h3>
-          <div className="mstyle-palettes" role="radiogroup" aria-label="Bảng màu">
+          <h3 className="mstyle-section-title">{t("Bảng màu")}</h3>
+          <div className="mstyle-palettes" role="radiogroup" aria-label={t("Bảng màu")}>
             {MAP_PALETTES.map((palette) => {
               const active = draft.palette === palette.id
               return (
@@ -249,8 +250,8 @@ export default function MapStyleDialog({
                       <span key={color} style={{ background: color }} />
                     ))}
                   </span>
-                  <span className="mstyle-palette-name">{palette.name}</span>
-                  <span className="mstyle-palette-hint">{palette.hint}</span>
+                  <span className="mstyle-palette-name">{t(palette.name)}</span>
+                  <span className="mstyle-palette-hint">{t(palette.hint)}</span>
                 </button>
               )
             })}
@@ -258,8 +259,8 @@ export default function MapStyleDialog({
         </section>
 
         <section className="mstyle-section">
-          <h3 className="mstyle-section-title">Kiểu sơ đồ</h3>
-          <div className="mstyle-layouts" role="radiogroup" aria-label="Kiểu sơ đồ">
+          <h3 className="mstyle-section-title">{t("Kiểu sơ đồ")}</h3>
+          <div className="mstyle-layouts" role="radiogroup" aria-label={t("Kiểu sơ đồ")}>
             {MAP_LAYOUTS.map((layout) => {
               const active = draft.layout === layout.id
               return (
@@ -272,8 +273,8 @@ export default function MapStyleDialog({
                   onClick={() => setDraft((current) => ({ ...current, layout: layout.id }))}
                 >
                   <LayoutPreview layout={layout.id} colors={colors} />
-                  <span className="mstyle-layout-name">{layout.name}</span>
-                  <span className="mstyle-layout-hint">{layout.hint}</span>
+                  <span className="mstyle-layout-name">{t(layout.name)}</span>
+                  <span className="mstyle-layout-hint">{t(layout.hint)}</span>
                 </button>
               )
             })}
@@ -286,7 +287,7 @@ export default function MapStyleDialog({
           </span>
           <div className="mstyle-actions">
             <button className="mstyle-ghost" type="button" onClick={onClose}>
-              Để sau
+              {t("Để sau")}
             </button>
             <button
               className="mstyle-confirm"

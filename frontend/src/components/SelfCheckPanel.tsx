@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import { useCallback, useEffect, useState } from 'react'
 import { cleanLabel, formatTime, type MapNode } from '../lib/mindmapTree'
 import { formatWhen } from '../lib/projects'
@@ -61,7 +62,7 @@ export default function SelfCheckPanel({
         setAttempt(nextAttempt)
         if (data.targets.length === 0) {
           setQuiz(null)
-          setNote(data.note || 'Bài này quá ngắn để tự kiểm.')
+          setNote(data.note || t("Bài này quá ngắn để tự kiểm."))
           onMaskedIdsChange([])
           return
         }
@@ -73,7 +74,7 @@ export default function SelfCheckPanel({
         onMaskedIdsChange(data.targets.map((target) => target.id))
         if (data.targets[0]) onFocusTarget?.(data.targets[0].id)
       } catch {
-        setError('Không tạo được câu hỏi tự kiểm. Kiểm tra kết nối rồi thử lại.')
+        setError(t("Không tạo được câu hỏi tự kiểm. Kiểm tra kết nối rồi thử lại."))
       } finally {
         setBusy(false)
       }
@@ -103,7 +104,7 @@ export default function SelfCheckPanel({
       .map((question) => ({ id: question.id, answer: ideaAnswers[question.id].trim() }))
     if (recall.length === 0 && ideas.length === 0) {
       setSending(false)
-      setError('Viết ít nhất một câu trả lời trước khi nộp.')
+      setError(t("Viết ít nhất một câu trả lời trước khi nộp."))
       return
     }
 
@@ -135,7 +136,7 @@ export default function SelfCheckPanel({
       }
     } catch {
       setSending(false)
-      setError('Không gửi được bài tự kiểm. Câu trả lời vẫn còn ở đây, thử lại nhé.')
+      setError(t("Không gửi được bài tự kiểm. Câu trả lời vẫn còn ở đây, thử lại nhé."))
     }
   }
 
@@ -148,7 +149,7 @@ export default function SelfCheckPanel({
       const updated = await overrideMark(result[kind].id, item.id, nextCorrect)
       setResult({ ...result, [kind]: updated })
     } catch {
-      setError('Không cập nhật được đánh giá. Thử lại.')
+      setError(t("Không cập nhật được đánh giá. Thử lại."))
     } finally {
       setOverridingId(null)
     }
@@ -163,7 +164,7 @@ export default function SelfCheckPanel({
       setNextReviewAt(state.next_review_at)
     } catch {
       setReviewEnabled(previous)
-      setError('Không cập nhật được lịch nhắc ôn lại.')
+      setError(t("Không cập nhật được lịch nhắc ôn lại."))
     }
   }
 
@@ -171,18 +172,18 @@ export default function SelfCheckPanel({
     if (fraction.asked === 0) return null
     return (
       <div className="self-check__items">
-        <h4>{kind === 'recall' ? 'Nhánh đã dựng lại' : 'Ý chính'}</h4>
+        <h4>{kind === 'recall' ? t("Nhánh đã dựng lại") : t("Ý chính")}</h4>
         <ol>
           {fraction.items.map((item) => (
             <li key={`${kind}-${item.id}`} className="self-check__item">
               <div className="self-check__item-head">
                 <span className={`self-check__verdict${item.correct ? ' is-right' : ''}`}>
-                  {item.correct ? 'Đúng' : 'Chưa đúng'}
+                  {item.correct ? t("Đúng") : t("Chưa đúng")}
                 </span>
                 <span className="self-check__prompt">{item.prompt}</span>
               </div>
-              <p className="self-check__answer">Bạn viết: {item.answer || '—'}</p>
-              {!item.correct && <p className="self-check__key">Đáp án: {item.key}</p>}
+              <p className="self-check__answer">{t("Bạn viết:")} {item.answer || '—'}</p>
+              {!item.correct && <p className="self-check__key">{t("Đáp án:")} {item.key}</p>}
               <button
                 type="button"
                 className="self-check__override"
@@ -191,10 +192,10 @@ export default function SelfCheckPanel({
                 onClick={() => void toggleMark(kind, item)}
               >
                 {overridingId === item.id
-                  ? 'Đang cập nhật…'
+                  ? t("Đang cập nhật…")
                   : item.overridden
-                    ? 'Bỏ đánh dấu tôi đúng'
-                    : 'AI chấm sai, tôi đúng'}
+                    ? t("Bỏ đánh dấu tôi đúng")
+                    : t("AI chấm sai, tôi đúng")}
               </button>
             </li>
           ))}
@@ -204,28 +205,27 @@ export default function SelfCheckPanel({
   }
 
   return (
-    <div className="self-check" role="region" aria-label="Tự kiểm lại bài này">
+    <div className="self-check" role="region" aria-label={t("Tự kiểm lại bài này")}>
       <header className="self-check__head">
         <div>
-          <span className="self-check__label">Tự kiểm</span>
-          <strong>Kiểm tra lại bài này</strong>
+          <span className="self-check__label">{t("Tự kiểm")}</span>
+          <strong>{t("Kiểm tra lại bài này")}</strong>
         </div>
         <button
           type="button"
           className="btn btn--icon btn--sm"
-          aria-label="Đóng tự kiểm"
+          aria-label={t("Đóng tự kiểm")}
           onClick={onClose}
         >
-          ×
+          {t("×")}
         </button>
       </header>
 
       <p className="self-check__intro">
-        Sơ đồ là của bạn, nên chỉ bạn quyết mình hiểu tới đâu. Nhãn vài nhánh sẽ bị che; chỉ
-        hiện đáp án sau khi bạn nộp. Không có điểm tổng, chỉ đếm được bạn nhớ bao nhiêu nhánh.
+        {t("Sơ đồ là của bạn, nên chỉ bạn quyết mình hiểu tới đâu. Nhãn vài nhánh sẽ bị che; chỉ hiện đáp án sau khi bạn nộp. Không có điểm tổng, chỉ đếm được bạn nhớ bao nhiêu nhánh.")}
       </p>
 
-      {busy && <p className="self-check__busy">Đang chuẩn bị câu hỏi từ sơ đồ…</p>}
+      {busy && <p className="self-check__busy">{t("Đang chuẩn bị câu hỏi từ sơ đồ…")}</p>}
       {error && <p className="self-check__error" role="alert">{error}</p>}
       {note && <p className="self-check__note" role="status">{note}</p>}
 
@@ -237,13 +237,13 @@ export default function SelfCheckPanel({
                 <label htmlFor={`recall-${target.id}`}>
                   <span>
                     {index + 1}. {target.time != null ? `${formatTime(target.time)} · ` : ''}
-                    {target.parent || 'Nhánh'}
+                    {target.parent || t("Nhánh")}
                   </span>
                   <textarea
                     id={`recall-${target.id}`}
                     rows={2}
                     value={recallAnswers[target.id] || ''}
-                    placeholder="Nhánh này nói về ý gì?"
+                    placeholder={t("Nhánh này nói về ý gì?")}
                     onChange={(event) =>
                       setRecallAnswers((current) => ({ ...current, [target.id]: event.target.value }))
                     }
@@ -257,13 +257,13 @@ export default function SelfCheckPanel({
             quiz.questions.map((question, index) => (
               <label className="self-check__idea" key={question.id} htmlFor={`idea-${question.id}`}>
                 <span>
-                  Ý chính {index + 1}. {question.prompt}
+                  {t("Ý chính")} {index + 1}. {question.prompt}
                 </span>
                 <textarea
                   id={`idea-${question.id}`}
                   rows={2}
                   value={ideaAnswers[question.id] || ''}
-                  placeholder="Viết lại ý chính theo cách của bạn"
+                  placeholder={t("Viết lại ý chính theo cách của bạn")}
                   onChange={(event) =>
                     setIdeaAnswers((current) => ({ ...current, [question.id]: event.target.value }))
                   }
@@ -282,10 +282,10 @@ export default function SelfCheckPanel({
               disabled={sending}
               onClick={() => void submit()}
             >
-              {sending ? 'Đang nộp…' : 'Nộp bài tự kiểm'}
+              {sending ? t("Đang nộp…") : t("Nộp bài tự kiểm")}
             </button>
             <button type="button" className="btn btn--outline btn--sm" onClick={onClose}>
-              Bỏ qua
+              {t("Bỏ qua")}
             </button>
           </div>
         </>
@@ -296,16 +296,16 @@ export default function SelfCheckPanel({
           <p className="self-check__message" role="status">{result.message}</p>
           <div className="self-check__fractions">
             <div>
-              <span>Dựng lại nhánh</span>
+              <span>{t("Dựng lại nhánh")}</span>
               <strong>
-                {result.recall.correct}/{result.recall.asked} nhánh
+                {result.recall.correct}/{result.recall.asked} {t("nhánh")}
               </strong>
             </div>
             {result.ideas.asked > 0 && (
               <div>
-                <span>Ý chính</span>
+                <span>{t("Ý chính")}</span>
                 <strong>
-                  {result.ideas.correct}/{result.ideas.asked} ý chính
+                  {result.ideas.correct}/{result.ideas.asked} {t("ý chính")}
                 </strong>
               </div>
             )}
@@ -313,14 +313,14 @@ export default function SelfCheckPanel({
 
           {result.weak_ranges.length > 0 && (
             <div className="self-check__weak">
-              <span className="self-check__label">Đoạn cần xem lại</span>
+              <span className="self-check__label">{t("Đoạn cần xem lại")}</span>
               <div>
                 {result.weak_ranges.map(([start]) => (
                   <button
                     key={start}
                     type="button"
                     className="coverage-notice__range"
-                    title={`Tua tới ${formatTime(start)}`}
+                    title={t("Tua tới {0}", { 0: formatTime(start) })}
                     onClick={() => onSeek?.(start)}
                   >
                     {formatTime(start)}
@@ -340,9 +340,9 @@ export default function SelfCheckPanel({
               onChange={(event) => void toggleReminder(event.target.checked)}
             />
             <span>
-              Nhắc tôi ôn lại
+              {t("Nhắc tôi ôn lại")}
               {reviewEnabled && nextReviewAt && (
-                <small> · lần nhắc tiếp theo {formatWhen(nextReviewAt)}</small>
+                <small> {t("· lần nhắc tiếp theo")} {formatWhen(nextReviewAt)}</small>
               )}
             </span>
           </label>
@@ -354,10 +354,10 @@ export default function SelfCheckPanel({
               disabled={busy}
               onClick={() => void start(attempt + 1)}
             >
-              {busy ? 'Đang chuẩn bị…' : 'Làm lại lần khác'}
+              {busy ? t("Đang chuẩn bị…") : t("Làm lại lần khác")}
             </button>
             <button type="button" className="btn btn--outline btn--sm" onClick={onClose}>
-              Đóng
+              {t("Đóng")}
             </button>
           </div>
         </>

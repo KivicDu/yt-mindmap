@@ -56,7 +56,7 @@ describe('buildChapters', () => {
       node('a', '   ', { time: 0 }),
       node('b', 'Sau', { time: 30 }),
     ])
-    expect(chapters[0].label).toBe('Chủ đề')
+    expect(chapters[0].label).toBe('Topic')
   })
 })
 

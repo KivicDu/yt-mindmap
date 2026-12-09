@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n'
 import { useEffect, useState } from 'react'
 import { fetchOAuthProviders, oauthStartUrl } from '../../lib/api'
 import type { OAuthProviders } from '../../lib/api'
@@ -40,16 +41,16 @@ function OAuthButtons() {
             disabled={!enabled}
             title={
               enabled
-                ? `Đăng nhập bằng ${provider.label}`
-                : `Chưa cấu hình ${provider.label} OAuth trên máy chủ`
+                ? t("Đăng nhập bằng {0}", { 0: provider.label })
+                : t("Chưa cấu hình {0} OAuth trên máy chủ", { 0: provider.label })
             }
             onClick={() => {
               if (!enabled) return
               window.location.href = oauthStartUrl(provider.id)
             }}
           >
-            Tiếp tục với {provider.label}
-            {available && !enabled ? ' — chưa cấu hình' : ''}
+            {t("Tiếp tục với")} {provider.label}
+            {available && !enabled ? t(" — chưa cấu hình") : ''}
           </button>
         )
       })}

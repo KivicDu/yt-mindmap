@@ -49,7 +49,7 @@ describe('nodeToMarkmap', () => {
     expect(data.content).toContain(
       '<a href="#seek-12.3" data-node-id="abc" title="Recursion" aria-label="Recursion">Recursion</a>',
     )
-    expect(data.content).toContain('<span class="mm-time" title="Nhảy đến 0:12">[0:12]</span>')
+    expect(data.content).toContain('<span class="mm-time" title="Jump to 0:12">[0:12]</span>')
     expect(data.children).toEqual([])
   })
 
@@ -138,7 +138,7 @@ describe('buildMapData', () => {
   it('shows a placeholder branch when the map is empty', () => {
     const data = buildMapData({ title: 'My lecture', nodes: [] })
     expect(data.children).toHaveLength(1)
-    expect(data.children[0].content).toContain('Sơ đồ sẽ lớn dần')
+    expect(data.children[0].content).toContain('The map grows as the video plays')
   })
 
   it('escapes the title', () => {

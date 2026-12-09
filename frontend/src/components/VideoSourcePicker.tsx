@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import {
   useEffect,
   useRef,
@@ -113,7 +114,7 @@ export default function VideoSourcePicker({
         setResults([])
         setNextPage(null)
         setSearchError(
-          data.message ?? 'Tìm kiếm chưa sẵn sàng. Bạn vẫn có thể dán link YouTube.',
+          data.message ?? t("Tìm kiếm chưa sẵn sàng. Bạn vẫn có thể dán link YouTube."),
         )
         return
       }
@@ -121,12 +122,12 @@ export default function VideoSourcePicker({
       setNextPage(data.next_page_token)
       setNotice(
         data.items.length === 0 && !append
-          ? 'Không có nguồn đã duyệt nào khớp. Thử từ khoá khác hoặc dán link đã duyệt.'
+          ? t("Không có nguồn đã duyệt nào khớp. Thử từ khoá khác hoặc dán link đã duyệt.")
           : '',
       )
     } catch {
       if (!controller.signal.aborted) {
-        setSearchError('Không kết nối được với YouTube. Bạn vẫn có thể dán link video.')
+        setSearchError(t("Không kết nối được với YouTube. Bạn vẫn có thể dán link video."))
       }
     } finally {
       if (!controller.signal.aborted) setLoading(false)
@@ -137,7 +138,7 @@ export default function VideoSourcePicker({
     event.preventDefault()
     const term = query.trim()
     if (term.length < 2) {
-      setSearchError('Nhập ít nhất 2 ký tự để tìm video.')
+      setSearchError(t("Nhập ít nhất 2 ký tự để tìm video."))
       setNotice('')
       setOpen(true)
       return
@@ -189,7 +190,7 @@ export default function VideoSourcePicker({
               />
             </svg>
             <label className="sr-only" htmlFor="source-search">
-              Tìm video YouTube
+              {t("Tìm video YouTube")}
             </label>
             <input
               id="source-search"
@@ -198,7 +199,7 @@ export default function VideoSourcePicker({
               value={query}
               maxLength={100}
               autoComplete="off"
-              placeholder="Tìm bài giảng trên YouTube"
+              placeholder={t("Tìm bài giảng trên YouTube")}
               disabled={disabled}
               aria-controls="source-results"
               aria-expanded={open}
@@ -212,7 +213,7 @@ export default function VideoSourcePicker({
               type="submit"
               disabled={disabled || loading}
             >
-              {loading ? 'Đang tìm…' : 'Tìm'}
+              {loading ? t("Đang tìm…") : t("Tìm")}
             </button>
           </form>
         ) : (
@@ -241,7 +242,7 @@ export default function VideoSourcePicker({
               inputMode="url"
               autoComplete="off"
               spellCheck={false}
-              placeholder="Dán link YouTube hoặc ID video"
+              placeholder={t("Dán link YouTube hoặc ID video")}
               value={linkValue}
               disabled={disabled}
               aria-invalid={Boolean(error)}
@@ -249,7 +250,7 @@ export default function VideoSourcePicker({
               onChange={(event) => onLinkChange(event.target.value)}
             />
             <button className="source-picker__go" type="submit" disabled={disabled}>
-              Mở
+              {t("Mở")}
             </button>
           </form>
         )}
@@ -259,10 +260,10 @@ export default function VideoSourcePicker({
           type="button"
           aria-label={
             mode === 'search'
-              ? 'Chuyển sang dán link YouTube'
-              : 'Chuyển sang tìm kiếm YouTube'
+              ? t("Chuyển sang dán link YouTube")
+              : t("Chuyển sang tìm kiếm YouTube")
           }
-          title={mode === 'search' ? 'Dán link YouTube' : 'Tìm kiếm YouTube'}
+          title={mode === 'search' ? t("Dán link YouTube") : t("Tìm kiếm YouTube")}
           aria-pressed={mode === 'link'}
           onClick={toggleMode}
         >
@@ -291,8 +292,8 @@ export default function VideoSourcePicker({
         <button
           className="source-picker__icon"
           type="button"
-          aria-label="Tải file phụ đề .srt hoặc .vtt"
-          title="Tải phụ đề .srt/.vtt"
+          aria-label={t("Tải file phụ đề .srt hoặc .vtt")}
+          title={t("Tải phụ đề .srt/.vtt")}
           onClick={onUpload}
           disabled={disabled}
         >
@@ -318,13 +319,13 @@ export default function VideoSourcePicker({
         <section
           className="source-picker__panel"
           id="source-results"
-          aria-label="Kết quả tìm kiếm"
+          aria-label={t("Kết quả tìm kiếm")}
         >
           <p className="sr-only" role="status" aria-live="polite">
             {loading
-              ? 'Đang tìm video…'
+              ? t("Đang tìm video…")
               : results.length > 0
-                ? `${results.length} nguồn đã duyệt`
+                ? t("{0} nguồn đã duyệt", { 0: results.length })
                 : ''}
           </p>
           {searchError && <p className="source-picker__notice is-error">{searchError}</p>}
@@ -365,14 +366,13 @@ export default function VideoSourcePicker({
               disabled={loading}
               onClick={() => void runSearch(searchedQuery, nextPage, true)}
             >
-              {loading ? 'Đang tải…' : 'Xem thêm nguồn'}
+              {loading ? t("Đang tải…") : t("Xem thêm nguồn")}
             </button>
           )}
 
           {!searchError && results.length === 0 && !notice && !loading && (
             <p className="source-picker__notice">
-              Tìm trong các nguồn đã duyệt rồi bấm Tìm. Không thấy bài giảng? Dán link
-              đã duyệt.
+              {t("Tìm trong các nguồn đã duyệt rồi bấm Tìm. Không thấy bài giảng? Dán link đã duyệt.")}
             </p>
           )}
         </section>

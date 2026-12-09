@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import { formatTime } from '../lib/mindmapTree'
 import type { EmptyMinuteRange } from '../lib/coverage'
 import './CoverageNotice.css'
@@ -14,8 +15,8 @@ export default function CoverageNotice({ ranges, onSeek }: CoverageNoticeProps) 
 
   return (
     <div className="coverage-notice" role="status">
-      <span className="coverage-notice__label">Bản chỉ mục</span>
-      <strong>{total} phút chưa có nhánh để nhảy tới</strong>
+      <span className="coverage-notice__label">{t("Bản chỉ mục")}</span>
+      <strong>{total} {t("phút chưa có nhánh để nhảy tới")}</strong>
       <div className="coverage-notice__ranges">
         {ranges.slice(0, 4).map((range) => {
           const text = `${formatTime(range.start)}–${formatTime(range.end)}`
@@ -24,7 +25,7 @@ export default function CoverageNotice({ ranges, onSeek }: CoverageNoticeProps) 
               key={range.start}
               type="button"
               className="coverage-notice__range"
-              title={`Tua tới ${formatTime(range.start)}`}
+              title={t("Tua tới {0}", { 0: formatTime(range.start) })}
               onClick={() => onSeek(range.start)}
             >
               {text}
@@ -35,9 +36,9 @@ export default function CoverageNotice({ ranges, onSeek }: CoverageNoticeProps) 
             </span>
           )
         })}
-        {ranges.length > 4 && <span>… và {ranges.length - 4} đoạn khác</span>}
+        {ranges.length > 4 && <span>{t("… và")} {ranges.length - 4} {t("đoạn khác")}</span>}
       </div>
-      <p>Không có nhánh ở các đoạn này, nên bản đồ chưa tua video tới đó được.</p>
+      <p>{t("Không có nhánh ở các đoạn này, nên bản đồ chưa tua video tới đó được.")}</p>
     </div>
   )
 }
