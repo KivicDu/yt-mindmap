@@ -138,6 +138,26 @@ def test_search_is_unavailable_without_a_key(client: TestClient) -> None:
     assert "dán link" in body["message"]
 
 
+def test_open_study_returns_unverified_results(
+    search_api, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = get_settings()
+    monkeypatch.setattr(settings, "CONTENT_STUDY_REQUIRE_ALLOWLIST", None)
+    monkeypatch.setattr(settings, "CONTENT_REQUIRE_ALLOWLIST", False)
+    monkeypatch.setattr(settings, "CONTENT_ALLOW_CHANNEL_IDS", "")
+    fake = FakeDataApiClient()
+    search_api(fake)
+
+    response = client.get("/api/youtube/search", params={"q": "toan hoc"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["unavailable"] is False
+    assert len(body["items"]) == 2
+    assert {item["fit"] for item in body["items"]} == {"unverified"}
+    assert {item["fit_label"] for item in body["items"]} == {"Chưa xác minh"}
+
+
 def test_search_returns_only_approved_sources(search_api, client: TestClient) -> None:
     fake = FakeDataApiClient()
     search_api(fake)
@@ -173,7 +193,7 @@ def test_unapproved_results_are_dropped(
     assert [item["video_id"] for item in body["items"]] == ["abc12345678"]
 
 
-def test_search_without_an_allowlist_spends_nothing(
+def test_closed_mode_without_an_allowlist_returns_no_items(
     search_api, client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = get_settings()
@@ -184,9 +204,12 @@ def test_search_without_an_allowlist_spends_nothing(
 
     body = client.get("/api/youtube/search", params={"q": "toan hoc"}).json()
 
-    assert body["unavailable"] is True
-    assert "được duyệt" in body["message"]
-    assert fake.calls == []
+    # ADR 0021 removed the zero-unit guard; closed mode still refuses every
+    # result, so the page is empty rather than unavailable.
+    assert body["unavailable"] is False
+    assert body["items"] == []
+    assert "phù hợp" in body["message"]
+    assert len(fake.calls) == 2
 
 
 def test_identical_query_is_served_from_cache(search_api, client: TestClient) -> None:

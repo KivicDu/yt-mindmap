@@ -3,8 +3,13 @@
 ## Status
 
 Accepted 2026-12-09 — supersedes ADR 0019. ADR 0019 stays in the log as the
-record of the single closed gate this replaces. The gate change ships in this
-branch; until it lands, the running app still behaves as ADR 0019 describes.
+record of the single closed gate this replaces.
+
+Implementation status: the two-tier gate, the search tier labels and the
+owner-side tools (`resolve_channels.py`, `audit_channels.py`) ship in this
+branch. The YAML-to-environment loader, the schema validator in CI and the
+weekly suggestion job are follow-ups listed under Tests; until they land, the
+owner exports `content/approved_channels.yaml` by hand at deploy.
 
 ## Context
 
@@ -180,11 +185,12 @@ advice, not a second gate.
   removal demotes a project, legacy rows still cannot grow.
 - `tests/test_youtube_search.py` — tiers on results, blocked results dropped,
   quota caps respected with an empty allowlist.
-- `tests/test_approved_channels.py` — YAML loader and validator (schema, id
-  shapes, duplicates, id-only matching).
-- `tests/test_allowlist_suggestions.py` — fixture Data API responses, no
-  network, 30-day dedupe, stable report, unit accounting.
-- Frontend — unverified status text and the disabled share explanation.
+- `tests/test_audit_channels.py` — fixture Data API responses, no network,
+  caption ratio, median duration, region/embeddable gates and verdicts.
+- `tests/test_approved_channels.py` — YAML loader and validator (planned).
+- `tests/test_allowlist_suggestions.py` — weekly suggestion job (planned).
+- Frontend — unverified status text and the disabled share explanation
+  (follow-up; the search type already carries `unverified`).
 
 ## Consequences
 

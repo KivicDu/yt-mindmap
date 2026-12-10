@@ -105,21 +105,22 @@ async def fetch_channel_id(
     return channel_id if isinstance(channel_id, str) and channel_id else None
 
 
-def _approval(
+def _decision(
     video_id: str,
     title: str,
     channel: str,
     channel_id: str | None,
     settings: Settings,
-) -> bool:
-    """True only when the same gate the paste flow uses would allow this.
+) -> content_policy.Decision:
+    """Run the same gate the paste flow uses, and keep its verdict.
 
-    Search must never return a video the paste gate would refuse, otherwise the
-    picker becomes a way around the allowlist. With the policy off, the gate
-    allows everything and search keeps its legacy behaviour.
+    Search must not return a blocked video, but an unverified result is a
+    legitimate study suggestion under ADR 0021. The decision carries the tier
+    so the UI can say ``Chưa xác minh`` instead of pretending everything is
+    approved.
     """
 
-    decision = content_policy.evaluate(
+    return content_policy.evaluate(
         content_policy.VideoMetadata(
             video_id=video_id,
             title=title,
@@ -130,7 +131,6 @@ def _approval(
         ),
         settings,
     )
-    return decision.allowed
 
 
 class YouTubeSearchService:
@@ -170,20 +170,9 @@ class YouTubeSearchService:
             return SearchResponse(
                 unavailable=True, message="Nhập ít nhất 2 ký tự để tìm video."
             )
-        if (
-            self.settings.CONTENT_POLICY == "enforce"
-            and not content_policy.has_source_allowlist(self.settings)
-        ):
-            # Do not spend a single Data API unit on a search whose results
-            # could never be opened.
-            return SearchResponse(
-                unavailable=True,
-                message=(
-                    "Chưa có nguồn nào được duyệt. Thêm kênh hoặc video vào "
-                    "danh sách nguồn trước khi tìm kiếm."
-                ),
-            )
-
+        # ADR 0021: an empty allowlist no longer means search is useless. Open
+        # study can play an unapproved result, so the old "spend zero units"
+        # guard would only hide sources the learner can already paste.
         limit = max(1, min(20, int(self.settings.YOUTUBE_SEARCH_MAX_RESULTS)))
         cache_key = f"{normalized}|{page_token or ''}|{limit}"
         ttl = max(0, int(self.settings.YOUTUBE_SEARCH_CACHE_TTL_SECONDS))
@@ -248,8 +237,8 @@ class YouTubeSearchService:
             )
             if not result.items:
                 result.message = (
-                    "Không có video nào từ nguồn đã duyệt. Thử từ khoá khác "
-                    "hoặc dán link đã được duyệt."
+                    "Không có video nào phù hợp. Thử từ khoá khác hoặc dán "
+                    "link video."
                 )
             _CACHE[cache_key] = (time.monotonic(), result)
             _CACHE.move_to_end(cache_key)
@@ -343,10 +332,11 @@ class YouTubeSearchService:
                 else ()
             )
             topic = video_topics.classify(query, title, channel, tags)
-            if not _approval(video_id, title, channel, channel_id, self.settings):
-                # The gate is the same one the paste flow uses. A result the
-                # learner cannot open is noise, not a suggestion.
+            decision = _decision(video_id, title, channel, channel_id, self.settings)
+            if not decision.allowed:
+                # Blocked sources are noise, not a suggestion.
                 continue
+            verified = decision.verified
             results.append(
                 SearchResult(
                     video_id=video_id,
@@ -358,8 +348,8 @@ class YouTubeSearchService:
                     duration_seconds=duration,
                     topic_code=topic["code"],
                     topic_label=topic["label"],
-                    fit="approved",
-                    fit_label="Nguồn đã duyệt",
+                    fit="approved" if verified else "unverified",
+                    fit_label="Nguồn đã duyệt" if verified else "Chưa xác minh",
                     fit_reason=None,
                 )
             )
