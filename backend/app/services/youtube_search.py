@@ -259,6 +259,18 @@ class YouTubeSearchService:
             pass
         if reason == "quotaExceeded":
             message = "Hôm nay đã hết hạn mức tìm kiếm YouTube. Dán link video để tiếp tục."
+        elif response.status_code in (401, 403) or reason in {
+            "forbidden",
+            "keyInvalid",
+            "accessNotConfigured",
+            "ipRefererBlocked",
+        }:
+            # The owner has to fix this in Google Cloud: the YouTube Data API
+            # is off, or the key is restricted to another referrer/IP/app.
+            message = (
+                "YouTube từ chối API key. Bật YouTube Data API v3 và bỏ giới hạn "
+                "referrer/IP của key, hoặc dán link video để tiếp tục."
+            )
         else:
             message = "YouTube chưa trả về kết quả. Dán link video để tiếp tục."
         return SearchResponse(unavailable=True, message=message)

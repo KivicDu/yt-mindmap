@@ -266,6 +266,20 @@ def test_google_quota_error_hides_the_key(search_api, client: TestClient) -> Non
     assert len(fake.calls) == 1
 
 
+def test_google_permission_error_tells_the_owner_what_to_fix(
+    search_api, client: TestClient
+) -> None:
+    fake = FakeDataApiClient(search_status=403, search_error_reason="forbidden")
+    search_api(fake)
+
+    response = client.get("/api/youtube/search", params={"q": "toan hoc"})
+    body = response.json()
+
+    assert body["unavailable"] is True
+    assert "API key" in body["message"]
+    assert FAKE_KEY not in response.text
+
+
 def test_short_query_does_not_spend_quota(search_api, client: TestClient) -> None:
     fake = FakeDataApiClient()
     search_api(fake)
