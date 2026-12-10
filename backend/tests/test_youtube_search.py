@@ -58,7 +58,7 @@ DETAILS_PAGE = {
                 "channelId": "UClaptrinh00000000000001",
                 "tags": ["react", "javascript"],
             },
-            "contentDetails": {"duration": "PT2M"},
+            "contentDetails": {"duration": "PT10M"},
         },
     ]
 }
@@ -178,6 +178,75 @@ def test_search_returns_only_approved_sources(search_api, client: TestClient) ->
     assert first["channel_id"] == "UCtoanhoc000000000000001"
     assert second["topic_label"] == "Công nghệ thông tin"
     assert FAKE_KEY not in response.text
+
+
+def test_short_clip_is_hidden_from_search(
+    search_api, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = get_settings()
+    monkeypatch.setattr(settings, "CONTENT_STUDY_REQUIRE_ALLOWLIST", None)
+    monkeypatch.setattr(settings, "CONTENT_REQUIRE_ALLOWLIST", False)
+    page = {
+        "items": [
+            {
+                "id": {"videoId": "short000001"},
+                "snippet": {"title": "Một mẹo trong 17 giây", "channelTitle": "Mẹo"},
+            },
+            {
+                "id": {"videoId": "lecture0001"},
+                "snippet": {"title": "Bài giảng đầy đủ", "channelTitle": "Lớp học"},
+            },
+        ]
+    }
+    details = {
+        "items": [
+            {
+                "id": "short000001",
+                "snippet": {"title": "Một mẹo trong 17 giây", "channelTitle": "Mẹo"},
+                "contentDetails": {"duration": "PT17S"},
+            },
+            {
+                "id": "lecture0001",
+                "snippet": {"title": "Bài giảng đầy đủ", "channelTitle": "Lớp học"},
+                "contentDetails": {"duration": "PT45M"},
+            },
+        ]
+    }
+    search_api(FakeDataApiClient(page=page, details=details))
+
+    body = client.get("/api/youtube/search", params={"q": "bai giang"}).json()
+
+    assert [item["video_id"] for item in body["items"]] == ["lecture0001"]
+
+
+def test_shorts_hashtag_is_hidden_even_when_long(
+    search_api, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = get_settings()
+    monkeypatch.setattr(settings, "CONTENT_STUDY_REQUIRE_ALLOWLIST", None)
+    monkeypatch.setattr(settings, "CONTENT_REQUIRE_ALLOWLIST", False)
+    page = {
+        "items": [
+            {
+                "id": {"videoId": "shorts00001"},
+                "snippet": {"title": "Tóm tắt #Shorts", "channelTitle": "Kênh ngắn"},
+            }
+        ]
+    }
+    details = {
+        "items": [
+            {
+                "id": "shorts00001",
+                "snippet": {"title": "Tóm tắt #Shorts", "channelTitle": "Kênh ngắn"},
+                "contentDetails": {"duration": "PT12M"},
+            }
+        ]
+    }
+    search_api(FakeDataApiClient(page=page, details=details))
+
+    body = client.get("/api/youtube/search", params={"q": "tom tat"}).json()
+
+    assert body["items"] == []
 
 
 def test_unapproved_results_are_dropped(

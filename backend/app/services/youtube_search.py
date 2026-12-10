@@ -295,6 +295,12 @@ class YouTubeSearchService:
         token = payload.get("nextPageToken")
         return token if isinstance(token, str) and token else None
 
+    def _is_short_clip(self, title: str, duration: int | None) -> bool:
+        if "#shorts" in title.casefold() or "#short" in title.casefold():
+            return True
+        minimum = max(0, int(self.settings.YOUTUBE_SEARCH_MIN_DURATION_SECONDS))
+        return minimum > 0 and duration is not None and duration < minimum
+
     def _results(
         self, query: str, search_payload: Any, details_payload: Any
     ) -> list[SearchResult]:
@@ -337,6 +343,10 @@ class YouTubeSearchService:
                         thumbnail = candidate["url"]
                         break
             duration = parse_iso_duration(detail.get("contentDetails", {}).get("duration"))
+            if self._is_short_clip(title, duration):
+                # A Short or a trailer is not a lecture; keeping it pushes the
+                # useful result off the page and wastes the learner's click.
+                continue
             raw_tags = detail_snippet.get("tags", [])
             tags = (
                 tuple(tag for tag in raw_tags if isinstance(tag, str))

@@ -117,6 +117,10 @@ class Settings(BaseSettings):
     YOUTUBE_SEARCH_ENABLED: bool = False
     YOUTUBE_DATA_API_KEY: SecretStr | None = None
     YOUTUBE_SEARCH_MAX_RESULTS: int = 8
+    # Study search is for lectures, not clips. Anything shorter than four
+    # minutes (and every #shorts upload) is dropped; four minutes also covers
+    # Shorts' current three-minute ceiling. Set 0 to see every result again.
+    YOUTUBE_SEARCH_MIN_DURATION_SECONDS: int = 4 * 60
     YOUTUBE_SEARCH_CACHE_TTL_SECONDS: int = 600
     # search.list costs 100 units and videos.list 1; leave headroom under the
     # default 10.000 units/day. This is a process-wide cap, not a per-user one.

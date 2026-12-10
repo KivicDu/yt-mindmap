@@ -100,9 +100,11 @@ nào được chia sẻ. Học vẫn mở.
    session. Nguồn ngoài allowlist vẫn tạo session, nhưng ở trạng thái
    `unverified`.
 2. **Chọn từ tìm kiếm**: `/api/youtube/search` chạy đúng cổng đó trên từng kết
-   quả, **bỏ kết quả bị chặn**, và trả mỗi kết quả với `fit: approved` hoặc
-   `fit: unverified`. Quy tắc cũ "allowlist rỗng thì không tiêu unit nào" đã bị
-   bỏ, vì allowlist không còn quyết định việc học.
+   quả, **bỏ kết quả bị chặn**, **bỏ video dưới 4 phút và mọi `#shorts`**, rồi
+   trả mỗi kết quả với `fit: approved` hoặc `fit: unverified`. Quy tắc cũ
+   "allowlist rỗng thì không tiêu unit nào" đã bị bỏ, vì allowlist không còn
+   quyết định việc học. Ngưỡng 4 phút đổi được bằng
+   `YOUTUBE_SEARCH_MIN_DURATION_SECONDS`; đặt `0` để tắt hẳn bộ lọc.
 3. **Tải file `.srt/.vtt`**: file chỉ là văn bản, không có video để nhận diện và
    không có trình phát. Session lưu **không có video ID**; nội dung được quét
    bằng bộ quét offline cố định. File mặc định là riêng tư; chỉ chia sẻ được khi
@@ -174,6 +176,9 @@ Lỗi trả về theo hợp đồng `{code, message}` hiện có:
 | `CONTENT_CLASSIFIER_CUES` | Số cue đầu đọc khi phân loại, mặc định `30` (tối đa 30) |
 | `CONTENT_VISUAL_CHECK_ENABLED` | `false` (mặc định); thêm ảnh vào call classifier |
 | `CONTENT_VISUAL_MAX_IMAGES` | Số ảnh tối đa, mặc định `6` (trần tuyệt đối `8`) |
+| `YOUTUBE_SEARCH_ENABLED` | `false` (mặc định); cần cả key Data API mới bật tìm kiếm |
+| `YOUTUBE_DATA_API_KEY` | Key Data API phía máy chủ; không bao giờ gửi xuống trình duyệt |
+| `YOUTUBE_SEARCH_MIN_DURATION_SECONDS` | Ngưỡng tối thiểu của kết quả tìm kiếm, mặc định `240`; `0` = tắt lọc |
 | `CONTENT_VISUAL_FETCH_TIMEOUT` | Timeout mỗi lần tải ảnh, mặc định `5` giây |
 | `CONTENT_VISUAL_MAX_BYTES` | Giới hạn mỗi ảnh, mặc định `1_500_000` byte |
 | `CONTENT_SHARE_REQUIRE_VERIFIED` | `true` (mặc định); chỉ để `false` tạm thời khi di chuyển dữ liệu cũ |
