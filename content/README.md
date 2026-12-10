@@ -47,8 +47,85 @@ backend/venv/bin/python backend/tools/resolve_channels.py \
 
 The tool checks: existence, made-for-kids, at least five uploads, public /
 embeddable / processed / not live, region `VN`, caption ratio ≥ 90% of the
-latest 20, median duration ≥ 8 minutes. It does **not** judge whether the
-content is accurate, suitable or safe — that is the manual review.
+latest 20, median duration ≥ 8 minutes, and at most 10% shorts/clips. It does
+**not** judge whether the content is accurate, suitable or safe — that is the
+manual review.
+
+## Strict rules for a channel id
+
+The unit of approval is the stable channel id (`UC…`, 24 characters). A display
+name, handle, avatar or video title is never permission: all three can change.
+
+### 1. Get the real id, never guess it
+
+| You have | One call | You get |
+|---|---|---|
+| `/@handle` | `channels.list?part=id&forHandle=@handle` | `items[0].id` |
+| a video URL | `videos.list?part=snippet&id=<video>` | `snippet.channelId` |
+| `/channel/UC…` | copy, then verify with `channels.list?part=id&id=UC…` | the same id |
+
+Never copy a `UC…` out of a title, description or comment. If the id does not
+resolve with `channels.list`, it is not a channel id.
+
+### 2. Hard gates: all must pass for channel scope
+
+| # | Gate | Pass condition |
+|---|---|---|
+| 1 | Channel is real | `channels.list` returns one item, public, `madeForKids=false` |
+| 2 | Enough to sample | at least 20 uploads; fewer than 5 is an automatic reject |
+| 3 | Captions exist | ≥ 90% of the latest 20 have a caption track (manual or auto; `en`/`vi` preferred) |
+| 4 | Long-form | median duration of the latest 20 ≥ 8:00 |
+| 5 | Not a shorts channel | ≤ 10% of the latest 20 are under 4:00 or tagged `#shorts`/`#short` |
+| 6 | Clean samples | ≥ 3 videos ≥ 8:00 that are public, embeddable, processed, not live, not made-for-kids, not region-blocked in `VN`, with captions |
+| 7 | No conflict | id is not already approved elsewhere and not in `CONTENT_BLOCK_CHANNEL_IDS` |
+
+A "clean sample" is a real lecture, not a trailer, a clip, a livestream replay,
+a podcast episode or a compilation. Sample the newest 20 and at least one video
+from the oldest playlist you intend to rely on.
+
+### 3. Videos that are never a sample
+
+| Reject | Why |
+|---|---|
+| under 4:00, or `#shorts` / `#short` | Shorts and clips are not lectures; YouTube now allows Shorts up to 3:00 |
+| trailer, teaser, announcement, channel intro | no teaching content |
+| live, premiere, upcoming, replay | duration and captions are unreliable |
+| made for kids | different product and legal surface |
+| region-blocked in `VN`, or `embeddable=false` | the deployed app cannot play or embed it |
+| no caption track | the product reads captions; ASR is off by default |
+| reaction, commentary, vlog, podcast, interview clip | not a structured lesson |
+| compilation, re-upload, "full course" without rights | provenance cannot be checked |
+| music, gaming, news, entertainment | outside the study scope |
+
+### 4. Channel types: channel scope, video scope or reject
+
+| Type | Examples | Decision |
+|---|---|---|
+| University / course publisher | MIT OCW, CS50, Yale Courses | channel scope after the 7 gates |
+| Named lecturer with structured playlists | 3Blue1Brown, Professor Leonard, Mathologer | channel scope if the latest 20 stay long-form |
+| Nonprofit course publisher | freeCodeCamp.org, Khan Academy, CrashCourse | channel scope if playlists are the main format |
+| Professional education org | Marginal Revolution University, StatQuest | channel scope only if the 8:00 median holds |
+| Mixed channel: long lectures + shorts/vlogs | many individual educators | **video/playlist scope**; approve the listed clean ids, not the channel |
+| Conference / guest-lecture channel | talks of uneven length | video scope; approve single talks |
+| Shorts-first, clip, reaction, news, gaming, music | — | reject |
+| Re-upload / compilation / AI-narration channel | — | reject; provenance and rights cannot be verified |
+
+When in doubt, approve the **video**, not the channel. A channel approval covers
+future uploads; a video approval does not.
+
+### 5. What the tool cannot tell you
+
+`audit_channels.py` answers "does the Data API say this is technically usable?"
+It does not answer:
+
+- whether the teacher is correct, clear or appropriate for the learner;
+- whether auto-captions mangle formulas, names or Vietnamese;
+- whether the channel has the rights to the footage;
+- whether it will stay lecture-only next month;
+- whether a video is safe for the learner's context.
+
+Those need a human to watch three videos: one newest, one oldest, one from the
+middle of the intended playlist.
 
 ## Demo videos with confirmed captions
 

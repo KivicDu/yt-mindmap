@@ -163,6 +163,17 @@ def test_short_median_downgrades_when_three_long_lectures_exist() -> None:
     assert any("median duration" in reason for reason in result.reasons)
 
 
+def test_channel_with_too_many_shorts_is_downgraded() -> None:
+    videos = [video(index, duration="PT20M") for index in range(11)]
+    videos.extend(video(index, duration="PT30S") for index in range(11, 20))
+    result = audit(client_for(*videos))
+
+    assert result.verdict == "VIDEO_ONLY"
+    assert result.short_count == 9
+    assert result.short_ratio == 0.45
+    assert any("shorts/clips" in reason for reason in result.reasons)
+
+
 def test_no_clean_samples_rejects() -> None:
     result = audit(client_for(*(video(index, duration="PT3M") for index in range(20))))
 

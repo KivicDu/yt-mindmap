@@ -18,7 +18,9 @@ Gates checked automatically:
 3. every sampled video is public, embeddable, processed, not live, not
    made-for-kids, and not region-blocked;
 4. at least 90% of the latest 20 videos have captions;
-5. median duration is at least 8 minutes.
+5. median duration is at least 8 minutes;
+6. at most 10% of the latest 20 are shorts/clips: under 4 minutes, or tagged
+   #shorts / #short.
 
 A pass here is a *candidate* for channel-level approval. Any failure downgrades
 the recommendation to individual videos/playlists; a channel with fewer than
@@ -56,6 +58,8 @@ SAMPLE_SIZE = 20
 MIN_VIDEOS = 5
 MIN_CAPTION_RATIO = 0.90
 MIN_MEDIAN_SECONDS = 8 * 60
+MIN_LONG_FORM_SECONDS = 4 * 60
+MAX_SHORT_RATIO = 0.10
 MIN_CLEAN_SAMPLES = 3
 VALID_SCOPES = {"channel", "video"}
 
@@ -78,6 +82,7 @@ class VideoCheck:
     video_id: str
     duration_seconds: int
     caption: bool
+    is_short: bool = False
     issues: list[str] = field(default_factory=list)
 
     @property
@@ -100,6 +105,14 @@ class ChannelAudit:
     @property
     def caption_ratio(self) -> float:
         return self.caption_true / self.sample_count if self.sample_count else 0.0
+
+    @property
+    def short_count(self) -> int:
+        return sum(1 for video in self.videos if video.is_short)
+
+    @property
+    def short_ratio(self) -> float:
+        return self.short_count / len(self.videos) if self.videos else 0.0
 
     @property
     def actual_title_matches(self) -> bool:
@@ -231,10 +244,18 @@ def _video_check(item: dict[str, Any], region: str) -> VideoCheck:
     region_issue = _region_issue(details, region)
     if region_issue:
         issues.append(region_issue)
+    duration_seconds = parse_iso8601_duration(details.get("duration"))
+    title = str(snippet.get("title") or "").casefold()
+    is_short = (
+        duration_seconds < MIN_LONG_FORM_SECONDS
+        or "#shorts" in title
+        or "#short" in title
+    )
     return VideoCheck(
         video_id=video_id,
-        duration_seconds=parse_iso8601_duration(details.get("duration")),
+        duration_seconds=duration_seconds,
         caption=str(details.get("caption", "false")).lower() == "true",
+        is_short=is_short,
         issues=issues,
     )
 
@@ -339,6 +360,11 @@ async def audit_channel(
         )
     if audit.median_seconds < MIN_MEDIAN_SECONDS:
         audit.reasons.append(f"median duration {audit.median_seconds / 60:.1f}m below 8.0m")
+    if audit.short_ratio > MAX_SHORT_RATIO:
+        audit.reasons.append(
+            f"shorts/clips {audit.short_count}/{len(audit.videos)} "
+            f"({audit.short_ratio:.0%}) above {MAX_SHORT_RATIO:.0%}"
+        )
 
     if not audit.reasons:
         audit.verdict = "PASS_CHANNEL"
@@ -362,7 +388,9 @@ def render_report(audits: list[ChannelAudit], *, units: int) -> str:
             f"    scope: {audit.candidate.recommended_scope} | "
             f"captions: {audit.caption_true}/{audit.sample_count} "
             f"({audit.caption_ratio:.0%}) | "
-            f"median: {audit.median_seconds / 60:.1f}m"
+            f"median: {audit.median_seconds / 60:.1f}m | "
+            f"shorts: {audit.short_count}/{len(audit.videos)} "
+            f"({audit.short_ratio:.0%})"
         )
         if audit.clean_samples:
             lines.append(f"    clean samples: {', '.join(audit.clean_samples)}")
