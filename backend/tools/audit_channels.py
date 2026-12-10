@@ -187,7 +187,12 @@ class Budget:
 
 
 async def _get(client: Any, url: str, params: dict[str, str]) -> dict[str, Any]:
-    response = await client.get(url, params=params)
+    try:
+        response = await client.get(url, params=params)
+    except Exception as error:  # noqa: BLE001 - never echo a URL that holds the key
+        raise AuditError(
+            f"Data API request failed ({type(error).__name__})"
+        ) from None
     if getattr(response, "status_code", 200) != 200:
         raise AuditError(f"Data API answered {response.status_code}")
     payload = response.json()

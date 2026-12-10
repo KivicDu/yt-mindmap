@@ -207,6 +207,17 @@ def test_too_few_uploads_is_rejected() -> None:
     assert len(client.calls) == 2
 
 
+def test_network_error_never_echoes_the_request_url() -> None:
+    class RaisingClient:
+        async def get(self, url: str, params: dict[str, str]) -> FakeResponse:
+            raise RuntimeError(f"{url}?key=SECRET")
+
+    with pytest.raises(AuditError, match="request failed") as caught:
+        audit(RaisingClient())  # type: ignore[arg-type]
+
+    assert "SECRET" not in str(caught.value)
+
+
 def test_budget_stops_before_an_extra_call() -> None:
     budget = Budget(1)
     with pytest.raises(AuditError, match="quota budget"):
