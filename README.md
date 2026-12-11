@@ -77,7 +77,7 @@ This project creates a dual-view setup: alongside the YouTube video, there's a d
 - [x] Map version history with rollback; restoring keeps the replaced map and syncs every open tab
 - [x] Chapter rail built from the map's timed topics
 - [x] Bilingual captions: a second YouTube track shown under the primary one
-- [x] Optional sourced node context: `Tra bối cảnh` shows a short Wikipedia extract with attribution, only on an exact title match (`ENTITY_CONTEXT_ENABLED=true`; see [ADR 0020](docs/adr/0020-sourced-entity-context.md))
+- [x] Optional sourced node context: selecting a branch slides a lookup panel up under the video; a typed term returns a short Wikipedia extract with attribution, only on an exact title match (`ENTITY_CONTEXT_ENABLED=true`; see [ADR 0020](docs/adr/0020-sourced-entity-context.md))
 - [x] Toast feedback, loading skeletons, workspace keyboard shortcuts and a WCAG AA accessibility pass
 
 ## Getting Started
