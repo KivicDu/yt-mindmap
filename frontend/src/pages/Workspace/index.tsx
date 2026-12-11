@@ -255,6 +255,12 @@ function App() {
   const [isLoading, setIsLoading] = useState(false)
   const [editor, setEditor] = useState<NodeDraft | null>(null)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
+  // The edit drawer is one explicit click away from the context panel, so
+  // selecting a branch no longer covers the map (ADR 0020 amendment).
+  const [sheetOpen, setSheetOpen] = useState(false)
+  // The context panel only exists after a real node is selected.
+  const [contextCard, setContextCard] = useState<{ id: string; label: string } | null>(null)
+  const [contextOpen, setContextOpen] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [mapVersion, setMapVersion] = useState(0)
   const [consumedUntil, setConsumedUntil] = useState(0)
@@ -422,6 +428,10 @@ function App() {
       setVerification(null)
     }
     setEvidenceOpen(false)
+    // A new lecture cannot keep the previous word's card or edit drawer.
+    setContextOpen(false)
+    setContextCard(null)
+    setSheetOpen(false)
   }, [videoId])
 
   useEffect(() => {
@@ -557,8 +567,12 @@ function App() {
 
   /** Select a linked node and reveal it once its renderer exists. */
   const showLinkedNode = useCallback((id: string) => {
-    if (!findNodeById(nodesRef.current, id)) return
+    const node = findNodeById(nodesRef.current, id)
+    if (!node) return
     setSelectedNodeId(id)
+    setSheetOpen(false)
+    setContextCard({ id: node.id, label: node.label })
+    setContextOpen(true)
     setEvidenceOpen(false)
     if (mindmapRef.current?.focusNode) mindmapRef.current.focusNode(id)
     else pendingFocusRef.current = id
@@ -1520,6 +1534,10 @@ function App() {
   const openTools = useCallback(
     (tab: DetailTab) => {
       setSelectedNodeId(null)
+      setSheetOpen(false)
+      // Another panel slid in: the word's card slides back down (ADR 0020
+      // amendment), so only one reading surface is open at a time.
+      setContextOpen(false)
       setEditor(null)
       setEvidenceOpen(false)
       setCanvasMenuOpen(false)
@@ -1697,21 +1715,70 @@ function App() {
   }, [])
 
   const handleSelectNode = useCallback((nodeId: string) => {
-    // Selecting reads first; editing is one explicit click so a learner can
-    // tap a branch on the map without a form covering it.
+    // Selecting a branch is the learner's request to understand that word, so
+    // its context slides up under the video. Editing stays one explicit click
+    // away in the panel, and every other panel closes first (ADR 0020
+    // amendment) so the map is never covered by two surfaces at once.
     setToolsOpen(false)
     setCanvasMenuOpen(false)
     setMoreOpen(false)
     setChaptersOpen(false)
-    setSelectedNodeId(nodeId)
+    setSheetOpen(false)
     setEvidenceOpen(false)
     setEditor(null)
+    if (selectedNodeId === nodeId) {
+      setContextOpen(false)
+      setSelectedNodeId(null)
+      return
+    }
+    const node = findNodeById(nodesRef.current, nodeId)
+    if (!node) return
+    setSelectedNodeId(nodeId)
+    setContextCard({ id: node.id, label: node.label })
+    setContextOpen(true)
+  }, [selectedNodeId])
+
+  const closeContext = useCallback(() => {
+    setContextOpen(false)
+    setSelectedNodeId(null)
+    setSheetOpen(false)
+    setEditor(null)
+    setEvidenceOpen(false)
   }, [])
 
-  const closeNodeSheet = useCallback(() => {
-    setSelectedNodeId(null)
+  /** Keep the last word in the DOM only while it slides out. */
+  useEffect(() => {
+    if (contextOpen || !contextCard) return
+    const timer = window.setTimeout(() => setContextCard(null), 320)
+    return () => window.clearTimeout(timer)
+  }, [contextOpen, contextCard])
+
+  const openNodeSheet = useCallback(() => {
+    setSheetOpen(true)
     setEditor(null)
     setEvidenceOpen(false)
+  }, [])
+
+  // Closing the drawer returns to the word's card instead of clearing the map.
+  const closeNodeSheet = useCallback(() => {
+    setSheetOpen(false)
+    setEditor(null)
+    setEvidenceOpen(false)
+  }, [])
+
+  const toggleChapters = useCallback(() => {
+    setContextOpen(false)
+    setChaptersOpen((value) => !value)
+  }, [])
+
+  const toggleCanvasMenu = useCallback(() => {
+    setContextOpen(false)
+    setCanvasMenuOpen((value) => !value)
+  }, [])
+
+  const toggleMore = useCallback(() => {
+    setContextOpen(false)
+    setMoreOpen((value) => !value)
   }, [])
 
   const startEditNode = useCallback(() => {
@@ -1815,6 +1882,12 @@ function App() {
   const hasHistoryTab = Boolean(projectId && canEdit)
   const selectedNode = selectedNodeId ? findNodeById(nodesRef.current, selectedNodeId) : null
   const contextLang = contextLanguage(outputLanguage, transcriptLang)
+  // Keep the selected label in the panel until its close animation finishes.
+  const contextLabel = contextCard
+    ? selectedNode && selectedNode.id === contextCard.id
+      ? selectedNode.label
+      : contextCard.label
+    : ''
 
   const togglePlay = useCallback(() => {
     if (!player) return
@@ -1884,8 +1957,11 @@ function App() {
         } else if (editor) {
           setEditor(null)
           event.preventDefault()
-        } else if (selectedNodeId) {
+        } else if (sheetOpen) {
           closeNodeSheet()
+          event.preventDefault()
+        } else if (contextOpen) {
+          closeContext()
           event.preventDefault()
         } else if (toolsOpen) {
           setToolsOpen(false)
@@ -1932,9 +2008,11 @@ function App() {
     moreOpen,
     chaptersOpen,
     editor,
-    selectedNodeId,
+    sheetOpen,
+    contextOpen,
     toolsOpen,
     closeNodeSheet,
+    closeContext,
     hasHistoryTab,
     togglePlay,
     seekBy,
@@ -2045,7 +2123,7 @@ function App() {
                 aria-haspopup="menu"
                 aria-expanded={moreOpen}
                 title="Tuỳ chọn khác"
-                onClick={() => setMoreOpen((value) => !value)}
+                onClick={toggleMore}
               >
                 <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                   <circle cx="4.4" cy="10" r="1.3" fill="currentColor" />
@@ -2180,7 +2258,7 @@ function App() {
                 type="button"
                 aria-expanded={chaptersOpen}
                 aria-label={`Danh sách chương (${chapters.length})`}
-                onClick={() => setChaptersOpen((value) => !value)}
+                onClick={toggleChapters}
               >
                 Chương
                 <span className="lecture__count" aria-hidden="true">
@@ -2269,8 +2347,59 @@ function App() {
             </span>
           </div>
 
-          {/* Reserved for a future study tool; kept empty on purpose. */}
-          <div className="lecture__reserve" aria-hidden="true" />
+          {/* The selected node's context slides up from
+              under the video; closed, the area is plain surface, not a box. */}
+          {contextCard && (
+            <div className="lecture__tail" data-open={contextOpen ? 'true' : 'false'}>
+              <section
+                className="lecture-context"
+                data-open={contextOpen ? 'true' : 'false'}
+                aria-label="Bối cảnh của nhánh"
+                aria-hidden={!contextOpen}
+              >
+                <header className="lecture-context__head">
+                  <div className="lecture-context__heading">
+                    <p className="lecture-context__eyebrow">Bối cảnh từ Wikipedia</p>
+                    <h3 className="lecture-context__title" title={contextLabel}>
+                      {contextLabel}
+                    </h3>
+                  </div>
+                  <div className="lecture-context__tools">
+                    <button
+                      type="button"
+                      className="btn btn--outline btn--sm"
+                      onClick={openNodeSheet}
+                      tabIndex={contextOpen ? 0 : -1}
+                    >
+                      Chi tiết nhánh
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--icon btn--sm"
+                      aria-label="Đóng bối cảnh"
+                      onClick={closeContext}
+                      tabIndex={contextOpen ? 0 : -1}
+                    >
+                      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path
+                          d="m5.5 5.5 9 9m0-9-9 9"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </header>
+                <div className="lecture-context__body">
+                  <NodeContext
+                    key={contextLabel}
+                    lang={contextLang}
+                  />
+                </div>
+              </section>
+            </div>
+          )}
         </section>
 
         <section className="panel panel--canvas" aria-label="Sơ đồ tư duy">
@@ -2312,7 +2441,7 @@ function App() {
                 aria-haspopup="menu"
                 aria-expanded={canvasMenuOpen}
                 title="Tuỳ chọn sơ đồ"
-                onClick={() => setCanvasMenuOpen((value) => !value)}
+                onClick={toggleCanvasMenu}
               >
                 <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                   <circle cx="4.4" cy="10" r="1.3" fill="currentColor" />
@@ -2785,7 +2914,7 @@ function App() {
               </aside>
             )}
 
-            {selectedNode && !maskedIds.includes(selectedNode.id) && (
+            {sheetOpen && selectedNode && !maskedIds.includes(selectedNode.id) && (
               <aside className="sheet sheet--node" aria-label="Chi tiết nhánh">
                 <header className="sheet__head">
                   <div>
@@ -2942,12 +3071,6 @@ function App() {
                           )}
                         </div>
                       )}
-
-                      <NodeContext
-                        key={`${selectedNode.id}:${selectedNode.label}`}
-                        label={selectedNode.label}
-                        lang={contextLang}
-                      />
                     </>
                   )}
                 </div>
