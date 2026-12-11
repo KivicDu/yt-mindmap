@@ -2,8 +2,8 @@
 
 import { apiFetch } from './api'
 
-/** ADR 0019: search only ever returns owner-approved sources. */
-export type StudyFit = 'approved'
+/** ADR 0021: a result can be studied even when it is not approved to share. */
+export type StudyFit = 'approved' | 'unverified'
 
 export interface VideoSearchResult {
   video_id: string

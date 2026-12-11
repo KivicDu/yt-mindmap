@@ -1,0 +1,157 @@
+# Candidate channels for the approved-source list (ADR 0021).
+#
+# This file is research, not permission. Nothing here can be shared until an
+# entry moves to `content/approved_channels.yaml` with `approved:` and a review
+# note. Keep `status` and `recommended_scope` here; the approved file has no
+# such fields.
+#
+# Review order:
+#   1. backend/tools/audit_channels.py checks the technical gates with the
+#      Data API (privacy, embeddable, captions, duration, region, madeForKids).
+#   2. the owner watches at least 3 videos per channel by hand.
+#   3. only then copy the entry into `content/approved_channels.yaml`.
+#
+# `recommended_scope` is advice from the desk review, not a decision:
+#   channel          -> likely safe to approve the whole channel after audit
+#   video            -> approve individual videos/playlists, not the channel
+
+version: 1
+channels:
+  # --- CHANNEL SCOPE ---
+  - id: UCYO_jab_esuFRV4b17AJtAw
+    name: "3Blue1Brown"
+    topic: "mathematics"
+    status: "candidate"
+    recommended_scope: "channel"
+    note: "Kênh gốc của Grant Sanderson; site: 3blue1brown.com; mẫu: LKrwhjOI8Nc, WUvTyaaNkzM; thuần bài giảng toán trực quan 15-35 phút, cấu trúc series rõ; cần check API caption 20 video gần nhất & xem tay."
+
+  - id: UCoHhuummRZaIVX7bD4t2czg
+    name: "Professor Leonard"
+    topic: "mathematics"
+    status: "candidate"
+    recommended_scope: "channel"
+    note: "Kênh gốc của giảng viên toán Leonard; playlist khóa học đại học đầy đủ (Prealgebra, Calculus 1-3, Differential Equations, Statistics) 30-90 phút/video; cần check chất lượng auto-caption với công thức bảng."
+
+  - id: UC1_uAIS3r8Vu6JjXWvastJg
+    name: "Mathologer"
+    topic: "mathematics"
+    status: "candidate"
+    recommended_scope: "channel"
+    note: "Kênh gốc của GS. Burkard Polster (ĐH Monash); site: mathologer.com; bài giảng toán học chuyên sâu 15-40 phút, phụ đề tiếng Anh chuẩn; cần check API 20 video gần nhất."
+
+  - id: UCcabW7890RKJzL968QWEykA
+    name: "CS50"
+    topic: "computer science"
+    status: "candidate"
+    recommended_scope: "channel"
+    note: "Kênh gốc của khóa học CS50 (ĐH Harvard) do GS. David J. Malan giảng dạy; site: cs50.harvard.edu; mẫu: gmuTjeQUbTM; cần đo trung vị thời lượng 20 upload mới nhất do có xen kẽ một số clip ngắn."
+
+  - id: UC8butISFwT-Wl7EV0hUK0BQ
+    name: "freeCodeCamp.org"
+    topic: "computer science"
+    status: "candidate"
+    recommended_scope: "channel"
+    note: "Tổ chức giáo dục phi lợi nhuận 501(c)(3) do Quincy Larson sáng lập; site: freecodecamp.org; mẫu: nVAaxZ34khk; 100% khóa học lập trình/CNTT long-form (1-10+ giờ/video) chia chương rõ ràng."
+
+  - id: UCtYLUTtgS3k1Fg4y5tAhLbw
+    name: "StatQuest with Josh Starmer"
+    topic: "statistics"
+    status: "candidate"
+    recommended_scope: "channel"
+    note: "Kênh gốc của TS. Josh Starmer; site: statquest.org; mẫu: n8XPCdOPjk8; chuyên Thống kê & Machine Learning; nhiều video 5-10 phút nên bắt buộc đo trung vị >= 8 phút trên 20 video gần nhất trước khi quyết định duyệt channel hay video."
+
+  - id: UCnkEhPBMZcEO0QGu51fDFDg
+    name: "Marginal Revolution University"
+    topic: "economics"
+    status: "candidate"
+    recommended_scope: "channel"
+    note: "Kênh gốc của tổ chức giáo dục kinh tế MRU (GS. Tyler Cowen & GS. Alex Tabarrok, ĐH George Mason); site: mru.org; khóa học Kinh tế vi mô/vĩ mô có chương mục và phụ đề chuẩn (đã sửa ID chuẩn)."
+
+  - id: UCXg7gy4XmPZEGr4kumPNGyQ
+    name: "IELTS Advantage"
+    topic: "english test prep"
+    status: "candidate"
+    recommended_scope: "channel"
+    note: "Kênh gốc của Christopher Pell & đội ngũ đào tạo IELTS; site: ieltsadvantage.com; mẫu: NPpwO3oGHAo; thuần bài giảng luyện thi 15-45 phút, cấu trúc rõ ràng."
+
+  # --- VIDEO / PLAYLIST SCOPE ---
+  - id: UC_SvYP0k05UKiJ_2ndB02IA
+    name: "blackpenredpen"
+    topic: "mathematics"
+    status: "candidate"
+    recommended_scope: "video"
+    note: "Kênh gốc của GV toán Steve Chow (ĐH Pierce); giải tích & phương trình vi phân chi tiết; có xen kẽ clip giải nhanh < 5 phút nên ưu tiên duyệt từng video/playlist dài."
+
+  - id: UCEBb1b_L6zDS3xTUrIALZOw
+    name: "MIT OpenCourseWare"
+    topic: "general science"
+    status: "candidate"
+    recommended_scope: "video"
+    note: "Kênh gốc của Viện Công nghệ Massachusetts (MIT); site: ocw.mit.edu; mẫu: Wc0PmAIEUhM; kênh đa ngành (Toán, Lý, Hóa, Sinh, Kinh tế, CNTT) và nhiều khóa cũ thiếu caption nên chỉ duyệt theo từng playlist/môn học cụ thể."
+
+  - id: UC9-y-6csu5WGm29I7JiwpnA
+    name: "Computerphile"
+    topic: "computer science"
+    status: "candidate"
+    recommended_scope: "video"
+    note: "Kênh sản xuất bởi Brady Haran hợp tác cùng các giảng viên/nhà nghiên cứu tại ĐH Nottingham; site: computerphile.com; format đa dạng có phỏng vấn/thảo luận nên duyệt theo video/playlist."
+
+  - id: UCfzlCWGWYyIQ0aLC5w48gBQ
+    name: "sentdex"
+    topic: "computer science"
+    status: "candidate"
+    recommended_scope: "video"
+    note: "Kênh gốc của Harrison Kinsley; site: pythonprogramming.net; hướng dẫn Python, Deep Learning, Robotics có thứ tự; có xen kẽ vlog/cập nhật nên duyệt theo playlist khóa học."
+
+  - id: UC7_gcs09iThXybpVgjHZ_7g
+    name: "PBS Space Time"
+    topic: "physics"
+    status: "candidate"
+    recommended_scope: "video"
+    note: "Kênh gốc của PBS Digital Studios do TS. Matt O'Dowd dẫn dắt; site: pbs.org; vật lý thiên văn & lượng tử 12-20 phút; có mục Q&A/tin tức nên chọn duyệt theo từng video bài giảng."
+
+  - id: UCHnyfMqiRRG1u-2MsSQLbXA
+    name: "Veritasium"
+    topic: "physics"
+    status: "candidate"
+    recommended_scope: "video"
+    note: "Kênh gốc của TS. Derek Muller; site: veritasium.com; phân tích vật lý, kỹ thuật và toán học 15-40 phút; có video tài trợ/trải nghiệm không thuần bài giảng nên duyệt theo video."
+
+  - id: UCvBqzzvUBLCs8Y7Axb-jZew
+    name: "Sixty Symbols"
+    topic: "physics"
+    status: "candidate"
+    recommended_scope: "video"
+    note: "Kênh sản xuất bởi Brady Haran cùng các GS Vật lý ĐH Nottingham; site: sixtysymbols.com; nhiều clip ngắn/Q&A không đồng nhất độ dài nên chỉ duyệt từng video đạt chuẩn."
+
+  - id: UCtESv1e7ntJaLJYKIO1FoYw
+    name: "Periodic Videos"
+    topic: "chemistry"
+    status: "candidate"
+    recommended_scope: "video"
+    note: "Kênh sản xuất bởi Brady Haran cùng GS. Sir Martyn Poliakoff và khoa Hóa học ĐH Nottingham; site: periodicvideos.com; đã sửa ID chuẩn (tránh nhầm Looper); nhiều clip thí nghiệm ngắn nên chỉ duyệt video đạt >= 8 phút."
+
+  - id: UC6QYFutt9cluQ3uSM963_KQ
+    name: "Ninja Nerd"
+    topic: "medicine"
+    status: "candidate"
+    recommended_scope: "video"
+    note: "Kênh gốc của Zach Murphy (PA-C); site: ninjanerd.org; bài giảng vẽ bảng chi tiết 20-60 phút về Giải phẫu, Sinh lý học, Sinh học phân tử (đã sửa ID chuẩn); chọn duyệt theo series môn học."
+
+  - id: UCX6b17PVsYBQ0ip5gyeme-Q
+    name: "CrashCourse"
+    topic: "general education"
+    status: "candidate"
+    recommended_scope: "video"
+    note: "Kênh thuộc công ty truyền thông giáo dục Complexly (Hank & John Green cùng đội ngũ học giả); site: thecrashcourse.com; đa môn (Lịch sử, Văn học, Kinh tế, Sinh, Hóa) nên bắt buộc duyệt theo từng playlist/video."
+
+  - id: UCsooa4yRKGN_zEE8iknghZA
+    name: "TED-Ed"
+    topic: "general education"
+    status: "candidate"
+    recommended_scope: "video"
+    note: "Kênh giáo dục của tổ chức TED; site: ed.ted.com; trung vị thời lượng 5-8 phút (trượt hard gate >= 8 phút cấp kênh) nên chỉ đưa vào diện duyệt lẻ các video >= 8 phút."
+
+# Vietnamese university channels (PTIT, VNU-HCM, HCMUT…) are deliberately not
+# listed: the earlier draft merged two different institutions under one fake id.
+# Add each real channel URL to `content/channels.todo.txt` and resolve it first.

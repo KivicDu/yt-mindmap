@@ -1,3 +1,5 @@
 -r requirements.txt
 pytest==9.1.1
 ruff==0.17.2
+# Owner tools read content/*.yaml; the request path never imports this.
+PyYAML==6.0.3

@@ -171,6 +171,56 @@ def test_reopen_refuses_a_source_removed_from_the_allowlist(
     assert refused.json()["detail"]["code"] == "allowlist_not_configured"
 
 
+def test_removal_demotes_a_project_instead_of_deleting_it(
+    client: TestClient, db_session, enforced, monkeypatch
+):
+    headers = register(client)
+    project = create_project(client, headers)
+    row = db_session.get(Project, project["id"])
+    row.video_author = "Teacher"
+    row.video_channel_id = "UCTEACHER000000000000000"
+    row.content_verified = True
+    db_session.commit()
+    monkeypatch.setattr(enforced, "CONTENT_ALLOW_CHANNEL_IDS", "UCTEACHER000000000000000")
+    monkeypatch.setattr(enforced, "CONTENT_STUDY_REQUIRE_ALLOWLIST", None)
+    monkeypatch.setattr(enforced, "CONTENT_REQUIRE_ALLOWLIST", False)
+
+    approved = client.post(
+        "/transcript", json={"project_id": project["id"]}, headers=headers
+    )
+    assert approved.status_code == 200
+    assert approved.json()["content_verified"] is True
+
+    monkeypatch.setattr(enforced, "CONTENT_ALLOW_CHANNEL_IDS", "")
+    demoted = client.post(
+        "/transcript", json={"project_id": project["id"]}, headers=headers
+    )
+
+    # ADR 0021: the map still opens for study, but the public link is gone.
+    assert demoted.status_code == 200
+    assert demoted.json()["content_verified"] is False
+    assert demoted.json()["content_label"] == "unverified"
+
+
+def test_unapproved_paste_studies_unverified_when_open(
+    client: TestClient, enforced, monkeypatch
+):
+    monkeypatch.setattr(enforced, "CONTENT_STUDY_REQUIRE_ALLOWLIST", None)
+    monkeypatch.setattr(enforced, "CONTENT_REQUIRE_ALLOWLIST", False)
+    monkeypatch.setattr(enforced, "CONTENT_ALLOW_CHANNELS", "Someone Else")
+    fake_oembed(monkeypatch, channel="Teacher")
+    fake_captions(monkeypatch)
+
+    response = client.post(
+        "/transcript", json={"url": "https://youtu.be/abcdefghijk"}
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["content_label"] == "unverified"
+    assert body["content_verified"] is False
+
+
 def test_legacy_verified_rows_are_not_destroyed(
     client: TestClient, db_session, enforced
 ):

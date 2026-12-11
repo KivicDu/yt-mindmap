@@ -117,6 +117,10 @@ class Settings(BaseSettings):
     YOUTUBE_SEARCH_ENABLED: bool = False
     YOUTUBE_DATA_API_KEY: SecretStr | None = None
     YOUTUBE_SEARCH_MAX_RESULTS: int = 8
+    # Study search is for lectures, not clips. Anything shorter than four
+    # minutes (and every #shorts upload) is dropped; four minutes also covers
+    # Shorts' current three-minute ceiling. Set 0 to see every result again.
+    YOUTUBE_SEARCH_MIN_DURATION_SECONDS: int = 4 * 60
     YOUTUBE_SEARCH_CACHE_TTL_SECONDS: int = 600
     # search.list costs 100 units and videos.list 1; leave headroom under the
     # default 10.000 units/day. This is a process-wide cap, not a per-user one.
@@ -131,11 +135,15 @@ class Settings(BaseSettings):
     # Allow/block lists are comma-separated channel names, channel ids (UC…),
     # 11-char video ids or SHA-256 subtitle digests.
     CONTENT_POLICY: Literal["off", "enforce"] = "enforce"
-    # ADR 0019: the allowlist is the gate, not a hint. Channel ids are the
-    # primary key because a channel can rename itself; a video id is the
-    # exception for a mixed channel. Channel names stay supported for existing
-    # deployments but are the weakest match.
-    CONTENT_REQUIRE_ALLOWLIST: bool = True
+    # ADR 0021: study and sharing are separate permissions. The allowlist is a
+    # publishing list, not a door to the workspace. Open study is the default;
+    # setting CONTENT_STUDY_REQUIRE_ALLOWLIST=true restores ADR 0019's closed
+    # door for owner-only or air-gapped deployments.
+    CONTENT_STUDY_REQUIRE_ALLOWLIST: bool | None = None
+    # Deprecated ADR 0019 alias, read for one release so an existing deployment
+    # that set it explicitly keeps its behaviour. The new variable wins when
+    # both are present.
+    CONTENT_REQUIRE_ALLOWLIST: bool | None = None
     CONTENT_ALLOW_CHANNELS: str = ""
     CONTENT_ALLOW_CHANNEL_IDS: str = ""
     CONTENT_ALLOW_VIDEO_IDS: str = ""
@@ -251,6 +259,21 @@ class Settings(BaseSettings):
             if item.strip()
         )
         return {value for value in origins if value}
+
+    @property
+    def study_requires_allowlist(self) -> bool:
+        """ADR 0021: study is open unless the owner explicitly closes it.
+
+        The deprecated ADR 0019 variable is honoured only when the new one is
+        absent, so a deployment can migrate one variable at a time without
+        silently changing its gate.
+        """
+
+        if self.CONTENT_STUDY_REQUIRE_ALLOWLIST is not None:
+            return self.CONTENT_STUDY_REQUIRE_ALLOWLIST
+        if self.CONTENT_REQUIRE_ALLOWLIST is not None:
+            return self.CONTENT_REQUIRE_ALLOWLIST
+        return False
 
     @property
     def is_sqlite(self) -> bool:

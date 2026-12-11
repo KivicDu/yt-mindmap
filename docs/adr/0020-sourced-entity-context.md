@@ -2,8 +2,9 @@
 
 ## Status
 
-Accepted 2026-12-08 — implemented behind `ENTITY_CONTEXT_ENABLED=false`, so the
-feature is invisible until the owner turns it on.
+Accepted 2026-12-08; amended 2026-12-10 (the card moves under the video) —
+implemented behind `ENTITY_CONTEXT_ENABLED=false`, so the feature is invisible
+until the owner turns it on.
 
 ## Context
 
@@ -30,22 +31,31 @@ section, not a screen.
 
 ## Decision
 
-### A card in the node drawer, opened on request
+### A card under the video, opened by selecting a branch
 
-The card lives at the bottom of the right node drawer, after the caption
-evidence. It is **not** loaded when the drawer opens. The learner sees one
-quiet action, `Tra bối cảnh`, the same shape as `Xem bằng chứng`, and only that
-click sends a label anywhere.
+> Amended 2026-12-10: the card moved from the right drawer to a panel under the
+> player, and the lookup is a typed term rather than the node label. The rule
+> below still holds — nothing is fetched until the learner asks. See the
+> amendment at the end of this ADR.
 
-Reasons for the explicit click:
+The card sits in the panel under the player, under the video. It is **not**
+loaded while the map is idle or when a branch is selected: the panel opens with
+an empty `Từ hoặc cụm từ` field and a `Tra cứu` action. Only a submitted term is
+sent; no other path loads a label.
 
-- The label may be a custom rename, not lecture content. Clicking is the
-  consent step for sending it to a third party.
-- Most nodes are phrases, not entities. Guessing on every selection means
-  pointless traffic and silly cards for *Ví dụ* or *Kết luận*.
-- A request that is never made cannot produce an empty box.
+Reasons for the explicit term:
 
-The action is hidden when the label fails a cheap shape test (2–80 characters,
+- A node label is often a sentence (`Ví dụ về nhiệt động lực học`), and a miss
+  teaches the learner nothing. Typing the one word they did not understand is a
+  better query than the whole branch.
+- The label may be a custom rename, not lecture content. Submitting a term is
+  the consent step for sending it to a third party.
+- The shape test below keeps the pointless traffic and silly cards for *Ví dụ*
+  or *Kết luận* out, and a miss costs one cached negative.
+- A request that is never made cannot produce an empty box; a closed panel
+  occupies no space and leaves no placeholder behind.
+
+The action is hidden when the term fails a cheap shape test (2–80 characters,
 at most 8 words, contains a letter, is not purely a timestamp) or is one of a
 tiny bilingual set of structural labels (`Ví dụ`, `Kết luận`, `Tổng quan`,
 `Bài tập`, `Chương`, `Phần`, `Introduction`, `Conclusion`, `Summary`,
@@ -53,8 +63,8 @@ tiny bilingual set of structural labels (`Ví dụ`, `Kết luận`, `Tổng qua
 feature credible, not to classify.
 
 `SharedProject` has no node drawer today and is not changed. The workspace
-drawer is the only place a node can be edited, so it is the only place the card
-belongs in v1.
+panel is the only place a word can be read while the lecture plays; the drawer
+stays the edit surface (label, note, pin, evidence) and links to it.
 
 ### Exact title, or nothing
 
@@ -136,9 +146,9 @@ tests, never rendered.
 ```
 
 No result is an empty card: the API answers `{"entity": null}` with status 200.
-The frontend hides the row on `null`; it never renders a placeholder, a spinner
-box or an error banner. A loading line appears only inside the row the learner
-already clicked, so the drawer does not jump.
+The panel under the video keeps its header and one quiet line so the surface
+does not jump; it never renders a placeholder frame, a spinner box or an error
+banner. A loading line appears only inside the panel the learner opened.
 
 ### Cache, budget, failure
 
@@ -194,12 +204,16 @@ share-alike obligation on their own notes.
 
 | state | text |
 | --- | --- |
-| action | `Tra bối cảnh` |
-| loading | `Đang tra bối cảnh…` |
+| panel field | `Từ hoặc cụm từ` |
+| panel placeholder | `Nhập từ cần tìm hiểu` |
+| panel hint | `Nhập từ ngắn trong node, không nhập cả câu.` |
+| panel submit | `Tra cứu` |
+| loading | `Đang tra cứu Wikipedia…` |
+| no article | `Không tìm thấy bài Wikipedia cho “<term>”.` |
 | source | `Nguồn: Wikipedia · CC BY-SA 4.0` |
 | link | `Đọc bài trên Wikipedia` |
 | disabled feature | nothing (the action is absent) |
-| no article / error | nothing (the row disappears) |
+| error | nothing (the row disappears) |
 
 The word "AI" does not appear: there is no model in this path.
 
@@ -234,3 +248,29 @@ The word "AI" does not appear: there is no model in this path.
   lecture said.
 - Because nothing is persisted, there is no migration and no deletion path; the
   only state is a process-local cache that disappears on restart.
+
+## Amendment 2026-12-10 — the panel under the video
+
+The owner asked for the card where the question actually appears: under the
+video, in the space that used to be an empty reserve. Behaviour:
+
+- **Open** — selecting a branch slides the panel up from the bottom edge of the
+  player column: the branch name, a one-field lookup (`Từ hoặc cụm từ` +
+  `Tra cứu`), and one `Chi tiết nhánh` action that opens the edit drawer. The
+  drawer no longer carries the card.
+- **Nothing is sent on selection.** The panel opens with an empty field; the
+  learner types the word or short phrase they did not understand. Only that term
+  goes to `/api/entities/context`, on submit. Nothing is prefetched, and nothing
+  is sent while the panel is closed.
+- **Swap** — selecting another branch replaces the header and clears the field,
+  so a term never looks like it belongs to the new branch; the panel stays up
+  rather than flickering down and back.
+- **Close** — `×`, `Escape`, selecting the same branch again, or opening another
+  panel (chapters, tools, map menu, more) slides it back down. Closed, the space
+  is plain panel surface: no bordered box, no empty frame, only the video.
+- **Miss** — the panel keeps the result area with
+  `Không tìm thấy bài Wikipedia cho “<term>”.` The exact-title rule, cache,
+  budget, shape test and privacy table above are unchanged; one submitted term
+  and language costs at most one upstream call.
+- **Narrow screens** (≤ 1000 px) — the page scrolls, the card sits under the
+  video at up to 62vh and scrolls inside itself; it is never a floating overlay.
