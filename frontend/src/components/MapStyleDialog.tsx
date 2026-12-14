@@ -283,7 +283,7 @@ export default function MapStyleDialog({
 
         <footer className="mstyle-foot">
           <span className="mstyle-summary">
-            {layoutDef.name} · {paletteDef(draft.palette).name}
+            {t(layoutDef.name)} · {t(paletteDef(draft.palette).name)}
           </span>
           <div className="mstyle-actions">
             <button className="mstyle-ghost" type="button" onClick={onClose}>

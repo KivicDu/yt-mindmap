@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   contextLanguage,
   fetchEntityContext,
@@ -7,6 +7,7 @@ import {
   resetEntityContextProbe,
   type EntityContext,
 } from './entityContext'
+import { setUiLocale, syncUiLocale } from './uiLocale'
 
 const HUE: EntityContext = {
   title: 'Huế',
@@ -22,20 +23,37 @@ function jsonResponse(body: unknown, ok = true): Response {
   return { ok, json: async () => body } as Response
 }
 
+let store: Map<string, string>
+
+beforeEach(() => {
+  store = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => void store.set(key, value),
+    removeItem: (key: string) => void store.delete(key),
+    clear: () => void store.clear(),
+  })
+  setUiLocale('en')
+})
+
 afterEach(() => {
+  setUiLocale('en')
+  syncUiLocale()
   vi.unstubAllGlobals()
   resetEntityContextProbe()
 })
 
 describe('contextLanguage', () => {
-  it('follows the map text before the caption language', () => {
-    expect(contextLanguage('vi', 'en')).toBe('vi')
-    expect(contextLanguage(null, 'EN')).toBe('en')
+  it('follows the site language, whatever the map is written in', () => {
+    setUiLocale('en')
+    expect(contextLanguage('vi', 'vi')).toBe('en')
+    setUiLocale('vi')
+    expect(contextLanguage('en', 'en')).toBe('vi')
   })
 
-  it('returns null for an unsupported language instead of guessing', () => {
-    expect(contextLanguage('fr', 'vi')).toBeNull()
-    expect(contextLanguage(null, null)).toBeNull()
+  it('keeps the site language even when the map uses another one', () => {
+    setUiLocale('vi')
+    expect(contextLanguage('fr', 'en')).toBe('vi')
   })
 })
 

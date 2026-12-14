@@ -1,5 +1,6 @@
 /** Languages the learner may choose for the mind map's own text. */
 import { t } from './i18n'
+import { OUTPUT_LANGUAGE_KEY as STORAGE_KEY } from './languageKeys'
 import { activeUiLocale } from './uiLocale'
 
 export interface OutputLanguage {
@@ -29,8 +30,6 @@ export const OUTPUT_LANGUAGES: OutputLanguage[] = Object.keys(NAMES).map((code) 
 export function defaultOutputLanguage(): string {
   return activeUiLocale()
 }
-
-const STORAGE_KEY = 'ytmm:output-language'
 
 export function isOutputLanguage(value: unknown): value is string {
   return typeof value === 'string' && value.toLowerCase() in NAMES

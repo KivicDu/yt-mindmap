@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { readHomeLocale, storeHomeLocale } from './homeLanguage'
+import { OUTPUT_LANGUAGE_KEY, UI_LANGUAGE_KEY } from './languageKeys'
 
 /**
  * The app UI ships in Vietnamese and English. Other languages offered by the
@@ -36,8 +37,23 @@ function emit(): void {
   for (const listener of listeners) listener()
 }
 
+/**
+ * The mind map and its Wikipedia card follow the site language. A learner can
+ * still pick another map language in the workspace, but that choice belongs to
+ * the language it was made in: switching the site language drops it so the
+ * whole page, the map and the sourced context agree again.
+ */
+function clearMapLanguage(): void {
+  try {
+    localStorage.removeItem(OUTPUT_LANGUAGE_KEY)
+  } catch {
+    // Blocked storage means there was no override to drop.
+  }
+}
+
 /** Persists the choice for every page, including the marketing page. */
 export function setUiLocale(locale: UiLocale): void {
+  if (activeUiLocale() !== locale) clearMapLanguage()
   cached = locale
   storeHomeLocale(locale)
   emit()
@@ -45,15 +61,22 @@ export function setUiLocale(locale: UiLocale): void {
 
 /** Re-reads the stored choice after another module writes the same key. */
 export function syncUiLocale(): void {
+  const previous = cached
   cached = null
+  const next = activeUiLocale()
+  // A landing-page language outside the app's two also resolves to English,
+  // so this catches that switch as well as another tab changing the choice.
+  if (previous !== null && previous !== next) clearMapLanguage()
   emit()
 }
 
 function subscribe(callback: () => void): () => void {
   listeners.add(callback)
   const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === 'ytmm:home-language') {
+    if (event.key === null || event.key === UI_LANGUAGE_KEY) {
       cached = null
+      // Another tab switched the site language; its workspace must follow too.
+      clearMapLanguage()
       callback()
     }
   }
