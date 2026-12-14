@@ -737,8 +737,15 @@ export const EN: Record<string, Translation> = {
   "Thử tải lại trang và đăng nhập lại nếu gặp lỗi phiên.": "Try reloading the page and signing in again if you hit a session error.",
   "Không gửi mật khẩu hoặc mã xác thực qua email.": "Never send passwords or verification codes by email.",
 
-  "Tra bối cảnh": "Look up context",
-  "Đang tra bối cảnh…": "Looking up context…",
+  "Bối cảnh của nhánh": "Branch context",
+  "Bối cảnh từ Wikipedia": "Context from Wikipedia",
+  "Đóng bối cảnh": "Close context",
+  "Từ hoặc cụm từ": "Word or phrase",
+  "Nhập từ cần tìm hiểu": "Enter a term to look up",
+  "Nhập từ ngắn trong node, không nhập cả câu.": "Use a short term from the branch, not the full sentence.",
+  "Tra cứu": "Look up",
+  "Đang tra cứu Wikipedia…": "Looking up Wikipedia…",
+  "Không tìm thấy bài Wikipedia cho “{0}”.": "No Wikipedia article found for “{0}”.",
   "Đọc bài trên Wikipedia": "Read on Wikipedia",
-  "Nguồn: Wikipedia ·": "Source: Wikipedia ·",
+  "Nguồn: Wikipedia": "Source: Wikipedia",
 }

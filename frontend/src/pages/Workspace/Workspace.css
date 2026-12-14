@@ -538,10 +538,80 @@
   border-top: 0;
 }
 
-.lecture__reserve {
+/* The space under the video is a track, not a box: with no word selected it is
+   plain surface, and the context card slides up from its bottom edge (ADR 0020
+   amendment). Closed, nothing is left behind but the video. */
+.lecture__tail {
+  position: relative;
+  display: flex;
   flex: 1;
-  min-height: 120px;
+  align-items: flex-end;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.lecture-context {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  border-top: var(--rule) solid var(--ink);
   background: var(--paper);
+  opacity: 0;
+  transform: translateY(100%);
+  transition:
+    transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 180ms ease;
+}
+
+.lecture-context[data-open='true'] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.lecture-context__head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px 9px;
+}
+
+.lecture-context__heading {
+  min-width: 0;
+}
+
+.lecture-context__eyebrow {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+
+.lecture-context__title {
+  margin: 1px 0 0;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.lecture-context__tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.lecture-context__body {
+  min-height: 0;
+  padding: 0 14px 13px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* ============================================================
@@ -1661,6 +1731,23 @@
 
   .player {
     max-height: 46vh;
+  }
+
+  /* The page scrolls at this width, so the panel stops being a leftover slot
+     and grows to fit its own content up to a readable share of the screen. */
+  .lecture__tail {
+    display: block;
+    flex: none;
+    max-height: 0;
+    transition: max-height 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .lecture__tail[data-open='true'] {
+    max-height: 62vh;
+  }
+
+  .lecture-context {
+    max-height: 62vh;
   }
 }
 

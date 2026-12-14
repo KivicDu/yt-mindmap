@@ -124,11 +124,39 @@ def test_policy_off_keeps_the_old_behaviour():
     assert decision.verified is False
 
 
-def test_empty_allowlist_refuses_by_default():
-    decision = evaluate(lecture_meta(), settings())
+def test_study_is_open_by_default_without_an_allowlist():
+    decision = evaluate(
+        lecture_meta(),
+        settings(CONTENT_STUDY_REQUIRE_ALLOWLIST=None, CONTENT_REQUIRE_ALLOWLIST=None),
+    )
+    assert decision.allowed is True
+    assert decision.label == "unverified"
+    assert decision.verified is False
+    assert decision.reason == "allowlist_not_required"
+
+
+def test_closed_mode_refuses_without_an_allowlist():
+    decision = evaluate(lecture_meta(), settings(CONTENT_STUDY_REQUIRE_ALLOWLIST=True))
     assert decision.allowed is False
     assert decision.code == "allowlist_not_configured"
     assert decision.verified is False
+
+
+def test_the_new_flag_wins_over_the_deprecated_alias():
+    assert (
+        settings(
+            CONTENT_REQUIRE_ALLOWLIST=True,
+            CONTENT_STUDY_REQUIRE_ALLOWLIST=False,
+        ).study_requires_allowlist
+        is False
+    )
+    assert (
+        settings(
+            CONTENT_REQUIRE_ALLOWLIST=True,
+            CONTENT_STUDY_REQUIRE_ALLOWLIST=None,
+        ).study_requires_allowlist
+        is True
+    )
 
 
 def test_owner_can_explicitly_opt_out_of_the_allowlist():
@@ -161,10 +189,13 @@ def test_blocklist_refuses_every_identifier():
         assert decision.code == "video_blocked"
 
 
-def test_allowlist_is_closed_but_trusts_every_approved_key():
+def test_allowlist_verifies_matches_and_leaves_the_rest_studyable():
     miss = evaluate(
         lecture_meta(author_name="Random", channel_id="UCrandom000000000000000"),
-        settings(CONTENT_ALLOW_CHANNELS="Teacher"),
+        settings(
+            CONTENT_ALLOW_CHANNELS="Teacher",
+            CONTENT_STUDY_REQUIRE_ALLOWLIST=False,
+        ),
     )
     by_video = evaluate(
         lecture_meta(), settings(CONTENT_ALLOW_VIDEO_IDS="abcdefghijk")
@@ -177,21 +208,40 @@ def test_allowlist_is_closed_but_trusts_every_approved_key():
         lecture_meta(author_name="Giáo viên"),
         settings(CONTENT_ALLOW_CHANNELS="giao vien"),
     )
-    assert miss.allowed is False and miss.code == "content_not_lecture"
+    # ADR 0021: outside the list is still studyable, just not shareable.
+    assert miss.allowed is True
+    assert miss.label == "unverified"
+    assert miss.verified is False
+    assert miss.reason == "study_open"
     for decision in (by_video, by_channel_id, by_channel_name):
         assert decision.allowed is True
         assert decision.label == "lecture"
         assert decision.verified is True
 
 
-def test_allowlist_mode_fails_closed_without_metadata():
+def test_closed_mode_still_refuses_metadata_outside_the_allowlist():
     decision = evaluate(
         lecture_meta(oembed_checked=False, author_name=None, channel_id=None),
-        settings(CONTENT_ALLOW_CHANNELS="Teacher"),
+        settings(
+            CONTENT_ALLOW_CHANNELS="Teacher",
+            CONTENT_STUDY_REQUIRE_ALLOWLIST=True,
+        ),
     )
     assert decision.allowed is False
     assert decision.reason == "allowlist_metadata_unavailable"
     assert decision.verified is False
+
+
+def test_closed_mode_refuses_an_unapproved_source():
+    decision = evaluate(
+        lecture_meta(author_name="Random"),
+        settings(
+            CONTENT_ALLOW_CHANNELS="Teacher",
+            CONTENT_STUDY_REQUIRE_ALLOWLIST=True,
+        ),
+    )
+    assert decision.allowed is False
+    assert decision.code == "content_not_lecture"
 
 
 def test_a_video_id_allowlist_entry_works_without_oembed():

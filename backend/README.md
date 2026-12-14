@@ -108,20 +108,29 @@ settings. Migration `0013_asr_fallback` adds the `video_transcripts` table and
 
 ## Content gate
 
-`CONTENT_POLICY=enforce` is the default, and `CONTENT_REQUIRE_ALLOWLIST=true`
-means only a source the owner listed can be opened (ADR 0019). Channel ids
+`CONTENT_POLICY=enforce` is the default. Under ADR 0021 study is open: an
+unapproved source plays with the `unverified` label, while only a source the
+owner listed is `verified` and shareable. Channel ids
 (`CONTENT_ALLOW_CHANNEL_IDS`) are the primary key; video ids are the exception
-for a mixed channel, and channel names remain a weaker legacy fallback. A
+for a mixed channel, and channel names remain a weaker legacy fallback. Set
+`CONTENT_STUDY_REQUIRE_ALLOWLIST=true` to restore ADR 0019's closed door;
+`CONTENT_REQUIRE_ALLOWLIST` is read as a deprecated alias for one release. A
 subtitle file is a text-only private source and is shareable only when the
 SHA-256 of its normalised cues is allowlisted. Uploads are scanned offline by
 `subtitle_guard`; see [docs/product-scope.md](../docs/product-scope.md) for the
 Vietnamese edge cases and the limits.
 
+The owner-side tools live in `backend/tools/`:
+`resolve_channels.py` turns `content/channels.todo.txt` into
+`content/approved_channels.yaml`, and `audit_channels.py` checks the technical
+hard gates on `content/channels.candidates.yaml`. Both read the Data API key
+from the process environment and never open `.env`.
+
 ## Content gate visual check
 
-`CONTENT_VISUAL_CHECK_ENABLED` is `false` by default. The classifier is only
-reachable when an owner explicitly sets `CONTENT_REQUIRE_ALLOWLIST=false`; when
-that opt-out is active, `/transcript` can sample a few bounded public JPEGs
+`CONTENT_VISUAL_CHECK_ENABLED` is `false` by default. The classifier is a reject
+signal on unverified open-study sources, never a verification step; when the
+visual flag is on, `/transcript` can sample a few bounded public JPEGs
 (thumbnail, three spread-out frames, up to two storyboard sheets) and pass them
 to the same classifier call. Failures degrade to text-only. A classifier
 `lecture` verdict never counts as verification, and cache entries include a

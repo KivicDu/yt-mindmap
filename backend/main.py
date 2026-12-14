@@ -805,13 +805,14 @@ async def build_session_from_cues(
     label = decision.label
     content_verified = decision.verified
 
-    # Layer 2 is only reachable when the owner explicitly opted out of the
-    # allowlist (CONTENT_REQUIRE_ALLOWLIST=false). It can reject a guess, but it
-    # can never promote one: an owner approval is the only proof (ADR 0019).
+    # Layer 2 is a reject signal for open study, never proof. It can turn away
+    # a source it recognises as unsuitable, but an allowlist match is still the
+    # only way to make a source verified and shareable (ADR 0021).
     if (
         get_settings().CONTENT_CLASSIFIER_ENABLED
         and source != "upload"
-        and decision.reason == "allowlist_not_required"
+        and not decision.verified
+        and decision.reason in {"allowlist_not_required", "study_open"}
     ):
         classify_title = title or (
             oembed.get("title") if isinstance(oembed.get("title"), str) else None
