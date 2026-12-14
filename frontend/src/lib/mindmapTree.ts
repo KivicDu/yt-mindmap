@@ -1,3 +1,5 @@
+import { t } from './i18n'
+
 export interface MapEvidence {
   start: number
   text: string
@@ -35,7 +37,7 @@ export interface MapTree {
 }
 
 const SEEK_PREFIX = '#seek-'
-const EMPTY_HINT = 'Sơ đồ sẽ lớn dần khi video phát…'
+
 
 export function escapeHtml(value: unknown): string {
   return String(value ?? '')
@@ -104,7 +106,7 @@ function row(content: string, depth: number): string {
 /** Timestamp badge, kept visible even when the node's label is masked. */
 function timeBadgeOf(node: MapNode): string {
   return hasTime(node.time)
-    ? `<span class="mm-time" title="Nhảy đến ${formatTime(node.time)}">[${escapeHtml(formatTime(node.time))}]</span>`
+    ? `<span class="mm-time" title="${escapeHtml(t("Nhảy đến {0}", { 0: formatTime(node.time) }))}">[${escapeHtml(formatTime(node.time))}]</span>`
     : ''
 }
 
@@ -138,7 +140,7 @@ export function nodeToMarkmap(
     hideChildren(node)
     return {
       content: row(
-        `${timeBadgeOf(node)}<span class="mm-masked" data-node-id="${id}" title="Nhánh bị che" aria-label="Nhánh bị che">⋯</span>`,
+        `${timeBadgeOf(node)}<span class="mm-masked" data-node-id="${id}" title="${escapeHtml(t("Nhánh bị che"))}" aria-label="${escapeHtml(t("Nhánh bị che"))}">⋯</span>`,
         depth,
       ),
       children: (node.children || []).map((child) => nodeToMarkmap(child, depth + 1, hidden)),
@@ -152,7 +154,7 @@ export function nodeToMarkmap(
     : `<span data-node-id="${id}" title="${escapeHtml(label)}" aria-label="${escapeHtml(cleanLabel(node.label))}" role="button" tabindex="0" aria-keyshortcuts="Enter Space">${label}</span>`
 
   const pin = node.pinned
-    ? '<span class="mm-pin" title="Đã ghim" aria-hidden="true">📌</span>'
+    ? `<span class="mm-pin" title="${escapeHtml(t("Đã ghim"))}" aria-hidden="true">📌</span>`
     : ''
   const note = cleanNote(node.note)
   const noteHtml = note ? `<span class="mm-note" title="${escapeHtml(note)}">${escapeHtml(note)}</span>` : ''
@@ -174,9 +176,9 @@ export function buildMapData(
 ): MarkmapNode {
   const children = tree.nodes.map((node) => nodeToMarkmap(node, 1, options.maskedIds))
   if (children.length === 0) {
-    children.push({ content: EMPTY_HINT, children: [], payload: {} })
+    children.push({ content: escapeHtml(t('Sơ đồ sẽ lớn dần khi video phát…')), children: [], payload: {} })
   }
-  return { content: row(escapeHtml(tree.title || 'Mind map'), 0), children, payload: {} }
+  return { content: row(escapeHtml(tree.title || t('Sơ đồ tư duy')), 0), children, payload: {} }
 }
 
 /** Total number of topics, used for the "N ý" counter in the UI. */

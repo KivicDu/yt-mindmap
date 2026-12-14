@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
@@ -65,7 +66,7 @@ function ToastItem({
       <button
         className="toast__close"
         type="button"
-        aria-label="Đóng thông báo"
+        aria-label={t("Đóng thông báo")}
         onClick={() => onDismiss(toast.id)}
       >
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -101,7 +102,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         message,
         tone: 'info',
         duration: UNDO_DURATION,
-        action: { label: 'Hoàn tác', onClick: onUndo },
+        action: { label: t("Hoàn tác"), onClick: onUndo },
       })
     },
     [show],

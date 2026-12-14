@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import {
   fetchEntityContext,
@@ -63,10 +64,10 @@ export default function NodeContext({ label, lang }: NodeContextProps) {
     >
       {phase === 'idle' && (
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => void load()}>
-          Tra bối cảnh
+          {t("Tra bối cảnh")}
         </button>
       )}
-      {phase === 'loading' && <p className="node-context__status">Đang tra bối cảnh…</p>}
+      {phase === 'loading' && <p className="node-context__status">{t("Đang tra bối cảnh…")}</p>}
       {showCard && entity && (
         <>
           <header className="node-context__head">
@@ -83,9 +84,11 @@ export default function NodeContext({ label, lang }: NodeContextProps) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Đọc bài trên Wikipedia
+              {t("Đọc bài trên Wikipedia")}
             </a>
-            <span className="node-context__license">Nguồn: Wikipedia · {entity.license}</span>
+            <span className="node-context__license">
+              {t("Nguồn: Wikipedia ·")} {entity.license}
+            </span>
           </footer>
         </>
       )}

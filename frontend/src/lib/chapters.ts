@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { cleanLabel, type MapNode } from './mindmapTree'
 
 export interface Chapter {
@@ -29,7 +30,7 @@ export function buildChapters(nodes: MapNode[]): Chapter[] {
     .filter((node) => timed(node.time))
     .map((node) => ({
       id: node.id,
-      label: cleanLabel(node.label) || 'Chủ đề',
+      label: cleanLabel(node.label) || t("Chủ đề"),
       start: node.time as number,
       nodeCount: countBranch(node),
     }))

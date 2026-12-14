@@ -1,4 +1,6 @@
 import { HOME_COPY, readHomeLocale } from './homeLocale'
+import { t } from './i18n'
+import { activeUiLocale } from './uiLocale'
 import type { HomeLocale } from './homeLocale'
 
 export interface RouteMetadata {
@@ -58,12 +60,12 @@ const privateRoutes: Record<string, string> = {
 export function getRouteMetadata(pathname: string): RouteMetadata {
   const path = pathname.replace(/\/+$/, '') || '/'
   const known = routeMetadata[path]
-  if (known) return known
+  if (known) return { ...known, title: t(known.title), description: t(known.description) }
 
   if (/^\/s\/[^/]+$/i.test(path)) {
     return {
-      title: 'Sơ đồ tư duy được chia sẻ | yt-mindmap',
-      description: 'Xem sơ đồ tư duy và nội dung học tập được chia sẻ bằng yt-mindmap.',
+      title: t('Sơ đồ tư duy được chia sẻ | yt-mindmap'),
+      description: t('Xem sơ đồ tư duy và nội dung học tập được chia sẻ bằng yt-mindmap.'),
       robots: 'noindex,nofollow',
       socialUrl: true,
     }
@@ -71,8 +73,8 @@ export function getRouteMetadata(pathname: string): RouteMetadata {
 
   if (path === '/app' || /^\/app\/[^/]+$/.test(path)) {
     return {
-      title: privateRoutes['/app'],
-      description: 'Không gian làm việc cá nhân trên yt-mindmap.',
+      title: t(privateRoutes['/app']),
+      description: t('Không gian làm việc cá nhân trên yt-mindmap.'),
       robots: 'noindex,nofollow',
     }
   }
@@ -80,8 +82,8 @@ export function getRouteMetadata(pathname: string): RouteMetadata {
   const title = privateRoutes[path]
   if (title) {
     return {
-      title,
-      description: 'Tài khoản yt-mindmap.',
+      title: t(title),
+      description: t('Tài khoản yt-mindmap.'),
       robots: 'noindex,nofollow',
     }
   }
@@ -117,14 +119,14 @@ export function applyRouteMetadata(metadata: RouteMetadata, pathname: string): v
       }
     : metadata
 
-  document.documentElement.lang = activeMetadata.language ?? 'vi'
+  document.documentElement.lang = activeMetadata.language ?? activeUiLocale()
   document.documentElement.dir = activeMetadata.language === 'ar' ? 'rtl' : 'ltr'
   document.title = activeMetadata.title
   setMeta(
     'meta[property="og:locale"]',
     'property',
     'og:locale',
-    homeCopy?.ogLocale ?? (canonicalPath === '/' ? 'en_US' : 'vi_VN'),
+    homeCopy?.ogLocale ?? (activeUiLocale() === 'vi' ? 'vi_VN' : 'en_US'),
   )
   setMeta('meta[name="description"]', 'name', 'description', activeMetadata.description)
   setMeta('meta[name="robots"]', 'name', 'robots', activeMetadata.robots)

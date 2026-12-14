@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import {
   useCallback,
   useEffect,
@@ -274,7 +275,7 @@ const SvgMapCanvas = forwardRef<MindMapHandle, SvgMapCanvasProps>(
         style={{ width: '100%', height: '100%', ...styleVars(style) }}
         tabIndex={0}
         role="group"
-        aria-label="Sơ đồ tư duy. Dùng Tab hoặc phím mũi tên để duyệt nhánh, Enter hoặc Space để chọn; phím + và − để phóng to thu nhỏ, phím 0 để vừa khung."
+        aria-label={t("Sơ đồ tư duy. Dùng Tab hoặc phím mũi tên để duyệt nhánh, Enter hoặc Space để chọn; phím + và − để phóng to thu nhỏ, phím 0 để vừa khung.")}
         onKeyDown={handleKeyDown}
         onDoubleClick={fit}
         onPointerDown={handlePointerDown}

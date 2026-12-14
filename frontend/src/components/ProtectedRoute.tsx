@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -8,7 +9,7 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
   const location = useLocation()
 
   if (status === 'loading') {
-    return <div className="route-loading">Đang kiểm tra phiên đăng nhập…</div>
+    return <div className="route-loading">{t("Đang kiểm tra phiên đăng nhập…")}</div>
   }
 
   if (status === 'anonymous') {

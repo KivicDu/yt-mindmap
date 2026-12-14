@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n'
 import './Skeleton.css'
 
 /**
@@ -6,7 +7,7 @@ import './Skeleton.css'
  */
 export function SkeletonList({
   rows = 3,
-  label = 'Đang tải…',
+  label = t("Đang tải…"),
 }: {
   rows?: number
   label?: string

@@ -1,3 +1,5 @@
+import { t } from '../../lib/i18n'
+import { uiDateLocale } from '../../lib/uiLocale'
 import { lazy, Suspense, useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import type { ChangeEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -65,7 +67,7 @@ import { contextLanguage } from '../../lib/entityContext'
 import { PlaybackClock } from '../../lib/playbackClock'
 import { PlaybackProgress, PlaybackTime } from '../../components/PlaybackTime'
 import {
-  DEFAULT_OUTPUT_LANGUAGE,
+  defaultOutputLanguage,
   OUTPUT_LANGUAGES,
   normalizeOutputLanguage,
   outputLanguageName,
@@ -140,7 +142,7 @@ interface AsrProgress {
 }
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8001'
-const DEFAULT_TITLE = 'Bài giảng'
+const defaultTitle = () => t("Bài giảng")
 const AUTO_UPDATE_SECONDS = 15
 const AUTOSAVE_SECONDS = 2.5
 
@@ -228,14 +230,14 @@ function App() {
   const [url, setUrl] = useState('')
   const [urlError, setUrlError] = useState('')
   const [videoId, setVideoId] = useState<string | null>(null)
-  const [mapTitle, setMapTitle] = useState(DEFAULT_TITLE)
+  const [mapTitle, setMapTitle] = useState(defaultTitle())
   const [nodeCount, setNodeCount] = useState(0)
   const [player, setPlayer] = useState<any>(null)
   const [isPlaying, setIsPlaying] = useState(false)
   const [playbackClock] = useState(() => new PlaybackClock())
   const [autoUpdate, setAutoUpdate] = useState(true)
   const [focusRecent, setFocusRecent] = useState(false)
-  const [status, setStatusState] = useState<Status>({ kind: 'idle', text: 'Sẵn sàng' })
+  const [status, setStatusState] = useState<Status>({ kind: 'idle', text: t("Sẵn sàng") })
   const [verification, setVerification] = useState<VerificationCounts | null>(null)
   const [generator, setGenerator] = useState<Generator | null>(null)
   const [evidenceOpen, setEvidenceOpen] = useState(false)
@@ -243,7 +245,7 @@ function App() {
   const [transcriptLang, setTranscriptLang] = useState<string | null>(null)
   // What the learner wants to study in. Independent of the caption track.
   const [outputLanguage, setOutputLanguage] = useState<string | null>(
-    () => readStoredOutputLanguage() ?? DEFAULT_OUTPUT_LANGUAGE,
+    () => readStoredOutputLanguage() ?? defaultOutputLanguage(),
   )
   const [outputLanguageBusy, setOutputLanguageBusy] = useState(false)
   const [transcriptSource, setTranscriptSource] = useState<TranscriptSource>(undefined)
@@ -333,7 +335,7 @@ function App() {
   const sessionIdRef = useRef<string | null>(null)
   const requestUpdateRef = useRef<(atTime?: number) => Promise<void>>(async () => {})
   const nodesRef = useRef<MapNode[]>([])
-  const titleRef = useRef<string>(DEFAULT_TITLE)
+  const titleRef = useRef<string>(defaultTitle())
   const projectIdRef = useRef<string | null>(routeProjectId ?? null)
   const saveRef = useRef<() => Promise<boolean>>(async () => false)
   const languagesLoadedRef = useRef(false)
@@ -381,7 +383,7 @@ function App() {
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node
       if (!(target instanceof Element)) { setChaptersOpen(false); return }
-      if (target.closest('.lecture-chapters') || target.closest('[aria-label^="Danh sách chương"]')) return
+      if (target.closest('.lecture-chapters') || target.closest('.chapter-rail')) return
       setChaptersOpen(false)
     }
     document.addEventListener('pointerdown', onPointerDown)
@@ -578,12 +580,12 @@ function App() {
       toast.show({
         message:
           seconds > 0 || selectedNodeId
-            ? 'Đã sao chép link tới thời điểm và nhánh này'
-            : 'Đã sao chép link dự án',
+            ? t("Đã sao chép link tới thời điểm và nhánh này")
+            : t("Đã sao chép link dự án"),
         tone: 'success',
       })
     } catch {
-      toast.show({ message: 'Không sao chép được link. Hãy kiểm tra quyền clipboard.', tone: 'error' })
+      toast.show({ message: t("Không sao chép được link. Hãy kiểm tra quyền clipboard."), tone: 'error' })
     }
   }, [playbackClock, selectedNodeId, toast])
 
@@ -642,7 +644,7 @@ function App() {
     shareSlugRef.current =
       typeof data.share_slug === 'string' && data.share_slug ? data.share_slug : null
 
-    const resolvedTitle = data.title || vid || DEFAULT_TITLE
+    const resolvedTitle = data.title || vid || defaultTitle()
     titleRef.current = resolvedTitle
     setMapTitle(resolvedTitle)
 
@@ -661,8 +663,8 @@ function App() {
     lastTriggerRef.current = Number(data.consumed_until || 0)
     setConsumedUntil(Number(data.consumed_until || 0))
 
-    const suffix = data.cached ? ' — khôi phục từ bộ nhớ đệm' : ''
-    setStatus(`${label}${suffix} · ${data.transcript?.length || 0} mục phụ đề`, 'ok')
+    const suffix = data.cached ? t(" — khôi phục từ bộ nhớ đệm") : ''
+    setStatus(t("{0}{1} · {2} mục phụ đề", { 0: label, 1: suffix, 2: data.transcript?.length || 0 }), 'ok')
 
     // A cached or saved session carries the provenance of the map it restores.
     if (data.generator === 'local' || data.generator === 'gemini') {
@@ -706,7 +708,7 @@ function App() {
         if (body.status === 'ready' && body.session) {
           stopAsrPolling()
           setIsLoading(false)
-          applyLoadResult(body.session, id, 'Đã nghe audio')
+          applyLoadResult(body.session, id, t("Đã nghe audio"))
           return
         }
         if (body.status === 'failed') {
@@ -720,7 +722,7 @@ function App() {
         if (body.status === 'cancelled') {
           stopAsrPolling()
           setIsLoading(false)
-          setStatus('Đã huỷ lượt nghe audio', 'idle')
+          setStatus(t("Đã huỷ lượt nghe audio"), 'idle')
           return
         }
         setAsrProgress({
@@ -734,8 +736,8 @@ function App() {
         if (token !== loadTokenRef.current) return
         stopAsrPolling()
         setIsLoading(false)
-        setStatus('Không kiểm tra được tiến trình nghe audio', 'error')
-        setUrlError('Thử tải lại trang, hoặc tải file .srt/.vtt bên dưới.')
+        setStatus(t("Không kiểm tra được tiến trình nghe audio"), 'error')
+        setUrlError(t("Thử tải lại trang, hoặc tải file .srt/.vtt bên dưới."))
         console.warn('[asr]', error)
       }
     }
@@ -754,7 +756,7 @@ function App() {
     }
     if (token === loadTokenRef.current) {
       setIsLoading(false)
-      setStatus('Đã huỷ lượt nghe audio', 'idle')
+      setStatus(t("Đã huỷ lượt nghe audio"), 'idle')
       setUrlError('')
     }
   }
@@ -779,7 +781,7 @@ function App() {
       maxSeconds: result.maxSeconds,
     })
     setUrlError('')
-    setStatus('IVAN đang nghe audio để tạo phụ đề…', 'busy')
+    setStatus(t("IVAN đang nghe audio để tạo phụ đề…"), 'busy')
     pollAsrJob(result.jobId, id || result.videoId, result.maxSeconds, token)
   }
 
@@ -789,9 +791,9 @@ function App() {
       const result = await fetchTranscript(
         projectIdRef.current ? { projectId: projectIdRef.current } : { url },
       )
-      applyTranscriptResult(result, videoId, 'Đã khôi phục phiên làm việc', loadTokenRef.current)
+      applyTranscriptResult(result, videoId, t("Đã khôi phục phiên làm việc"), loadTokenRef.current)
     } catch (e: any) {
-      setStatus(`Không khôi phục được phiên: ${e.message}`, 'error')
+      setStatus(t("Không khôi phục được phiên: {0}", { 0: e.message }), 'error')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, videoId, setStatus])
@@ -848,7 +850,7 @@ function App() {
     body.map_layout = styleRef.current.layout
 
     const response = await authedFetch('/transcript', 'POST', body)
-    if (!response.ok) throw await requestError(response, 'Không thể tải phụ đề')
+    if (!response.ok) throw await requestError(response, t("Không thể tải phụ đề"))
     const data: any = await response.json()
     if (response.status === 202 && data?.status === 'asr_queued' && data.job_id) {
       return {
@@ -902,8 +904,8 @@ function App() {
     setSavedAt(null)
     setSaveState('idle')
     if (routeProjectId) navigate('/app', { replace: true })
-    titleRef.current = DEFAULT_TITLE
-    setMapTitle(DEFAULT_TITLE)
+    titleRef.current = defaultTitle()
+    setMapTitle(defaultTitle())
     applyNodes([], false)
     setEditor(null)
     playbackClock.set(0, true)
@@ -911,7 +913,7 @@ function App() {
     lastTriggerRef.current = 0
     setIsLoading(true)
     setUrlError('')
-    setStatus('Đang tải phụ đề…', 'busy')
+    setStatus(t("Đang tải phụ đề…"), 'busy')
 
     void fetch(
       `${API_BASE}/video-info?url=${encodeURIComponent(watchUrl(id))}`,
@@ -935,7 +937,7 @@ function App() {
         url: watchUrl(id),
         outputLanguage: outputLanguageRef.current,
       })
-      applyTranscriptResult(result, id, 'Đã tải phụ đề', token)
+      applyTranscriptResult(result, id, t("Đã tải phụ đề"), token)
     } catch (error: unknown) {
       if (token === loadTokenRef.current) {
         const code = error instanceof RequestError ? error.code : undefined
@@ -958,15 +960,15 @@ function App() {
     }
     const trimmed = (nextUrl ?? url).trim()
     if (!trimmed) {
-      setUrlError('Dán link YouTube trước đã.')
-      setStatus('Chưa có link để tải', 'error')
+      setUrlError(t("Dán link YouTube trước đã."))
+      setStatus(t("Chưa có link để tải"), 'error')
       urlInputRef.current?.focus()
       return
     }
     const id = extractVideoId(trimmed)
     if (!id) {
-      setUrlError('Link chưa đúng dạng. Ví dụ: https://www.youtube.com/watch?v=…')
-      setStatus('Link YouTube không hợp lệ', 'error')
+      setUrlError(t("Link chưa đúng dạng. Ví dụ: https://www.youtube.com/watch?v=…"))
+      setStatus(t("Link YouTube không hợp lệ"), 'error')
       urlInputRef.current?.focus()
       return
     }
@@ -979,7 +981,7 @@ function App() {
     const token = ++loadTokenRef.current
     setIsLoading(true)
     setUrlError('')
-    setStatus(`Đang đọc ${file.name}…`, 'busy')
+    setStatus(t("Đang đọc {0}…", { 0: file.name }), 'busy')
     try {
       const text = await file.text()
       const result = await fetchTranscript({ url, fileContent: text })
@@ -989,7 +991,7 @@ function App() {
         // app cannot know what the file's video looks like, so it keeps no
         // player id and must not inherit the previously loaded video.
         const uploadedId = result.data.video_id || ''
-        applyLoadResult(result.data, uploadedId, 'Đã tải phụ đề từ file')
+        applyLoadResult(result.data, uploadedId, t("Đã tải phụ đề từ file"))
         setVideoId(uploadedId || null)
         setUrl('')
         if (!uploadedId) {
@@ -1001,7 +1003,7 @@ function App() {
       setEditor(null)
     } catch (e: any) {
       if (token === loadTokenRef.current) {
-        setStatus(`Không đọc được file: ${e.message}`, 'error')
+        setStatus(t("Không đọc được file: {0}", { 0: e.message }), 'error')
       }
     } finally {
       if (token === loadTokenRef.current) setIsLoading(false)
@@ -1016,10 +1018,10 @@ function App() {
     setIsLoading(true)
     setUrlError('')
     setUrl(draft.url)
-    setStatus('Đang khôi phục bản nháp…', 'busy')
+    setStatus(t("Đang khôi phục bản nháp…"), 'busy')
     const draftLanguage =
       draft.outputLanguage === undefined
-        ? readStoredOutputLanguage() ?? DEFAULT_OUTPUT_LANGUAGE
+        ? readStoredOutputLanguage() ?? defaultOutputLanguage()
         : draft.outputLanguage
     setOutputLanguage(draftLanguage)
     outputLanguageRef.current = draftLanguage
@@ -1054,7 +1056,7 @@ function App() {
       applyTranscriptResult(
         result,
         id || '',
-        'Đã khôi phục bản nháp trong trình duyệt',
+        t("Đã khôi phục bản nháp trong trình duyệt"),
         token,
       )
       setPendingDraft(null)
@@ -1083,9 +1085,9 @@ function App() {
     const saved = await saveNow({ title: draftTitle, promote: true })
     if (saved) {
       setSaveDialog(false)
-      setStatus('Đã lưu dự án vào tài khoản', 'ok')
+      setStatus(t("Đã lưu dự án vào tài khoản"), 'ok')
     } else {
-      setStatus('Chưa lưu được dự án — kiểm tra kết nối rồi thử lại', 'error')
+      setStatus(t("Chưa lưu được dự án — kiểm tra kết nối rồi thử lại"), 'error')
     }
   }
 
@@ -1101,7 +1103,7 @@ function App() {
     const token = ++loadTokenRef.current
     setIsLoading(true)
     setUrlError('')
-    setStatus('Đang mở dự án…', 'busy')
+    setStatus(t("Đang mở dự án…"), 'busy')
     setProjectId(routeProjectId)
     projectIdRef.current = routeProjectId
     setIsDraft(false)
@@ -1112,7 +1114,7 @@ function App() {
         if (token !== loadTokenRef.current) return
         if (result.kind !== 'session') return
         const data = result.data
-        applyLoadResult(data, data.video_id || '', 'Đã mở dự án')
+        applyLoadResult(data, data.video_id || '', t("Đã mở dự án"))
         setVideoId(data.video_id || null)
         setUrl(data.video_id ? watchUrl(data.video_id) : '')
         setSavedAt(new Date())
@@ -1120,11 +1122,11 @@ function App() {
       .catch((error: unknown) => {
         if (token !== loadTokenRef.current) return
         const code = error instanceof RequestError ? error.code : undefined
-        setStatus('Không mở được dự án', 'error')
+        setStatus(t("Không mở được dự án"), 'error')
         setUrlError(
           code === 'project_not_found'
-            ? 'Dự án không tồn tại hoặc bạn không có quyền mở.'
-            : 'Không mở được dự án đã lưu.',
+            ? t("Dự án không tồn tại hoặc bạn không có quyền mở.")
+            : t("Không mở được dự án đã lưu."),
         )
       })
       .finally(() => {
@@ -1149,7 +1151,7 @@ function App() {
     setIsUpdating(true)
 
     try {
-      setStatus('Đang phân tích nội dung mới…', 'busy')
+      setStatus(t("Đang phân tích nội dung mới…"), 'busy')
       const response = await sessionRequest('/update-map', 'POST', {
         video_id: videoId ?? '',
         last_time: time,
@@ -1164,12 +1166,12 @@ function App() {
         const code = typeof data?.detail === 'string' ? data.detail : detail?.code
         setStatus(
           code === 'project_read_only'
-            ? 'Dự án này chỉ cho phép xem'
+            ? t("Dự án này chỉ cho phép xem")
             : code === 'rate_limited'
-              ? 'Bạn thao tác quá nhanh — chờ một chút rồi thử lại'
+              ? t("Bạn thao tác quá nhanh — chờ một chút rồi thử lại")
               : code === 'ai_quota_exceeded'
-                ? 'Đã hết hạn mức AI hôm nay. Đăng nhập hoặc thử lại vào ngày mai.'
-                : 'Không cập nhật được sơ đồ',
+                ? t("Đã hết hạn mức AI hôm nay. Đăng nhập hoặc thử lại vào ngày mai.")
+                : t("Không cập nhật được sơ đồ"),
           'error',
         )
         return
@@ -1183,25 +1185,25 @@ function App() {
 
       if (data.session_lost || data.reason === 'session_lost') {
         if (!videoId) {
-          setStatus('Phiên đã hết hạn — hãy tải lại file phụ đề', 'error')
+          setStatus(t("Phiên đã hết hạn — hãy tải lại file phụ đề"), 'error')
           return
         }
-        setStatus('Phiên đã hết hạn — đang khôi phục…', 'busy')
+        setStatus(t("Phiên đã hết hạn — đang khôi phục…"), 'busy')
         await recreateSession()
         return
       }
 
       if (data.reason === 'busy') {
-        setStatus('Người khác đang cập nhật sơ đồ…', 'idle')
+        setStatus(t("Người khác đang cập nhật sơ đồ…"), 'idle')
         return
       }
 
       if (data.should_update && data.diff && Array.isArray(data.diff.nodes) && mindmapRef.current) {
         applyNodes(data.diff.nodes, true)
-        setStatus('Đã thêm nhánh mới vào sơ đồ', 'ok')
+        setStatus(t("Đã thêm nhánh mới vào sơ đồ"), 'ok')
       } else {
         setStatus(
-          data.reason === 'no_new_content' ? 'Chưa có nội dung mới' : 'Đang chờ thêm nội dung',
+          data.reason === 'no_new_content' ? t("Chưa có nội dung mới") : t("Đang chờ thêm nội dung"),
           'idle',
         )
       }
@@ -1215,7 +1217,7 @@ function App() {
         setConsumedUntil(data.consumed_until)
       }
     } catch (e: any) {
-      setStatus(`Không cập nhật được: ${e.message}`, 'error')
+      setStatus(t("Không cập nhật được: {0}", { 0: e.message }), 'error')
     } finally {
       if (callSession === sessionIdRef.current) {
         isUpdatingRef.current = false
@@ -1239,7 +1241,7 @@ function App() {
       event.target.seekTo(linkedTime, true)
       currentTimeRef.current = linkedTime
       playbackClock.set(linkedTime, true)
-      setStatus(`Đã tua đến ${formatTime(linkedTime)} từ link`, 'idle')
+      setStatus(t("Đã tua đến {0} từ link", { 0: formatTime(linkedTime) }), 'idle')
     }
   }
 
@@ -1256,7 +1258,7 @@ function App() {
       player.seekTo(seconds, true)
       currentTimeRef.current = seconds
       playbackClock.set(seconds, true)
-      setStatus(`Đã tua đến ${formatTime(seconds)}`, 'idle')
+      setStatus(t("Đã tua đến {0}", { 0: formatTime(seconds) }), 'idle')
     },
     [player, playbackClock, setStatus],
   )
@@ -1290,7 +1292,7 @@ function App() {
     if (!session || languageBusy) return
     setLanguageBusy(true)
     setLanguagesError('')
-    setStatus('Đang đổi ngôn ngữ phụ đề…', 'busy')
+    setStatus(t("Đang đổi ngôn ngữ phụ đề…"), 'busy')
     try {
       const response = await sessionRequest('/transcript', 'POST', {
         session_id: session,
@@ -1304,17 +1306,17 @@ function App() {
           detail && typeof detail === 'object' ? detail.code : typeof detail === 'string' ? detail : undefined
         setStatus(
           detailCode === 'project_read_only'
-            ? 'Dự án này chỉ cho phép xem'
-            : 'Không đổi được ngôn ngữ phụ đề',
+            ? t("Dự án này chỉ cho phép xem")
+            : t("Không đổi được ngôn ngữ phụ đề"),
           'error',
         )
         return
       }
       if (Array.isArray(data.transcript)) setTranscript(data.transcript)
       setTranscriptLang(typeof data.language === 'string' ? data.language : code)
-      setStatus(`Đã đổi phụ đề sang ${data.language || code}`, 'ok')
+      setStatus(t("Đã đổi phụ đề sang {0}", { 0: data.language || code }), 'ok')
     } catch (error: any) {
-      setStatus(`Không đổi được ngôn ngữ: ${error.message}`, 'error')
+      setStatus(t("Không đổi được ngôn ngữ: {0}", { 0: error.message }), 'error')
     } finally {
       setLanguageBusy(false)
     }
@@ -1326,7 +1328,7 @@ function App() {
     const code = raw === '' ? null : normalizeOutputLanguage(raw)
     if (!session || outputLanguageBusy || code === outputLanguageRef.current) return
     setOutputLanguageBusy(true)
-    setStatus('Đang đổi ngôn ngữ sơ đồ…', 'busy')
+    setStatus(t("Đang đổi ngôn ngữ sơ đồ…"), 'busy')
     try {
       const response = await sessionRequest('/output-language', 'POST', {
         session_id: session,
@@ -1341,10 +1343,10 @@ function App() {
           detail && typeof detail === 'object' ? detail.code : typeof detail === 'string' ? detail : undefined
         const message =
           detailCode === 'rebuild_required'
-            ? 'Đổi về theo phụ đề cần tạo lại sơ đồ trước.'
+            ? t("Đổi về theo phụ đề cần tạo lại sơ đồ trước.")
             : detailCode === 'project_read_only'
-              ? 'Dự án này chỉ cho phép xem'
-              : 'Không đổi được ngôn ngữ sơ đồ'
+              ? t("Dự án này chỉ cho phép xem")
+              : t("Không đổi được ngôn ngữ sơ đồ")
         setStatus(message, 'error')
         return
       }
@@ -1355,12 +1357,12 @@ function App() {
       storeOutputLanguage(code)
       setStatus(
         data.translated
-          ? `Đã dịch sơ đồ sang ${outputLanguageName(code)}`
-          : `Sơ đồ sẽ tạo bằng ${outputLanguageName(code)}`,
+          ? t("Đã dịch sơ đồ sang {0}", { 0: outputLanguageName(code) })
+          : t("Sơ đồ sẽ tạo bằng {0}", { 0: outputLanguageName(code) }),
         'ok',
       )
     } catch (error: any) {
-      setStatus(`Không đổi được ngôn ngữ sơ đồ: ${error.message}`, 'error')
+      setStatus(t("Không đổi được ngôn ngữ sơ đồ: {0}", { 0: error.message }), 'error')
     } finally {
       setOutputLanguageBusy(false)
     }
@@ -1381,7 +1383,7 @@ function App() {
       const message =
         error instanceof TranscriptLanguagesError
           ? transcriptErrorMessage(error.code)
-          : 'Không tải được phụ đề song ngữ.'
+          : t("Không tải được phụ đề song ngữ.")
       setSecondaryEntries([])
       setSecondaryError(message)
     } finally {
@@ -1401,17 +1403,17 @@ function App() {
     if (candidate) {
       await loadSecondary(candidate.code)
     } else if (items.length > 0) {
-      setSecondaryError('Video chỉ có một track phụ đề, chưa thể hiện song ngữ.')
+      setSecondaryError(t("Video chỉ có một track phụ đề, chưa thể hiện song ngữ."))
     }
   }
 
   const handleExport = async (format: ExportFormat) => {
     if (nodeCount === 0) {
-      setStatus('Chưa có nội dung để xuất — hãy tạo sơ đồ trước', 'idle')
+      setStatus(t("Chưa có nội dung để xuất — hãy tạo sơ đồ trước"), 'idle')
       return
     }
     setExporting(format)
-    setStatus(`Đang xuất ${format.toUpperCase()}…`, 'busy')
+    setStatus(t("Đang xuất {0}…", { 0: format.toUpperCase() }), 'busy')
     try {
       await exportMap(format, {
         title: mapTitle,
@@ -1419,9 +1421,9 @@ function App() {
         svg: mindmapRef.current?.getSvg() ?? null,
         bounds: mindmapRef.current?.getBounds() ?? null,
       })
-      setStatus(`Đã xuất ${format.toUpperCase()}`, 'ok')
+      setStatus(t("Đã xuất {0}", { 0: format.toUpperCase() }), 'ok')
     } catch (error: any) {
-      setStatus(error?.message || 'Không xuất được sơ đồ', 'error')
+      setStatus(error?.message || t("Không xuất được sơ đồ"), 'error')
     } finally {
       setExporting(null)
     }
@@ -1437,25 +1439,25 @@ function App() {
     const session = sessionIdRef.current
     if (!session || rebuilding) return
     setRebuilding(true)
-    if (offer) setStatus('Đang tạo lại nội dung…', 'busy')
+    if (offer) setStatus(t("Đang tạo lại nội dung…"), 'busy')
     try {
       const data = await postJson(
         `/session/${session}/restructure`,
         { map_layout: mode },
-        'Không tạo lại được nội dung',
+        t("Không tạo lại được nội dung"),
       )
       if (Array.isArray(data.nodes)) applyNodes(data.nodes, false)
       const applied: ContentMode = isContentMode(data.map_mode) ? data.map_mode : mode
       setBuiltMode(applied)
       setRebuildOffer(null)
       if (offer) {
-        setStatus(`Đã tạo lại nội dung theo kiểu ${MODE_LABELS[applied]}`, 'ok')
+        setStatus(t("Đã tạo lại nội dung theo kiểu {0}", { 0: MODE_LABELS[applied] }), 'ok')
         // Persist the rewritten tree so reopening the project shows it.
         void saveRef.current()
       }
     } catch (error: any) {
       // The map is untouched server-side, so only the message is lost.
-      setStatus(error?.message || 'Không tạo lại được nội dung', 'error')
+      setStatus(error?.message || t("Không tạo lại được nội dung"), 'error')
     } finally {
       setRebuilding(false)
     }
@@ -1495,11 +1497,11 @@ function App() {
           map_palette: style.palette,
         })
       } catch {
-        setStatus('Đã đổi kiểu sơ đồ, nhưng chưa lưu được vào dự án', 'error')
+        setStatus(t("Đã đổi kiểu sơ đồ, nhưng chưa lưu được vào dự án"), 'error')
         return
       }
     }
-    setStatus('Đã đổi kiểu sơ đồ', 'ok')
+    setStatus(t("Đã đổi kiểu sơ đồ"), 'ok')
   }
 
   const loadVersions = useCallback(async () => {
@@ -1511,7 +1513,7 @@ function App() {
       const data = await listProjectVersions(id)
       setVersions(data.items)
     } catch {
-      setVersionsError('Không tải được lịch sử phiên bản.')
+      setVersionsError(t("Không tải được lịch sử phiên bản."))
     } finally {
       setVersionsLoading(false)
     }
@@ -1540,7 +1542,7 @@ function App() {
     const id = projectIdRef.current
     if (!id || restoringVersion) return
     setRestoringVersion(version.id)
-    setStatus('Đang khôi phục phiên bản…', 'busy')
+    setStatus(t("Đang khôi phục phiên bản…"), 'busy')
     try {
       const data = await restoreProjectVersion(id, version.id)
       applyNodes(data.nodes, false)
@@ -1549,12 +1551,12 @@ function App() {
       setMapTitle(data.title)
       setConsumedUntil(Number(data.consumed_until || 0))
       lastTriggerRef.current = Number(data.consumed_until || 0)
-      setStatus('Đã khôi phục phiên bản sơ đồ', 'ok')
-      toast.show({ message: 'Đã khôi phục phiên bản sơ đồ', tone: 'success' })
+      setStatus(t("Đã khôi phục phiên bản sơ đồ"), 'ok')
+      toast.show({ message: t("Đã khôi phục phiên bản sơ đồ"), tone: 'success' })
       await loadVersions()
     } catch {
-      setStatus('Không khôi phục được phiên bản', 'error')
-      toast.show({ message: 'Không khôi phục được phiên bản', tone: 'error' })
+      setStatus(t("Không khôi phục được phiên bản"), 'error')
+      toast.show({ message: t("Không khôi phục được phiên bản"), tone: 'error' })
     } finally {
       setRestoringVersion(null)
     }
@@ -1564,13 +1566,13 @@ function App() {
     const YT = (window as any).YT
     if (event.data === YT.PlayerState.PLAYING) {
       setIsPlaying(true)
-      setStatus('Đang phát', 'ok')
+      setStatus(t("Đang phát"), 'ok')
     } else if (event.data === YT.PlayerState.PAUSED) {
       setIsPlaying(false)
-      setStatus('Tạm dừng', 'idle')
+      setStatus(t("Tạm dừng"), 'idle')
     } else if (event.data === YT.PlayerState.ENDED) {
       setIsPlaying(false)
-      setStatus('Đã phát xong', 'idle')
+      setStatus(t("Đã phát xong"), 'idle')
     }
   }
 
@@ -1730,11 +1732,11 @@ function App() {
     async (patch: Record<string, unknown>) => {
       const session = sessionIdRef.current
       if (!session) {
-        setStatus('Hãy tải video trước khi chỉnh sửa node', 'error')
+        setStatus(t("Hãy tải video trước khi chỉnh sửa node"), 'error')
         return null
       }
       if (!canEdit) {
-        setStatus('Dự án này chỉ cho phép xem', 'error')
+        setStatus(t("Dự án này chỉ cho phép xem"), 'error')
         return null
       }
       try {
@@ -1746,12 +1748,12 @@ function App() {
         if (!response.ok) {
           const code = data?.detail?.code
           if (data.detail === 'session_lost') {
-            setStatus('Phiên đã hết hạn — đang khôi phục…', 'busy')
+            setStatus(t("Phiên đã hết hạn — đang khôi phục…"), 'busy')
             await recreateSession()
           } else if (code === 'project_read_only') {
-            setStatus('Dự án này chỉ cho phép xem', 'error')
+            setStatus(t("Dự án này chỉ cho phép xem"), 'error')
           } else {
-            setStatus(`Chỉnh sửa thất bại: ${data.detail || 'lỗi không rõ'}`, 'error')
+            setStatus(t("Chỉnh sửa thất bại: {0}", { 0: data.detail || 'lỗi không rõ' }), 'error')
           }
           return null
         }
@@ -1760,7 +1762,7 @@ function App() {
         applyNodes(data.nodes, false)
         return data
       } catch (e: any) {
-        setStatus(`Không chỉnh sửa được: ${e.message}`, 'error')
+        setStatus(t("Không chỉnh sửa được: {0}", { 0: e.message }), 'error')
         return null
       }
     },
@@ -1771,7 +1773,7 @@ function App() {
     if (!editor) return
     const label = editor.label.trim()
     if (!label) {
-      setStatus('Node cần có nhãn', 'error')
+      setStatus(t("Node cần có nhãn"), 'error')
       return
     }
     setIsSaving(true)
@@ -1784,7 +1786,7 @@ function App() {
           note: data.node.note || '',
           pinned: Boolean(data.node.pinned),
         })
-        setStatus('Đã lưu node', 'ok')
+        setStatus(t("Đã lưu node"), 'ok')
       }
     } finally {
       setIsSaving(false)
@@ -1799,7 +1801,7 @@ function App() {
           ? { ...prev, pinned: Boolean(data.node.pinned) }
           : prev,
       )
-      setStatus(data.node.pinned ? 'Đã ghim node' : 'Đã bỏ ghim node', 'ok')
+      setStatus(data.node.pinned ? t("Đã ghim node") : t("Đã bỏ ghim node"), 'ok')
     }
   }, [patchNode, setStatus])
 
@@ -1822,7 +1824,7 @@ function App() {
       if (isPlaying) player.pauseVideo()
       else player.playVideo()
     } catch {
-      setStatus('Không điều khiển được video', 'error')
+      setStatus(t("Không điều khiển được video"), 'error')
     }
   }, [player, isPlaying, setStatus])
 
@@ -1912,7 +1914,7 @@ function App() {
       } else if (action === 'fit-map') {
         event.preventDefault()
         mindmapRef.current?.fit()
-        setStatus('Đã thu sơ đồ vừa khung', 'idle')
+        setStatus(t("Đã thu sơ đồ vừa khung"), 'idle')
       } else if (action === 'tab-session') {
         event.preventDefault()
         openTools('session')
@@ -1958,11 +1960,11 @@ function App() {
   return (
     <div className="app-shell">
       <a className="skip-link" href="#workspace-main">
-        Bỏ qua tới nội dung chính
+        {t("Bỏ qua tới nội dung chính")}
       </a>
       <header className="app-topbar">
         <div className="app-topbar__row">
-          <Link className="app-brand" to="/" aria-label="yt-mindmap — về trang chủ">
+          <Link className="app-brand" to="/" aria-label={t("yt-mindmap — về trang chủ")}>
             <img className="app-brand__mark" src="/yt-mindmap-icon.png" alt="" aria-hidden="true" />
             <span className="app-brand__text">yt-mindmap</span>
           </Link>
@@ -1987,7 +1989,7 @@ function App() {
             accept=".srt,.vtt"
             className="sr-only"
             tabIndex={-1}
-            aria-label="Tải file phụ đề .srt hoặc .vtt"
+            aria-label={t("Tải file phụ đề .srt hoặc .vtt")}
             onChange={handleTranscriptUpload}
           />
 
@@ -1997,9 +1999,9 @@ function App() {
                 {role && role !== 'owner' && (
                   <span
                     className={`app-role app-role--${role}`}
-                    title={ownerName ? `Dự án của ${ownerName}` : undefined}
+                    title={ownerName ? t("Dự án của {0}", { 0: ownerName }) : undefined}
                   >
-                    {role === 'editor' ? 'Cộng tác' : 'Chỉ xem'}
+                    {role === 'editor' ? t("Cộng tác") : t("Chỉ xem")}
                   </span>
                 )}
                 {canEdit ? (
@@ -2010,19 +2012,19 @@ function App() {
                       onClick={openSaveDialog}
                       disabled={saveState === 'saving'}
                     >
-                      {saveState === 'saving' ? 'Đang lưu…' : 'Lưu dự án'}
+                      {saveState === 'saving' ? t("Đang lưu…") : t("Lưu dự án")}
                     </button>
                   ) : sessionId ? (
                     <span
                       className={`app-save app-save--${saveState}`}
-                      title={savedAt ? `Lưu lúc ${savedAt.toLocaleTimeString('vi-VN')}` : undefined}
+                      title={savedAt ? t("Lưu lúc {0}", { 0: savedAt.toLocaleTimeString(uiDateLocale()) }) : undefined}
                     >
                       <span className="app-save__dot" aria-hidden="true" />
                       {saveState === 'saving'
-                        ? 'Đang lưu…'
+                        ? t("Đang lưu…")
                         : saveState === 'error'
-                          ? 'Chưa lưu được'
-                          : 'Đã lưu'}
+                          ? t("Chưa lưu được")
+                          : t("Đã lưu")}
                     </span>
                   ) : null
                 ) : null}
@@ -2032,7 +2034,7 @@ function App() {
               </>
             ) : (
               <Link className="btn btn--ghost btn--sm" to="/login">
-                Đăng nhập
+                {t("Đăng nhập")}
               </Link>
             )}
 
@@ -2041,10 +2043,10 @@ function App() {
               <button
                 className="btn btn--icon btn--sm"
                 type="button"
-                aria-label="Tuỳ chọn khác"
+                aria-label={t("Tuỳ chọn khác")}
                 aria-haspopup="menu"
                 aria-expanded={moreOpen}
-                title="Tuỳ chọn khác"
+                title={t("Tuỳ chọn khác")}
                 onClick={() => setMoreOpen((value) => !value)}
               >
                 <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -2054,10 +2056,10 @@ function App() {
                 </svg>
               </button>
               {moreOpen && (
-                <div className="topbar-menu" role="menu" aria-label="Tuỳ chọn khác">
+                <div className="topbar-menu" role="menu" aria-label={t("Tuỳ chọn khác")}>
                   <div className="topbar-menu__row">
-                    <span className="topbar-menu__label">Bảng màu</span>
-                    <PaletteSelect label="Bảng màu" />
+                    <span className="topbar-menu__label">{t("Bảng màu")}</span>
+                    <PaletteSelect label={t("Bảng màu")} />
                   </div>
                   <button
                     className="topbar-menu__item"
@@ -2068,7 +2070,7 @@ function App() {
                       setShowHelp(true)
                     }}
                   >
-                    <span>Phím tắt</span>
+                    <span>{t("Phím tắt")}</span>
                     <kbd aria-hidden="true">?</kbd>
                   </button>
                 </div>
@@ -2080,13 +2082,13 @@ function App() {
         {pendingDraft && (
           <div className="draft-banner" role="status">
             <span className="draft-banner__text">
-              Có bản nháp trong trình duyệt: <strong>{pendingDraft.title}</strong>
+              {t("Có bản nháp trong trình duyệt:")} <strong>{pendingDraft.title}</strong>
             </span>
             <button className="btn btn--ghost btn--sm" type="button" onClick={() => void restoreDraft()}>
-              Khôi phục
+              {t("Khôi phục")}
             </button>
             <button className="btn btn--ghost btn--sm" type="button" onClick={discardDraft}>
-              Bỏ
+              {t("Bỏ")}
             </button>
           </div>
         )}
@@ -2100,7 +2102,7 @@ function App() {
             }}
           >
             <label className="save-dialog__label" htmlFor="project-title">
-              Tên dự án
+              {t("Tên dự án")}
             </label>
             <input
               id="project-title"
@@ -2115,14 +2117,14 @@ function App() {
               type="submit"
               disabled={!draftTitle.trim() || saveState === 'saving'}
             >
-              {saveState === 'saving' ? 'Đang lưu…' : 'Lưu'}
+              {saveState === 'saving' ? t("Đang lưu…") : t("Lưu")}
             </button>
             <button
               className="btn btn--ghost btn--sm"
               type="button"
               onClick={() => setSaveDialog(false)}
             >
-              Huỷ
+              {t("Huỷ")}
             </button>
           </form>
         )}
@@ -2130,7 +2132,7 @@ function App() {
         {rebuildOffer && (
           <div className="rebuild-bar" role="status">
             <span className="rebuild-bar__text">
-              Đã đổi cách vẽ. Nội dung vẫn được tạo theo kiểu{' '}
+              {t("Đã đổi cách vẽ. Nội dung vẫn được tạo theo kiểu")}{' '}
               <strong>{MODE_LABELS[builtMode]}</strong>.
             </span>
             <span className="rebuild-bar__actions">
@@ -2141,8 +2143,8 @@ function App() {
                 onClick={() => void adoptMode(rebuildOffer, true)}
               >
                 {rebuilding
-                  ? 'Đang tạo lại…'
-                  : `Tạo lại theo kiểu ${MODE_LABELS[rebuildOffer]}`}
+                  ? t("Đang tạo lại…")
+                  : t("Tạo lại theo kiểu {0}", { 0: MODE_LABELS[rebuildOffer] })}
               </button>
               <button
                 type="button"
@@ -2150,7 +2152,7 @@ function App() {
                 disabled={rebuilding}
                 onClick={() => setRebuildOffer(null)}
               >
-                Để sau
+                {t("Để sau")}
               </button>
             </span>
           </div>
@@ -2166,12 +2168,12 @@ function App() {
       </header>
 
       <main className="workspace" id="workspace-main" tabIndex={-1}>
-        <section className="panel panel--player" aria-label="Bài giảng">
+        <section className="panel panel--player" aria-label={t("Bài giảng")}>
           <header className="panel__head panel__head--lecture">
             <div className="panel__heading">
-              <p className="panel__title">Bài giảng</p>
+              <p className="panel__title">{t("Bài giảng")}</p>
               <h2 className="lecture__title" title={videoId ? mapTitle : undefined}>
-                {videoId ? mapTitle : 'Chưa chọn bài giảng'}
+                {videoId ? mapTitle : t("Chưa chọn bài giảng")}
               </h2>
             </div>
             {chapters.length > 0 && (
@@ -2179,10 +2181,10 @@ function App() {
                 className="btn btn--ghost btn--sm"
                 type="button"
                 aria-expanded={chaptersOpen}
-                aria-label={`Danh sách chương (${chapters.length})`}
+                aria-label={t("Danh sách chương ({0})", { 0: chapters.length })}
                 onClick={() => setChaptersOpen((value) => !value)}
               >
-                Chương
+                {t("Chương")}
                 <span className="lecture__count" aria-hidden="true">
                   {chapters.length}
                 </span>
@@ -2210,10 +2212,9 @@ function App() {
                   <span className="player__empty-glyph" aria-hidden="true">
                     !
                   </span>
-                  <h3>Không thể phát trong trang này</h3>
+                  <h3>{t("Không thể phát trong trang này")}</h3>
                   <p>
-                    YouTube từ chối nhúng video này — có thể video để riêng tư, đã bị xoá,
-                    giới hạn độ tuổi/khu vực, hoặc chủ video đã tắt “Allow embedding”.
+                    {t("YouTube từ chối nhúng video này — có thể video để riêng tư, đã bị xoá, giới hạn độ tuổi/khu vực, hoặc chủ video đã tắt “Allow embedding”.")}
                   </p>
                   <a
                     className="btn btn--outline btn--sm"
@@ -2221,7 +2222,7 @@ function App() {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Mở trên YouTube
+                    {t("Mở trên YouTube")}
                   </a>
                 </div>
               ) : (
@@ -2239,7 +2240,7 @@ function App() {
                       <h3>{playbackError.title}</h3>
                       <p>{playbackError.message}</p>
                       <a href={watchUrl(videoId)} target="_blank" rel="noopener noreferrer">
-                        Mở trên YouTube
+                        {t("Mở trên YouTube")}
                       </a>
                     </div>
                   )}
@@ -2250,10 +2251,9 @@ function App() {
                 <span className="player__empty-glyph" aria-hidden="true">
                   ▶
                 </span>
-                <h3>Chưa có bài giảng</h3>
+                <h3>{t("Chưa có bài giảng")}</h3>
                 <p>
-                  Tìm trong các nguồn đã duyệt ở thanh trên, hoặc dán link đã duyệt. File
-                  .srt/.vtt chỉ dùng làm nội dung học, không có trình phát.
+                  {t("Tìm trong các nguồn đã duyệt ở thanh trên, hoặc dán link đã duyệt. File .srt/.vtt chỉ dùng làm nội dung học, không có trình phát.")}
                 </p>
               </div>
             )}
@@ -2273,12 +2273,12 @@ function App() {
           <div className="lecture__reserve" aria-hidden="true" />
         </section>
 
-        <section className="panel panel--canvas" aria-label="Sơ đồ tư duy">
+        <section className="panel panel--canvas" aria-label={t("Sơ đồ tư duy")}>
           <header className="panel__head panel__head--canvas">
             <div className="panel__heading">
-              <h2 className="panel__title">Sơ đồ tư duy</h2>
+              <h2 className="panel__title">{t("Sơ đồ tư duy")}</h2>
               <p className="panel__sub">
-                {nodeCount > 0 ? `${nodeCount} ý` : 'Sơ đồ sẽ hình thành khi video bắt đầu'}
+                {nodeCount > 0 ? t("{0} ý", { 0: nodeCount }) : t("Sơ đồ sẽ hình thành khi video bắt đầu")}
               </p>
             </div>
 
@@ -2302,16 +2302,16 @@ function App() {
                     />
                   </svg>
                 )}
-                {isUpdating ? 'Đang phân tích…' : 'Cập nhật'}
+                {isUpdating ? t("Đang phân tích…") : t("Cập nhật")}
               </button>
 
               <button
                 type="button"
                 className="btn btn--icon btn--sm"
-                aria-label="Tuỳ chọn sơ đồ"
+                aria-label={t("Tuỳ chọn sơ đồ")}
                 aria-haspopup="menu"
                 aria-expanded={canvasMenuOpen}
-                title="Tuỳ chọn sơ đồ"
+                title={t("Tuỳ chọn sơ đồ")}
                 onClick={() => setCanvasMenuOpen((value) => !value)}
               >
                 <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -2322,7 +2322,7 @@ function App() {
               </button>
 
               {canvasMenuOpen && (
-                <div className="canvas-menu" role="menu" aria-label="Tuỳ chọn sơ đồ">
+                <div className="canvas-menu" role="menu" aria-label={t("Tuỳ chọn sơ đồ")}>
                   <button
                     type="button"
                     role="menuitemcheckbox"
@@ -2331,7 +2331,7 @@ function App() {
                     disabled={!canEdit}
                     onClick={() => setAutoUpdate((value) => !value)}
                   >
-                    <span>Tự động cập nhật</span>
+                    <span>{t("Tự động cập nhật")}</span>
                     <span className="canvas-menu__check" aria-hidden="true">
                       {autoUpdate ? '✓' : ''}
                     </span>
@@ -2343,7 +2343,7 @@ function App() {
                     className="canvas-menu__item"
                     onClick={() => setFocusRecent((value) => !value)}
                   >
-                    <span>Chỉ hiện nhánh gần đây</span>
+                    <span>{t("Chỉ hiện nhánh gần đây")}</span>
                     <span className="canvas-menu__check" aria-hidden="true">
                       {focusRecent ? '✓' : ''}
                     </span>
@@ -2360,7 +2360,7 @@ function App() {
                       setStyleOpen(true)
                     }}
                   >
-                    <span>Kiểu sơ đồ…</span>
+                    <span>{t("Kiểu sơ đồ…")}</span>
                   </button>
                   <button
                     type="button"
@@ -2371,7 +2371,7 @@ function App() {
                       openTools('session')
                     }}
                   >
-                    <span>Tổng quan bài học</span>
+                    <span>{t("Tổng quan bài học")}</span>
                   </button>
                   <button
                     type="button"
@@ -2383,7 +2383,7 @@ function App() {
                       openTools('transcript')
                     }}
                   >
-                    <span>Phụ đề</span>
+                    <span>{t("Phụ đề")}</span>
                     {transcript.length > 0 && (
                       <span className="canvas-menu__hint">{transcript.length}</span>
                     )}
@@ -2398,11 +2398,11 @@ function App() {
                       openTools('history')
                     }}
                   >
-                    <span>Lịch sử phiên bản</span>
+                    <span>{t("Lịch sử phiên bản")}</span>
                   </button>
 
                   <span className="canvas-menu__divider" role="separator" />
-                  <p className="canvas-menu__label">Xuất sơ đồ</p>
+                  <p className="canvas-menu__label">{t("Xuất sơ đồ")}</p>
                   {(
                     [
                       ['svg', 'SVG'],
@@ -2432,22 +2432,22 @@ function App() {
 
           <div className="panel__body panel__body--canvas">
             {toolsOpen && (
-              <aside className="sheet sheet--tools" aria-label="Công cụ bài học">
+              <aside className="sheet sheet--tools" aria-label={t("Công cụ bài học")}>
                 <header className="sheet__head">
                   <div>
-                    <p className="sheet__eyebrow">Công cụ</p>
+                    <p className="sheet__eyebrow">{t("Công cụ")}</p>
                     <h2 className="sheet__title">
                       {detailTab === 'transcript'
-                        ? 'Phụ đề'
+                        ? t("Phụ đề")
                         : detailTab === 'history'
-                          ? 'Lịch sử phiên bản'
-                          : 'Tổng quan bài học'}
+                          ? t("Lịch sử phiên bản")
+                          : t("Tổng quan bài học")}
                     </h2>
                   </div>
                   <button
                     type="button"
                     className="btn btn--icon btn--sm"
-                    aria-label="Đóng công cụ"
+                    aria-label={t("Đóng công cụ")}
                     onClick={() => setToolsOpen(false)}
                   >
                     <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -2464,7 +2464,7 @@ function App() {
                 <div
                   className="detail-tabs"
                   role="tablist"
-                  aria-label="Nội dung phiên học"
+                  aria-label={t("Nội dung phiên học")}
                   onKeyDown={onTabKeyDown}
                 >
                   <button
@@ -2481,7 +2481,7 @@ function App() {
                     className={`detail-tabs__item${detailTab === 'session' ? ' is-active' : ''}`}
                     onClick={() => setDetailTab('session')}
                   >
-                    Tổng quan
+                    {t("Tổng quan")}
                   </button>
                   <button
                     id="detail-tab-transcript"
@@ -2497,7 +2497,7 @@ function App() {
                     className={`detail-tabs__item${detailTab === 'transcript' ? ' is-active' : ''}`}
                     onClick={() => setDetailTab('transcript')}
                   >
-                    Phụ đề
+                    {t("Phụ đề")}
                     {transcript.length > 0 && (
                       <span className="detail-tabs__count">{transcript.length}</span>
                     )}
@@ -2522,7 +2522,7 @@ function App() {
                       className={`detail-tabs__item${detailTab === 'history' ? ' is-active' : ''}`}
                       onClick={openHistory}
                     >
-                      Lịch sử
+                      {t("Lịch sử")}
                     </button>
                   )}
                 </div>
@@ -2558,8 +2558,7 @@ function App() {
                 ) : detailTab === 'history' ? (
                   <div className="version-history">
                     <p className="version-history__hint">
-                      Mỗi lần AI cập nhật hoặc bạn lưu đè sơ đồ, bản trước được giữ lại. Khôi
-                      phục sẽ tạo thêm một bản an toàn, nên bạn vẫn quay lại được.
+                      {t("Mỗi lần AI cập nhật hoặc bạn lưu đè sơ đồ, bản trước được giữ lại. Khôi phục sẽ tạo thêm một bản an toàn, nên bạn vẫn quay lại được.")}
                     </p>
 
                     {versionsError && (
@@ -2567,10 +2566,10 @@ function App() {
                     )}
 
                     {versionsLoading ? (
-                      <SkeletonList rows={3} label="Đang tải lịch sử…" />
+                      <SkeletonList rows={3} label={t("Đang tải lịch sử…")} />
                     ) : versions.length === 0 ? (
                       <p className="version-history__empty">
-                        Chưa có bản nào. Lịch sử bắt đầu từ lần cập nhật sơ đồ tiếp theo.
+                        {t("Chưa có bản nào. Lịch sử bắt đầu từ lần cập nhật sơ đồ tiếp theo.")}
                       </p>
                     ) : (
                       <ol className="version-list">
@@ -2581,9 +2580,9 @@ function App() {
                                 {formatWhen(version.created_at)}
                               </span>
                               <span className="version-item__meta">
-                                {version.node_count} nhánh
+                                {version.node_count} {t("nhánh")}
                                 {version.consumed_until > 0
-                                  ? ` · tới ${formatTime(version.consumed_until)}`
+                                  ? t(" · tới {0}", { 0: formatTime(version.consumed_until) })
                                   : ''}
                               </span>
                               {version.summary && (
@@ -2596,7 +2595,7 @@ function App() {
                               disabled={restoringVersion !== null}
                               onClick={() => void restoreVersion(version)}
                             >
-                              {restoringVersion === version.id ? 'Đang khôi phục…' : 'Khôi phục'}
+                              {restoringVersion === version.id ? t("Đang khôi phục…") : t("Khôi phục")}
                             </button>
                           </li>
                         ))}
@@ -2606,25 +2605,25 @@ function App() {
                 ) : (
                   <div className="session">
                     <div className="session__title">
-                      <span className="session__label">Chủ đề</span>
+                      <span className="session__label">{t("Chủ đề")}</span>
                       <strong>{mapTitle}</strong>
                     </div>
 
                     <label
                       className="session__output-language"
-                      title="Ngôn ngữ của sơ đồ, không phụ thuộc vào ngôn ngữ phụ đề"
+                      title={t("Ngôn ngữ của sơ đồ, không phụ thuộc vào ngôn ngữ phụ đề")}
                     >
-                      <span>Ngôn ngữ sơ đồ</span>
+                      <span>{t("Ngôn ngữ sơ đồ")}</span>
                       <select
-                        aria-label="Ngôn ngữ sơ đồ"
+                        aria-label={t("Ngôn ngữ sơ đồ")}
                         value={outputLanguage ?? ''}
                         disabled={!canEdit || !sessionId || outputLanguageBusy}
                         onChange={(event) => void changeOutputLanguage(event.target.value)}
                       >
-                        <option value="">Theo phụ đề</option>
+                        <option value="">{t("Theo phụ đề")}</option>
                         {OUTPUT_LANGUAGES.map((item) => (
                           <option key={item.code} value={item.code}>
-                            {item.name}
+                            {outputLanguageName(item.code)}
                           </option>
                         ))}
                       </select>
@@ -2632,19 +2631,19 @@ function App() {
 
                     {(generator || verification) && (
                       <div className="trust-card">
-                        <span className="trust-card__label">Nguồn sơ đồ</span>
+                        <span className="trust-card__label">{t("Nguồn sơ đồ")}</span>
                         <p>
                           {generator === 'local'
-                            ? 'Trích dẫn trực tiếp từ phụ đề, không gọi AI.'
+                            ? t("Trích dẫn trực tiếp từ phụ đề, không gọi AI.")
                             : generator === 'gemini'
-                              ? 'Do AI tạo, sau đó đối chiếu lại với phụ đề.'
-                              : 'Sơ đồ được tạo từ phụ đề bài giảng.'}
+                              ? t("Do AI tạo, sau đó đối chiếu lại với phụ đề.")
+                              : t("Sơ đồ được tạo từ phụ đề bài giảng.")}
                         </p>
                         {verification && verification.checked > 0 && (
                           <p className="trust-card__note">
-                            {verification.grounded} nhánh có trích dẫn phụ đề
+                            {verification.grounded} {t("nhánh có trích dẫn phụ đề")}
                             {verification.dropped + (verification.mode_dropped ?? 0) > 0
-                              ? ` · ${verification.dropped + (verification.mode_dropped ?? 0)} nhánh bị bỏ`
+                              ? t(" · {0} nhánh bị bỏ", { 0: verification.dropped + (verification.mode_dropped ?? 0) })
                               : ''}
                           </p>
                         )}
@@ -2652,8 +2651,8 @@ function App() {
                           <p className="trust-card__note">
                             {verification.mode_note ||
                               (verification.mode_status === 'quote_only'
-                                ? 'Đoạn này chỉ đủ bằng chứng cho dạng trích dẫn.'
-                                : 'Chưa đủ bằng chứng cho dạng tư duy này.')}
+                                ? t("Đoạn này chỉ đủ bằng chứng cho dạng trích dẫn.")
+                                : t("Chưa đủ bằng chứng cho dạng tư duy này."))}
                           </p>
                         )}
                       </div>
@@ -2661,12 +2660,12 @@ function App() {
 
                     <div className={`summary-card${summary ? '' : ' summary-card--empty'}`}>
                       <div className="summary-card__head">
-                        <span className="summary-card__label">Tóm tắt AI</span>
-                        {isUpdating && <span className="summary-card__live">đang cập nhật…</span>}
+                        <span className="summary-card__label">{t("Tóm tắt AI")}</span>
+                        {isUpdating && <span className="summary-card__live">{t("đang cập nhật…")}</span>}
                       </div>
                       <p>
                         {summary ||
-                          'Tóm tắt sẽ xuất hiện khi video được phân tích. Bấm “Cập nhật” hoặc phát video để bắt đầu.'}
+                          t("Tóm tắt sẽ xuất hiện khi video được phân tích. Bấm “Cập nhật” hoặc phát video để bắt đầu.")}
                       </p>
                     </div>
 
@@ -2674,18 +2673,17 @@ function App() {
 
                     {!selfCheckOpen && projectId && canEdit && authStatus === 'authenticated' && (
                       <div className="self-check-entry">
-                        <span className="coverage-notice__label">Ôn lại</span>
-                        <strong>Kiểm tra lại bài này</strong>
+                        <span className="coverage-notice__label">{t("Ôn lại")}</span>
+                        <strong>{t("Kiểm tra lại bài này")}</strong>
                         <p>
-                          Nhãn vài nhánh sẽ bị che. Tự nhớ lại rồi mới xem đáp án — chỉ đếm nhánh
-                          và ý bạn nắm được.
+                          {t("Nhãn vài nhánh sẽ bị che. Tự nhớ lại rồi mới xem đáp án — chỉ đếm nhánh và ý bạn nắm được.")}
                         </p>
                         <button
                           className="btn btn--outline btn--sm"
                           type="button"
                           onClick={() => setSelfCheckOpen(true)}
                         >
-                          Bắt đầu tự kiểm
+                          {t("Bắt đầu tự kiểm")}
                         </button>
                       </div>
                     )}
@@ -2711,23 +2709,21 @@ function App() {
                         <dd>{videoId || '—'}</dd>
                       </div>
                       <div>
-                        <dt>Phụ đề</dt>
+                        <dt>{t("Phụ đề")}</dt>
                         <dd>
                           {transcript.length > 0
-                            ? `${transcript.length} mục${transcriptLang ? ` · ${transcriptLang}` : ''}${
-                                transcriptSourceLabel(transcriptSource)
+                            ? t("{0} mục{1}{2}", { 0: transcript.length, 1: transcriptLang ? ` · ${transcriptLang}` : '', 2: transcriptSourceLabel(transcriptSource)
                                   ? ` · ${transcriptSourceLabel(transcriptSource)}`
-                                  : ''
-                              }`
+                                  : '' })
                             : '—'}
                         </dd>
                       </div>
                       <div>
-                        <dt>Ý trong sơ đồ</dt>
+                        <dt>{t("Ý trong sơ đồ")}</dt>
                         <dd>{nodeCount > 0 ? nodeCount : '—'}</dd>
                       </div>
                       <div>
-                        <dt>Thời điểm</dt>
+                        <dt>{t("Thời điểm")}</dt>
                         <dd>{videoId ? <PlaybackTime clock={playbackClock} /> : '—'}</dd>
                       </div>
                     </dl>
@@ -2738,46 +2734,43 @@ function App() {
                         type="button"
                         onClick={() => void copyMomentLink()}
                       >
-                        Sao chép link tới đây
+                        {t("Sao chép link tới đây")}
                       </button>
-                      <span>Gồm thời điểm phát và nhánh đang chọn.</span>
+                      <span>{t("Gồm thời điểm phát và nhánh đang chọn.")}</span>
                     </div>
 
                     <div className="session__hint">
-                      <span className="session__hint-title">Mẹo</span>
+                      <span className="session__hint-title">{t("Mẹo")}</span>
                       <p>
-                        Dùng Tab hoặc phím mũi tên để duyệt nhánh, rồi Enter hoặc Space để chọn.
-                        Dùng +/− để thu phóng và 0 để vừa khung. Nhánh có mốc thời gian sẽ tua
-                        video; nhãn node sẽ mở chỉnh sửa.
+                        {t("Dùng Tab hoặc phím mũi tên để duyệt nhánh, rồi Enter hoặc Space để chọn. Dùng +/− để thu phóng và 0 để vừa khung. Nhánh có mốc thời gian sẽ tua video; nhãn node sẽ mở chỉnh sửa.")}
                       </p>
                     </div>
 
                     {!canEdit && (
                       <div className="session__readonly" role="status">
-                        <strong>Chế độ chỉ xem</strong>
+                        <strong>{t("Chế độ chỉ xem")}</strong>
                         <p>
                           {ownerName
-                            ? `${ownerName} đã chia sẻ sơ đồ này với quyền chỉ xem.`
-                            : 'Sơ đồ này được chia sẻ với quyền chỉ xem.'}{' '}
-                          Bạn vẫn tua video bằng các mốc thời gian trên sơ đồ.
+                            ? t("{0} đã chia sẻ sơ đồ này với quyền chỉ xem.", { 0: ownerName })
+                            : t("Sơ đồ này được chia sẻ với quyền chỉ xem.")}{' '}
+                          {t("Bạn vẫn tua video bằng các mốc thời gian trên sơ đồ.")}
                         </p>
                       </div>
                     )}
 
                     {role === 'editor' && (
                       <div className="session__readonly session__readonly--edit" role="status">
-                        <strong>Đang cộng tác</strong>
+                        <strong>{t("Đang cộng tác")}</strong>
                         <p>
-                          Thay đổi của bạn được lưu tự động và hiện ngay ở những người đang mở
-                          cùng dự án.
+                          {t("Thay đổi của bạn được lưu tự động và hiện ngay ở những người đang mở cùng dự án.")}
                         </p>
                       </div>
                     )}
 
                     <p className="session__keys">
                       <span className="kbd">+</span>
-                      <span className="kbd">−</span> thu phóng
-                      <span className="kbd">0</span> vừa khung
+                      <span className="kbd">−</span> {t("thu phóng")}
+                      <span className="kbd">0</span> {t("vừa khung")}
                     </p>
                   </div>
                 )}
@@ -2786,10 +2779,10 @@ function App() {
             )}
 
             {selectedNode && !maskedIds.includes(selectedNode.id) && (
-              <aside className="sheet sheet--node" aria-label="Chi tiết nhánh">
+              <aside className="sheet sheet--node" aria-label={t("Chi tiết nhánh")}>
                 <header className="sheet__head">
                   <div>
-                    <p className="sheet__eyebrow">Nhánh đang chọn</p>
+                    <p className="sheet__eyebrow">{t("Nhánh đang chọn")}</p>
                     <h2 className="sheet__title" title={selectedNode.label}>
                       {selectedNode.label}
                     </h2>
@@ -2797,7 +2790,7 @@ function App() {
                   <button
                     type="button"
                     className="btn btn--icon btn--sm"
-                    aria-label="Đóng chi tiết nhánh"
+                    aria-label={t("Đóng chi tiết nhánh")}
                     onClick={closeNodeSheet}
                   >
                     <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -2816,7 +2809,7 @@ function App() {
                     <div className="node-editor">
                       <div className="node-editor__field">
                         <label className="field-label" htmlFor="node-label">
-                          Nhãn
+                          {t("Nhãn")}
                         </label>
                         <input
                           id="node-label"
@@ -2836,17 +2829,17 @@ function App() {
 
                       <div className="node-editor__field">
                         <label className="field-label" htmlFor="node-note">
-                          Ghi chú
+                          {t("Ghi chú")}
                         </label>
                         <textarea
                           id="node-note"
                           className="field"
                           rows={4}
-                          placeholder="Điều bạn muốn nhớ về ý này…"
+                          placeholder={t("Điều bạn muốn nhớ về ý này…")}
                           value={editor.note}
                           onChange={(e) => setEditor({ ...editor, note: e.target.value })}
                         />
-                        <span className="field-hint">Ghi chú hiện ngay dưới nhãn trong sơ đồ.</span>
+                        <span className="field-hint">{t("Ghi chú hiện ngay dưới nhãn trong sơ đồ.")}</span>
                       </div>
 
                       <label className="node-editor__pin">
@@ -2855,10 +2848,10 @@ function App() {
                           checked={editor.pinned}
                           onChange={() => void togglePin(selectedNode)}
                         />
-                        <span>Ghim nhánh này</span>
+                        <span>{t("Ghim nhánh này")}</span>
                       </label>
                       <span className="field-hint">
-                        Nhánh được ghim sẽ không bị thu gọn ở chế độ “Gần đây”.
+                        {t("Nhánh được ghim sẽ không bị thu gọn ở chế độ “Gần đây”.")}
                       </span>
 
                       <div className="node-editor__actions">
@@ -2868,14 +2861,14 @@ function App() {
                           onClick={() => void saveEditor()}
                           disabled={isSaving}
                         >
-                          {isSaving ? 'Đang lưu…' : 'Lưu'}
+                          {isSaving ? t("Đang lưu…") : t("Lưu")}
                         </button>
                         <button
                           type="button"
                           className="btn btn--ghost btn--sm"
                           onClick={() => setEditor(null)}
                         >
-                          Hủy
+                          {t("Hủy")}
                         </button>
                       </div>
                     </div>
@@ -2885,7 +2878,7 @@ function App() {
                         <p className="sheet__note">{selectedNode.note}</p>
                       )}
                       {selectedNode.modeFit === false && (
-                        <p className="sheet__flag">Trích dẫn, chưa đúng dạng tư duy đã chọn.</p>
+                        <p className="sheet__flag">{t("Trích dẫn, chưa đúng dạng tư duy đã chọn.")}</p>
                       )}
 
                       <div className="sheet__actions">
@@ -2895,7 +2888,7 @@ function App() {
                             className="btn btn--outline btn--sm"
                             onClick={startEditNode}
                           >
-                            Sửa nhãn
+                            {t("Sửa nhãn")}
                           </button>
                         )}
                         {canEdit && (
@@ -2905,7 +2898,7 @@ function App() {
                             aria-pressed={Boolean(selectedNode.pinned)}
                             onClick={() => void togglePin(selectedNode)}
                           >
-                            {selectedNode.pinned ? 'Bỏ ghim' : 'Ghim'}
+                            {selectedNode.pinned ? t("Bỏ ghim") : 'Ghim'}
                           </button>
                         )}
                         <button
@@ -2914,7 +2907,7 @@ function App() {
                           aria-expanded={evidenceOpen}
                           onClick={() => setEvidenceOpen((open) => !open)}
                         >
-                          {evidenceOpen ? 'Ẩn bằng chứng' : 'Xem bằng chứng'}
+                          {evidenceOpen ? t("Ẩn bằng chứng") : t("Xem bằng chứng")}
                         </button>
                       </div>
 
@@ -2937,7 +2930,7 @@ function App() {
                             </ul>
                           ) : (
                             <p className="node-evidence__empty">
-                              Nhánh này chưa có trích dẫn phụ đề.
+                              {t("Nhánh này chưa có trích dẫn phụ đề.")}
                             </p>
                           )}
                         </div>
@@ -2956,27 +2949,26 @@ function App() {
 
             {asrProgress && (
               <div className="asr-progress" role="status" aria-live="polite">
-                <strong>IVAN đang nghe audio để tự tạo phụ đề</strong>
+                <strong>{t("IVAN đang nghe audio để tự tạo phụ đề")}</strong>
                 <p>
-                  Video này không có phụ đề. Bạn có thể xem video bên dưới trong lúc chờ — thường
-                  mất 1–2 phút cho mỗi 10 phút video.
+                  {t("Video này không có phụ đề. Bạn có thể xem video bên dưới trong lúc chờ — thường mất 1–2 phút cho mỗi 10 phút video.")}
                 </p>
                 <div className="asr-progress__meta">
                   <span>
                     {asrProgress.stage === 'downloading'
-                      ? 'Đang tải audio'
+                      ? t("Đang tải audio")
                       : asrProgress.stage === 'transcribing'
-                        ? 'Đang nghe và chép lại'
-                        : 'Đang xếp hàng'}
+                        ? t("Đang nghe và chép lại")
+                        : t("Đang xếp hàng")}
                   </span>
-                  <span>Đã chờ {formatTime(asrProgress.elapsedSeconds)}</span>
+                  <span>{t("Đã chờ")} {formatTime(asrProgress.elapsedSeconds)}</span>
                 </div>
                 <button type="button" className="btn btn--outline btn--sm" onClick={() => void cancelAsr()}>
-                  Huỷ
+                  {t("Huỷ")}
                 </button>
               </div>
             )}
-            <Suspense fallback={<div className="canvas-loading">Đang tải sơ đồ…</div>}>
+            <Suspense fallback={<div className="canvas-loading">{t("Đang tải sơ đồ…")}</div>}>
               <MindMap
                 ref={mindmapRef}
                 onSeek={handleSeek}
@@ -2990,12 +2982,12 @@ function App() {
               />
             </Suspense>
 
-            <div className="canvas-toolbar" role="group" aria-label="Điều khiển sơ đồ">
+            <div className="canvas-toolbar" role="group" aria-label={t("Điều khiển sơ đồ")}>
               <button
                 type="button"
                 className="canvas-toolbar__btn"
-                aria-label="Thu nhỏ"
-                title="Thu nhỏ (−)"
+                aria-label={t("Thu nhỏ")}
+                title={t("Thu nhỏ (−)")}
                 onClick={() => mindmapRef.current?.zoom(1 / 1.2)}
               >
                 <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -3005,8 +2997,8 @@ function App() {
               <button
                 type="button"
                 className="canvas-toolbar__btn"
-                aria-label="Phóng to"
-                title="Phóng to (+)"
+                aria-label={t("Phóng to")}
+                title={t("Phóng to (+)")}
                 onClick={() => mindmapRef.current?.zoom(1.2)}
               >
                 <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -3022,8 +3014,8 @@ function App() {
               <button
                 type="button"
                 className="canvas-toolbar__btn"
-                aria-label="Vừa khung"
-                title="Vừa khung (0)"
+                aria-label={t("Vừa khung")}
+                title={t("Vừa khung (0)")}
                 onClick={() => mindmapRef.current?.fit()}
               >
                 <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -3039,8 +3031,8 @@ function App() {
               <button
                 type="button"
                 className="canvas-toolbar__btn"
-                aria-label="Căn giữa"
-                title="Căn giữa"
+                aria-label={t("Căn giữa")}
+                title={t("Căn giữa")}
                 onClick={() => mindmapRef.current?.center()}
               >
                 <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -3062,8 +3054,8 @@ function App() {
       <MapStyleDialog
         open={styleOpen}
         initial={mapStyle}
-        title={styleIntro ? 'Chọn kiểu sơ đồ' : 'Đổi kiểu sơ đồ'}
-        confirmLabel={styleIntro ? 'Bắt đầu' : 'Áp dụng'}
+        title={styleIntro ? t("Chọn kiểu sơ đồ") : t("Đổi kiểu sơ đồ")}
+        confirmLabel={styleIntro ? t("Bắt đầu") : t("Áp dụng")}
         onClose={() => {
           // Dismissing means "keep what is on screen". Remembering it stops the
           // first-visit prompt from coming back; the dashboard's own picker
