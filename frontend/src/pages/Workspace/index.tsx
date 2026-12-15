@@ -2,7 +2,7 @@ import { t } from '../../lib/i18n'
 import { uiDateLocale } from '../../lib/uiLocale'
 import { lazy, Suspense, useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import type { ChangeEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom'
 import YouTube from 'react-youtube'
 import type { YouTubeProps } from 'react-youtube'
 import './Workspace.css'
@@ -243,9 +243,9 @@ function App() {
   const [evidenceOpen, setEvidenceOpen] = useState(false)
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([])
   const [transcriptLang, setTranscriptLang] = useState<string | null>(null)
-  // What the learner wants to study in. Independent of the caption track.
+  // One language across the workspace: follow the site language.
   const [outputLanguage, setOutputLanguage] = useState<string | null>(
-    () => readStoredOutputLanguage() ?? defaultOutputLanguage(),
+    () => defaultOutputLanguage(),
   )
   const [outputLanguageBusy, setOutputLanguageBusy] = useState(false)
   const [transcriptSource, setTranscriptSource] = useState<TranscriptSource>(undefined)
@@ -633,10 +633,10 @@ function App() {
       setTranscript(data.transcript)
     }
     setTranscriptLang(typeof data.language === 'string' ? data.language : null)
-    // A saved project carries its own choice; an old project with no choice is
-    // deliberately left as "follow the captions" until the learner picks one.
-    if (Object.prototype.hasOwnProperty.call(data, 'output_language')) {
-      const language = normalizeOutputLanguage(data.output_language)
+    // Keep the workspace in one language: follow the site's language.
+    // The selector can still change it for this map when the learner asks.
+    {
+      const language = readStoredOutputLanguage() ?? defaultOutputLanguage()
       setOutputLanguage(language)
       outputLanguageRef.current = language
     }
@@ -1033,10 +1033,7 @@ function App() {
     setUrlError('')
     setUrl(draft.url)
     setStatus(t("Đang khôi phục bản nháp…"), 'busy')
-    const draftLanguage =
-      draft.outputLanguage === undefined
-        ? readStoredOutputLanguage() ?? defaultOutputLanguage()
-        : draft.outputLanguage
+    const draftLanguage = defaultOutputLanguage()
     setOutputLanguage(draftLanguage)
     outputLanguageRef.current = draftLanguage
     try {
@@ -1095,11 +1092,79 @@ function App() {
     setSaveDialog(true)
   }
 
-  const confirmSave = async () => {
+  const confirmSave = async (): Promise<boolean> => {
     const saved = await saveNow({ title: draftTitle, promote: true })
     if (saved) {
       setSaveDialog(false)
       setStatus(t("Đã lưu dự án vào tài khoản"), 'ok')
+    } else {
+      setStatus(t("Chưa lưu được dự án — kiểm tra kết nối rồi thử lại"), 'error')
+    }
+    return saved
+  }
+
+  const forceLeaveRef = useRef(false)
+  const unsavedMap = nodeCount > 0 && !forceLeaveRef.current && (authStatus !== 'authenticated' || isDraft || !projectId)
+  const leaveBlocker = useBlocker(unsavedMap)
+
+  useEffect(() => {
+    if (!unsavedMap) return
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      // Native browser prompt only (custom buttons are not allowed on close).
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [unsavedMap])
+
+  const flushGuestDraft = () => {
+    if (authStatus !== 'anonymous' || !videoId || nodeCount === 0) return
+    writeLocalDraft({
+      videoId,
+      url: watchUrl(videoId),
+      title: mapTitle,
+      nodes: nodesRef.current,
+      consumedUntil,
+      language: transcriptLang,
+      outputLanguage,
+      mapLayout: styleRef.current.layout,
+      mapPalette: styleRef.current.palette,
+      generator,
+      verification,
+      savedAt: new Date().toISOString(),
+    })
+  }
+
+  const leaveAsDraft = () => {
+    // "Không": keep the draft, then leave.
+    forceLeaveRef.current = true
+    if (authStatus === 'authenticated') {
+      void saveRef.current()
+    } else {
+      flushGuestDraft()
+    }
+    if (leaveBlocker.state === 'blocked') leaveBlocker.proceed()
+  }
+
+  const stayOnPage = () => {
+    if (leaveBlocker.state === 'blocked') leaveBlocker.reset()
+  }
+
+  const saveAndLeave = async () => {
+    if (authStatus !== 'authenticated' || !sessionIdRef.current) {
+      // Guest cannot save a project to an account; keep the local draft and go to login.
+      forceLeaveRef.current = true
+      flushGuestDraft()
+      if (leaveBlocker.state === 'blocked') leaveBlocker.reset()
+      navigate('/login')
+      return
+    }
+    const saved = await saveNow({ title: (draftTitle || mapTitle).trim() || mapTitle, promote: true })
+    if (saved) {
+      setSaveDialog(false)
+      forceLeaveRef.current = true
+      if (leaveBlocker.state === 'blocked') leaveBlocker.proceed()
     } else {
       setStatus(t("Chưa lưu được dự án — kiểm tra kết nối rồi thử lại"), 'error')
     }
@@ -2244,6 +2309,43 @@ function App() {
           </span>
         </div>
       </header>
+
+      {leaveBlocker.state === 'blocked' && (
+        <div className="mstyle-backdrop" role="presentation" onMouseDown={stayOnPage}>
+          <div
+            className="mstyle-dialog leave-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="leave-title"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className="mstyle-head">
+              <div>
+                <p className="mstyle-eyebrow">{t("Rời trang")}</p>
+                <h2 id="leave-title">{t("Sơ đồ tư duy chưa được lưu thành dự án")}</h2>
+                <p className="mstyle-lede">
+                  {authStatus === 'authenticated'
+                    ? t("Bạn có muốn lưu dự án không? Nếu không, sơ đồ sẽ được giữ lại dưới dạng bản nháp.")
+                    : t("Bạn có muốn lưu dự án không? Chọn Có để đăng nhập và lưu thành dự án, hoặc chọn Không để giữ bản nháp trên trình duyệt này.")}
+                </p>
+              </div>
+            </div>
+            <footer className="mstyle-foot">
+              <span className="mstyle-summary">
+                {authStatus === 'authenticated' ? t("Bản nháp vẫn được tự lưu trong tài khoản.") : t("Bản nháp được lưu trên trình duyệt này.")}
+              </span>
+              <div className="mstyle-actions">
+                <button className="mstyle-ghost" type="button" onClick={leaveAsDraft}>
+                  {t("Không")}
+                </button>
+                <button className="mstyle-confirm" type="button" onClick={() => void saveAndLeave()}>
+                  {authStatus === 'authenticated' ? t("Có") : t("Đăng nhập để lưu")}
+                </button>
+              </div>
+            </footer>
+          </div>
+        </div>
+      )}
 
       <main className="workspace" id="workspace-main" tabIndex={-1}>
         <section className="panel panel--player" aria-label={t("Bài giảng")}>

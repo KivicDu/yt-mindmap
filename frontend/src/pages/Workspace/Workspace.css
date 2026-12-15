@@ -2048,3 +2048,13 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+
+/* leave-page guard (TC-SAVE-03) */
+.leave-dialog {
+  width: min(560px, calc(100vw - 32px));
+}
+
+.leave-dialog .mstyle-summary {
+  max-width: 34ch;
+}
