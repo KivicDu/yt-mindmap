@@ -7,13 +7,13 @@ afterEach(() => {
 
 describe('formatWhen', () => {
   it('describes recent edits in words', () => {
-    expect(formatWhen(new Date().toISOString())).toBe('vừa xong')
+    expect(formatWhen(new Date().toISOString())).toBe('just now')
 
     const tenMinutes = new Date(Date.now() - 10 * 60 * 1000).toISOString()
-    expect(formatWhen(tenMinutes)).toBe('10 phút trước')
+    expect(formatWhen(tenMinutes)).toBe('10 minutes ago')
 
     const threeDays = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
-    expect(formatWhen(threeDays)).toBe('3 ngày trước')
+    expect(formatWhen(threeDays)).toBe('3 days ago')
   })
 
   it('falls back to a date for old rows and handles missing values', () => {

@@ -1,24 +1,24 @@
-"""ADR 0019: only owner-approved sources may become a study session.
+"""ADR 0021: study is open, sharing needs an approved source.
 
-The previous gate guessed. It called a video a lecture when the title looked
-academic and the captions were long enough, then let an AI classifier make a
-second guess. A guess is not approval, so this module replaces it with a closed
-list:
+ADR 0019 made one closed list answer two different questions. This module keeps
+one verdict but two permissions:
 
 1. a blocklist always wins (video id, channel id, channel name or subtitle
-   hash);
-2. with an allowlist configured, a match by video id, channel id, channel name
-   or subtitle hash is the only way in;
-3. without an allowlist, the gate refuses by default (``CONTENT_REQUIRE_ALLOWLIST``)
-   instead of guessing — an empty allowlist is a configuration error, not a
-   licence to accept anything;
+   hash), so a blocked source never reaches captions, cache or AI;
+2. *study* is allowed for any public source that is not blocklisted, labelled
+   ``unverified`` unless an allowlist entry matches;
+3. an allowlist match (video id, channel id, channel name or subtitle hash)
+   makes the source ``verified`` and therefore shareable;
 4. an uploaded ``.srt``/``.vtt`` file has no video and no provenance, so it is
    accepted as a private text source (``text_source``) unless the subtitle
    scanner or the hash blocklist refuses it. Only a hash the owner added to the
-   allowlist counts as verified for sharing.
+   allowlist counts as verified for sharing;
+5. ``CONTENT_STUDY_REQUIRE_ALLOWLIST=true`` (or the deprecated
+   ``CONTENT_REQUIRE_ALLOWLIST`` alias) restores ADR 0019's closed door: without
+   an allowlist match, study is refused too.
 
-No network call and no database access happens here; the caller supplies the
-metadata it already obtained.
+The classifier is a reject signal, never proof. No network call and no database
+access happens here; the caller supplies the metadata it already obtained.
 """
 
 from __future__ import annotations
@@ -180,18 +180,22 @@ def evaluate(
             # Legacy fallback: channel names can be renamed, so a video id or a
             # channel id is preferred.
             return Decision(True, label=LABEL_LECTURE, reason="allowlist:channel_name")
-        return Decision(
-            False,
-            "content_not_lecture",
-            LABEL_UNVERIFIED,
-            "outside_allowlist"
-            if (meta.oembed_checked or channel_id)
-            else "allowlist_metadata_unavailable",
-        )
+        if cfg.study_requires_allowlist:
+            return Decision(
+                False,
+                "content_not_lecture",
+                LABEL_UNVERIFIED,
+                "outside_allowlist"
+                if (meta.oembed_checked or channel_id)
+                else "allowlist_metadata_unavailable",
+            )
+        # ADR 0021: an allowlist is a publishing list. A source outside it can
+        # still be studied, but it is not approved and cannot be shared.
+        return Decision(True, label=LABEL_UNVERIFIED, reason="study_open")
 
-    if cfg.CONTENT_REQUIRE_ALLOWLIST:
-        # An empty allowlist is a configuration mistake. Refusing is the honest
-        # answer: the owner has not approved any source yet.
+    if cfg.study_requires_allowlist:
+        # Closed mode: an empty allowlist is a configuration mistake. Refusing
+        # is the honest answer when the owner asked for a curated corpus.
         return Decision(
             False,
             "allowlist_not_configured",
@@ -199,6 +203,6 @@ def evaluate(
             "allowlist_not_configured",
         )
 
-    # Explicit opt-out only. The source is usable but never called a lecture,
-    # so it cannot be shared or presented as verified.
+    # Open study. The source is usable but never called a lecture, so it cannot
+    # be shared or presented as verified.
     return Decision(True, label=LABEL_UNVERIFIED, reason="allowlist_not_required")

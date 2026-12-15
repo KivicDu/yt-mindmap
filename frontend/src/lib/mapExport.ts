@@ -16,6 +16,7 @@
  * off its edges. At scale 1 the two agree, and each line can be pinned to the
  * width the browser gave it.
  */
+import { t } from './i18n'
 
 import mindMapCss from '../components/MindMap.css?raw'
 import { formatTime, type MapNode } from './mindmapTree'
@@ -492,7 +493,7 @@ interface MapDrawing {
 function buildDrawing(source: MapExportSource): MapDrawing {
   const { svg, bounds } = source
   if (!svg || !bounds) {
-    throw new Error('Sơ đồ chưa sẵn sàng để xuất.')
+    throw new Error(t('Sơ đồ chưa sẵn sàng để xuất.'))
   }
 
   const clone = svg.cloneNode(true) as SVGSVGElement
@@ -581,7 +582,7 @@ async function svgToPngBlob(markup: string, width: number, height: number): Prom
     image.decoding = 'async'
     await new Promise<void>((resolve, reject) => {
       image.onload = () => resolve()
-      image.onerror = () => reject(new Error('Không dựng được ảnh PNG từ sơ đồ.'))
+      image.onerror = () => reject(new Error(t('Không dựng được ảnh PNG từ sơ đồ.')))
       image.src = url
     })
 
@@ -589,7 +590,7 @@ async function svgToPngBlob(markup: string, width: number, height: number): Prom
     canvas.width = Math.max(1, Math.round(width * PNG_SCALE))
     canvas.height = Math.max(1, Math.round(height * PNG_SCALE))
     const context = canvas.getContext('2d')
-    if (!context) throw new Error('Trình duyệt không hỗ trợ xuất PNG.')
+    if (!context) throw new Error(t('Trình duyệt không hỗ trợ xuất PNG.'))
     context.scale(PNG_SCALE, PNG_SCALE)
     context.drawImage(image, 0, 0, width, height)
 
@@ -600,10 +601,10 @@ async function svgToPngBlob(markup: string, width: number, height: number): Prom
       // A tainted canvas throws here; the text-only SVG should never cause it,
       // but a clear message beats a raw SecurityError in the status bar.
       throw new Error(
-        'Trình duyệt chặn xuất PNG cho sơ đồ này. Hãy thử xuất SVG hoặc Markdown.',
+        t('Trình duyệt chặn xuất PNG cho sơ đồ này. Hãy thử xuất SVG hoặc Markdown.'),
       )
     }
-    if (!blob) throw new Error('Không tạo được file PNG.')
+    if (!blob) throw new Error(t('Không tạo được file PNG.'))
     return blob
   } finally {
     URL.revokeObjectURL(url)

@@ -5,6 +5,7 @@
  * auth. The token is single-use, hence the ref guard: React StrictMode mounts
  * effects twice in development and the second POST would otherwise fail.
  */
+import { t } from '../../lib/i18n'
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -21,7 +22,7 @@ function VerifyEmail() {
 
   const [phase, setPhase] = useState<Phase>(token ? 'loading' : 'error')
   const [message, setMessage] = useState(
-    token ? '' : 'Link xác minh thiếu token. Hãy mở lại link trong email hoặc tạo link mới trong Cài đặt.',
+    token ? '' : t("Link xác minh thiếu token. Hãy mở lại link trong email hoặc tạo link mới trong Cài đặt."),
   )
   const [email, setEmail] = useState('')
   const started = useRef(false)
@@ -43,31 +44,30 @@ function VerifyEmail() {
 
   if (phase === 'loading') {
     return (
-      <AccountShell eyebrow="Xác minh email" title="Đang xác minh…">
-        <p className="account-text">Chỉ mất một giây, bạn đợi nhé.</p>
+      <AccountShell eyebrow={t("Xác minh email")} title={t("Đang xác minh…")}>
+        <p className="account-text">{t("Chỉ mất một giây, bạn đợi nhé.")}</p>
       </AccountShell>
     )
   }
 
   if (phase === 'success') {
     return (
-      <AccountShell eyebrow="Xác minh email" title="Email đã được xác minh" tone="ok">
+      <AccountShell eyebrow={t("Xác minh email")} title={t("Email đã được xác minh")} tone="ok">
         <p className="account-text">
-          <strong>{email}</strong> đã được xác minh. Lời mời chia sẻ gửi tới địa chỉ này
-          giờ sẽ mở đúng vào tài khoản của bạn.
+          <strong>{email}</strong> {t("đã được xác minh. Lời mời chia sẻ gửi tới địa chỉ này giờ sẽ mở đúng vào tài khoản của bạn.")}
         </p>
         <div className="account-actions">
           {status === 'authenticated' ? (
             <Link className="account-cta" to="/dashboard">
-              Vào dashboard
+              {t("Vào dashboard")}
             </Link>
           ) : (
             <Link className="account-cta" to="/login">
-              Đăng nhập
+              {t("Đăng nhập")}
             </Link>
           )}
           <Link className="account-cta account-cta--ghost" to="/">
-            Về trang chủ
+            {t("Về trang chủ")}
           </Link>
         </div>
       </AccountShell>
@@ -75,20 +75,20 @@ function VerifyEmail() {
   }
 
   return (
-    <AccountShell eyebrow="Xác minh email" title="Chưa xác minh được" tone="error">
+    <AccountShell eyebrow={t("Xác minh email")} title={t("Chưa xác minh được")} tone="error">
       <p className="account-text">{message}</p>
       <div className="account-actions">
         {status === 'authenticated' ? (
           <Link className="account-cta" to="/dashboard">
-            Tạo link mới trong Cài đặt
+            {t("Tạo link mới trong Cài đặt")}
           </Link>
         ) : (
           <Link className="account-cta" to="/login">
-            Đăng nhập
+            {t("Đăng nhập")}
           </Link>
         )}
         <Link className="account-cta account-cta--ghost" to="/">
-          Về trang chủ
+          {t("Về trang chủ")}
         </Link>
       </div>
     </AccountShell>

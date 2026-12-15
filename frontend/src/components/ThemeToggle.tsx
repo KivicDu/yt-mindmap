@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import { useTheme } from '../context/ThemeContext'
 import './ThemeToggle.css'
 
@@ -14,8 +15,8 @@ function ThemeToggle({
   const target = resolved === 'dark' ? 'light' : 'dark'
   const label =
     target === 'dark'
-      ? labels?.toDark ?? 'Chuyển sang giao diện tối'
-      : labels?.toLight ?? 'Chuyển sang giao diện sáng'
+      ? labels?.toDark ?? t("Chuyển sang giao diện tối")
+      : labels?.toLight ?? t("Chuyển sang giao diện sáng")
 
   return (
     <button

@@ -6,6 +6,7 @@
  * link to the addresses listed below, each with its own role. Turning sharing
  * off clears the slug, so an old link can never be revived.
  */
+import { t } from '../../lib/i18n'
 
 import { useCallback, useEffect, useState } from 'react'
 import {
@@ -27,14 +28,15 @@ interface Props {
   onClose: () => void
 }
 
-const ACCESS_LABEL: Record<ShareAccess, string> = {
-  anyone: 'Bất kỳ ai có link',
-  invited: 'Chỉ người được mời',
+const ACCESS_VALUES: ShareAccess[] = ['anyone', 'invited']
+const ROLE_VALUES: ShareRole[] = ['viewer', 'editor']
+
+function accessLabel(value: ShareAccess): string {
+  return value === 'invited' ? t("Chỉ người được mời") : t("Bất kỳ ai có link")
 }
 
-const ROLE_LABEL: Record<ShareRole, string> = {
-  viewer: 'Chỉ xem',
-  editor: 'Có thể chỉnh sửa',
+function roleLabel(value: ShareRole): string {
+  return value === 'editor' ? t("Có thể chỉnh sửa") : t("Chỉ xem")
 }
 
 export default function ShareDialog({ project, onClose }: Props) {
@@ -63,7 +65,7 @@ export default function ShareDialog({ project, onClose }: Props) {
         if (!cancelled) apply(data)
       })
       .catch(() => {
-        if (!cancelled) setError('Không tải được cấu hình chia sẻ.')
+        if (!cancelled) setError(t("Không tải được cấu hình chia sẻ."))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -79,7 +81,7 @@ export default function ShareDialog({ project, onClose }: Props) {
     try {
       apply(await action())
     } catch {
-      setError('Thao tác thất bại. Kiểm tra kết nối rồi thử lại.')
+      setError(t("Thao tác thất bại. Kiểm tra kết nối rồi thử lại."))
     } finally {
       setBusy(false)
     }
@@ -119,7 +121,7 @@ export default function ShareDialog({ project, onClose }: Props) {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
-      setError('Trình duyệt không cho phép sao chép. Hãy chọn link và sao chép thủ công.')
+      setError(t("Trình duyệt không cho phép sao chép. Hãy chọn link và sao chép thủ công."))
     }
   }
 
@@ -133,7 +135,7 @@ export default function ShareDialog({ project, onClose }: Props) {
       apply(await getShareSettings(project.id))
       setEmail('')
     } catch {
-      setError('Không mời được địa chỉ này. Kiểm tra email rồi thử lại.')
+      setError(t("Không mời được địa chỉ này. Kiểm tra email rồi thử lại."))
     } finally {
       setBusy(false)
     }
@@ -146,7 +148,7 @@ export default function ShareDialog({ project, onClose }: Props) {
       await updateShareMember(project.id, memberId, next)
       apply(await getShareSettings(project.id))
     } catch {
-      setError('Không đổi được quyền của người này.')
+      setError(t("Không đổi được quyền của người này."))
     } finally {
       setBusy(false)
     }
@@ -159,7 +161,7 @@ export default function ShareDialog({ project, onClose }: Props) {
       await removeShareMember(project.id, memberId)
       apply(await getShareSettings(project.id))
     } catch {
-      setError('Không xoá được người này khỏi dự án.')
+      setError(t("Không xoá được người này khỏi dự án."))
     } finally {
       setBusy(false)
     }
@@ -176,13 +178,13 @@ export default function ShareDialog({ project, onClose }: Props) {
       >
         <header className="share-dialog__head">
           <div>
-            <span className="dash-eyebrow">Chia sẻ</span>
+            <span className="dash-eyebrow">{t("Chia sẻ")}</span>
             <h2 id="share-title">{project.title}</h2>
           </div>
           <button
             className="share-dialog__close"
             type="button"
-            aria-label="Đóng"
+            aria-label={t("Đóng")}
             onClick={onClose}
           >
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -197,23 +199,22 @@ export default function ShareDialog({ project, onClose }: Props) {
         </header>
 
         {loading ? (
-          <p className="share-note">Đang tải…</p>
+          <p className="share-note">{t("Đang tải…")}</p>
         ) : (
           <>
             {!canShare && (
               <p className="share-notice" role="status">
-                Dự án này chưa được xác nhận là bài giảng, nên chưa bật được link công
-                khai. Sơ đồ dựng từ file phụ đề tự tải chưa đủ điều kiện.
+                {t("Dự án này chưa được xác nhận là bài giảng, nên chưa bật được link công khai. Sơ đồ dựng từ file phụ đề tự tải chưa đủ điều kiện.")}
               </p>
             )}
 
             <div className="share-switch-row">
               <div>
-                <strong>{settings?.enabled ? 'Đang chia sẻ' : 'Đang tắt chia sẻ'}</strong>
+                <strong>{settings?.enabled ? t("Đang chia sẻ") : t("Đang tắt chia sẻ")}</strong>
                 <p>
                   {settings?.enabled
-                    ? 'Ai có link đều mở được theo quyền bên dưới.'
-                    : 'Link cũ (nếu có) đã ngừng hoạt động.'}
+                    ? t("Ai có link đều mở được theo quyền bên dưới.")
+                    : t("Link cũ (nếu có) đã ngừng hoạt động.")}
                 </p>
               </div>
               <button
@@ -221,7 +222,7 @@ export default function ShareDialog({ project, onClose }: Props) {
                 type="button"
                 role="switch"
                 aria-checked={Boolean(settings?.enabled)}
-                aria-label="Bật hoặc tắt chia sẻ"
+                aria-label={t("Bật hoặc tắt chia sẻ")}
                 disabled={busy || (!canShare && !settings?.enabled)}
                 onClick={() => void toggle()}
               >
@@ -231,30 +232,30 @@ export default function ShareDialog({ project, onClose }: Props) {
 
             <div className="share-grid">
               <label className="share-field">
-                <span>Người có link</span>
+                <span>{t("Người có link")}</span>
                 <select
                   value={access}
                   disabled={busy || !canShare}
                   onChange={(event) => changeAccess(event.target.value as ShareAccess)}
                 >
-                  {(Object.keys(ACCESS_LABEL) as ShareAccess[]).map((value) => (
+                  {ACCESS_VALUES.map((value) => (
                     <option key={value} value={value}>
-                      {ACCESS_LABEL[value]}
+                      {accessLabel(value)}
                     </option>
                   ))}
                 </select>
               </label>
 
               <label className="share-field">
-                <span>Quyền của link</span>
+                <span>{t("Quyền của link")}</span>
                 <select
                   value={role}
                   disabled={busy || !canShare || access === 'invited'}
                   onChange={(event) => changeRole(event.target.value as ShareRole)}
                 >
-                  {(Object.keys(ROLE_LABEL) as ShareRole[]).map((value) => (
+                  {ROLE_VALUES.map((value) => (
                     <option key={value} value={value}>
-                      {ROLE_LABEL[value]}
+                      {roleLabel(value)}
                     </option>
                   ))}
                 </select>
@@ -263,8 +264,7 @@ export default function ShareDialog({ project, onClose }: Props) {
 
             {access === 'invited' && (
               <p className="share-hint">
-                Ở chế độ chỉ người được mời, mỗi địa chỉ bên dưới dùng quyền riêng của
-                mình; quyền của link không áp dụng.
+                {t("Ở chế độ chỉ người được mời, mỗi địa chỉ bên dưới dùng quyền riêng của mình; quyền của link không áp dụng.")}
               </p>
             )}
 
@@ -273,11 +273,11 @@ export default function ShareDialog({ project, onClose }: Props) {
                 <input
                   readOnly
                   value={shareUrl(settings.slug)}
-                  aria-label="Link chia sẻ"
+                  aria-label={t("Link chia sẻ")}
                   onFocus={(event) => event.currentTarget.select()}
                 />
                 <button className="btn btn--primary btn--sm" type="button" onClick={() => void copy()}>
-                  {copied ? 'Đã sao chép' : 'Sao chép'}
+                  {copied ? t("Đã sao chép") : t("Sao chép")}
                 </button>
                 {confirmRotate ? (
                   <>
@@ -291,14 +291,14 @@ export default function ShareDialog({ project, onClose }: Props) {
                         )
                       }}
                     >
-                      Tạo link mới
+                      {t("Tạo link mới")}
                     </button>
                     <button
                       className="btn btn--ghost btn--sm"
                       type="button"
                       onClick={() => setConfirmRotate(false)}
                     >
-                      Huỷ
+                      {t("Huỷ")}
                     </button>
                   </>
                 ) : (
@@ -307,27 +307,26 @@ export default function ShareDialog({ project, onClose }: Props) {
                     type="button"
                     onClick={() => setConfirmRotate(true)}
                   >
-                    Đổi link
+                    {t("Đổi link")}
                   </button>
                 )}
               </div>
             ) : (
               <p className="share-hint">
-                Bật chia sẻ để nhận một link mới. Link được tạo lại mỗi lần bật, nên link
-                cũ không thể dùng lại.
+                {t("Bật chia sẻ để nhận một link mới. Link được tạo lại mỗi lần bật, nên link cũ không thể dùng lại.")}
               </p>
             )}
 
             {confirmRotate && (
               <p className="share-warning">
-                Link hiện tại sẽ chết ngay khi bạn tạo link mới.
+                {t("Link hiện tại sẽ chết ngay khi bạn tạo link mới.")}
               </p>
             )}
 
             <div className="share-members">
               <header>
-                <h3>Người được mời</h3>
-                <span>{settings?.members.length ?? 0} người</span>
+                <h3>{t("Người được mời")}</h3>
+                <span>{settings?.members.length ?? 0} {t("người")}</span>
               </header>
 
               <form
@@ -342,19 +341,19 @@ export default function ShareDialog({ project, onClose }: Props) {
                   required
                   disabled={!canShare}
                   placeholder="email@gmail.com"
-                  aria-label="Email người được mời"
+                  aria-label={t("Email người được mời")}
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                 />
                 <select
                   value={inviteRole}
                   disabled={!canShare}
-                  aria-label="Quyền của người được mời"
+                  aria-label={t("Quyền của người được mời")}
                   onChange={(event) => setInviteRole(event.target.value as ShareRole)}
                 >
-                  {(Object.keys(ROLE_LABEL) as ShareRole[]).map((value) => (
+                  {ROLE_VALUES.map((value) => (
                     <option key={value} value={value}>
-                      {ROLE_LABEL[value]}
+                      {roleLabel(value)}
                     </option>
                   ))}
                 </select>
@@ -363,7 +362,7 @@ export default function ShareDialog({ project, onClose }: Props) {
                   type="submit"
                   disabled={busy || !canShare || !email.trim()}
                 >
-                  Mời
+                  {t("Mời")}
                 </button>
               </form>
 
@@ -374,12 +373,12 @@ export default function ShareDialog({ project, onClose }: Props) {
                       <span className="share-member__email">
                         {member.email}
                         {!member.registered && (
-                          <span className="share-member__pending">chưa đăng ký</span>
+                          <span className="share-member__pending">{t("chưa đăng ký")}</span>
                         )}
                       </span>
                       <select
                         value={member.role}
-                        aria-label={`Quyền của ${member.email}`}
+                        aria-label={t("Quyền của {0}", { 0: member.email })}
                         disabled={busy}
                         onChange={(event) =>
                           void changeMemberRole(
@@ -388,9 +387,9 @@ export default function ShareDialog({ project, onClose }: Props) {
                           )
                         }
                       >
-                        {(Object.keys(ROLE_LABEL) as ShareRole[]).map((value) => (
+                        {ROLE_VALUES.map((value) => (
                           <option key={value} value={value}>
-                            {ROLE_LABEL[value]}
+                            {roleLabel(value)}
                           </option>
                         ))}
                       </select>
@@ -400,15 +399,14 @@ export default function ShareDialog({ project, onClose }: Props) {
                         disabled={busy}
                         onClick={() => void removeMember(member.id)}
                       >
-                        Xoá
+                        {t("Xoá")}
                       </button>
                     </li>
                   ))}
                 </ul>
               ) : (
                 <p className="share-hint">
-                  Chưa mời ai. Người được mời sẽ thấy dự án trong mục “Được chia sẻ với
-                  tôi” sau khi đăng nhập đúng email.
+                  {t("Chưa mời ai. Người được mời sẽ thấy dự án trong mục “Được chia sẻ với tôi” sau khi đăng nhập đúng email.")}
                 </p>
               )}
             </div>

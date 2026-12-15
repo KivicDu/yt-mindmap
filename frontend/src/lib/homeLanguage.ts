@@ -1,3 +1,5 @@
+import { UI_LANGUAGE_KEY as STORAGE_KEY } from './languageKeys'
+
 export const HOME_LOCALES = [
   { code: 'en', name: 'English' },
   { code: 'vi', name: 'Tiếng Việt' },
@@ -14,8 +16,6 @@ export const HOME_LOCALES = [
 ] as const
 
 export type HomeLocale = (typeof HOME_LOCALES)[number]['code']
-
-const STORAGE_KEY = 'ytmm:home-language'
 
 export function normalizeHomeLocale(value: unknown): HomeLocale | null {
   if (typeof value !== 'string') return null

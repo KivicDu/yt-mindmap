@@ -131,7 +131,7 @@ sequenceDiagram
 | Audio is a temp file under `data/asr/` deleted in `finally`; uploaded Gemini files are deleted too | `asr.transcribe` | No audio or provider file is retained |
 | `projects.transcript_source` is written on every load path and shown in the UI | `projects.summary/save_session`, Workspace | Never claim "YouTube captions" for IVAN-generated cues |
 | A context card exists only for an exact title (or a redirect source equal to the label) in a whitelisted wiki edition | `services/entity_context.titles_match` | A fuzzy match would answer *Huế* with the English word *hue* |
-| Context is fetched only on an explicit `Tra bối cảnh` click, and every miss, failure or spent budget returns `{"entity": null}` | `routes/entity_context`, `NodeContext` | No auto-lookups, no empty boxes, no error banners |
+| Context is fetched only when the learner submits a term in the panel under the video; every miss, failure or spent budget returns `{"entity": null}` | `routes/entity_context`, `NodeContext` | Only the typed term leaves the browser, never the node label; no prefetch, no empty boxes, no error banners |
 | Entity text is never written to PostgreSQL, merged into the map or included in an export; one label+language costs at most one upstream call | `services/entity_context`, `rate_limit.entity_context_quota` | External text stays attributed and disposable |
 
 ## Data model
@@ -441,9 +441,13 @@ disables the allowlist, and even then it cannot promote a source to verified.
 - `src/lib/mindmapTree.ts` — pure tree helpers: node → markmap data (carrying
   `data-node-id`), new-node detection by id, branch folding, cache repair.
 - `src/lib/entityContext.ts` + `src/components/NodeContext.tsx` — ADR 0020:
-  probes `/api/features`, hides the action for non-entity labels and languages
-  outside `vi`/`en`, and sends a label to `/api/entities/context` only after the
-  `Tra bối cảnh` click. A miss or failure renders nothing.
+  probes `/api/features`, hides the action for non-entity terms and languages
+  outside `vi`/`en`, and sends only the term the learner typed to
+  `/api/entities/context` on submit — never the node label. A miss or failure
+  never renders an empty box.
+- `Workspace` — the card is the panel under the player (`lecture-context`):
+  selecting a branch slides it up with an empty lookup field, closing it slides
+  it back down and leaves no placeholder; `Chi tiết nhánh` opens the edit drawer.
 
 `MindMap` is lazy-loaded: the map renderer must not block the player shell.
 Because the chunk can mount *after* a transcript arrives, `App` re-pushes its

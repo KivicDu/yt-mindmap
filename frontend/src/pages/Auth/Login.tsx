@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
@@ -71,10 +72,10 @@ export function LoginForm({ active, onMoodChange, onCaretChange, onFocusTarget }
         onFocusTarget(null)
       }}
     >
-      <span className="auth-eyebrow">Đăng nhập</span>
-      <h2 className="auth-title">Chào mừng quay lại</h2>
+      <span className="auth-eyebrow">{t("Đăng nhập")}</span>
+      <h2 className="auth-title">{t("Chào mừng quay lại")}</h2>
       <p className="auth-subtitle">
-        Đăng nhập để mở dashboard, lưu dự án và tiếp tục những sơ đồ đang làm dở.
+        {t("Đăng nhập để mở dashboard, lưu dự án và tiếp tục những sơ đồ đang làm dở.")}
       </p>
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         {shownError && <p className="auth-error">{shownError}</p>}
@@ -106,9 +107,9 @@ export function LoginForm({ active, onMoodChange, onCaretChange, onFocusTarget }
 
         <div className="auth-field">
           <div className="auth-label-row">
-            <label htmlFor="login-password">Mật khẩu</label>
+            <label htmlFor="login-password">{t("Mật khẩu")}</label>
             <Link className="auth-inline-link" to="/forgot-password">
-              Quên mật khẩu?
+              {t("Quên mật khẩu?")}
             </Link>
           </div>
           <PasswordInput
@@ -127,14 +128,14 @@ export function LoginForm({ active, onMoodChange, onCaretChange, onFocusTarget }
         </div>
 
         <button className="auth-submit" type="submit" disabled={pending}>
-          {pending ? 'Đang đăng nhập…' : 'Đăng nhập'}
+          {pending ? t("Đang đăng nhập…") : t("Đăng nhập")}
         </button>
       </form>
 
-      <div className="auth-divider">hoặc</div>
+      <div className="auth-divider">{t("hoặc")}</div>
       <OAuthButtons />
       <div className="auth-footer">
-        Chưa có tài khoản? <Link to="/register">Đăng ký miễn phí</Link>
+        {t("Chưa có tài khoản?")} <Link to="/register">{t("Đăng ký miễn phí")}</Link>
       </div>
     </section>
   )

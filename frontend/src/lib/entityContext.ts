@@ -8,6 +8,7 @@
  */
 
 import { API_ROOT } from './api'
+import { activeUiLocale } from './uiLocale'
 
 export interface EntityContext {
   title: string
@@ -43,15 +44,19 @@ const STRUCTURAL_LABELS = new Set(
 )
 
 /**
- * The card follows the map's own text: the chosen output language, or the
- * caption language when the learner chose to follow the captions.
+ * The card is part of the page, so it follows the site language first. Only
+ * when the interface language has no Wikipedia edition does it fall back to
+ * the map's own text, then to the captions.
  */
 export function contextLanguage(
   outputLanguage: string | null,
   transcriptLanguage: string | null,
 ): string | null {
-  const code = (outputLanguage ?? transcriptLanguage ?? '').toLowerCase()
-  return (CONTEXT_LANGUAGES as readonly string[]).includes(code) ? code : null
+  for (const candidate of [activeUiLocale(), outputLanguage, transcriptLanguage]) {
+    const code = (candidate ?? '').toLowerCase()
+    if ((CONTEXT_LANGUAGES as readonly string[]).includes(code)) return code
+  }
+  return null
 }
 
 /** Mirrors the server's cheap shape test; the server still validates. */

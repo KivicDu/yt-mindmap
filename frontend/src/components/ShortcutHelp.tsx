@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import { useEffect, useRef } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { SHORTCUTS } from '../lib/shortcuts'
@@ -56,14 +57,14 @@ export default function ShortcutHelp({ onClose }: { onClose: () => void }) {
       >
         <header className="shortcut-dialog__head">
           <div>
-            <span className="shortcut-dialog__eyebrow">Bàn phím</span>
-            <h2 id="shortcut-title">Phím tắt</h2>
+            <span className="shortcut-dialog__eyebrow">{t("Bàn phím")}</span>
+            <h2 id="shortcut-title">{t("Phím tắt")}</h2>
           </div>
           <button
             className="shortcut-dialog__close"
             type="button"
             ref={closeRef}
-            aria-label="Đóng danh sách phím tắt"
+            aria-label={t("Đóng danh sách phím tắt")}
             onClick={onClose}
           >
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -87,13 +88,13 @@ export default function ShortcutHelp({ onClose }: { onClose: () => void }) {
                   </kbd>
                 ))}
               </dt>
-              <dd>{shortcut.label}</dd>
+              <dd>{t(shortcut.label)}</dd>
             </div>
           ))}
         </dl>
 
         <p className="shortcut-dialog__note">
-          Phím tắt không hoạt động khi bạn đang gõ trong ô nhập, để không cắt ngang ghi chú.
+          {t("Phím tắt không hoạt động khi bạn đang gõ trong ô nhập, để không cắt ngang ghi chú.")}
         </p>
       </div>
     </div>

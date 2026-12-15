@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, forwardRef } from 'react'
 import { buildMapData, collapseOlderBranches, type MapNode } from '../lib/mindmapTree'
 import { layoutTreeDown } from '../lib/treeLayout'
@@ -29,7 +30,7 @@ const TreeDownMap = forwardRef<MindMapHandle, TreeDownMapProps>(
   ({ palette, onSeek, onSelect, selectedId, collapseOld, onReady, maskedIds }, ref) => {
     const canvas = useRef<MindMapHandle>(null)
     const [tree, setTree] = useState<{ title: string; nodes: MapNode[] }>({
-      title: 'Bài giảng',
+      title: t("Bài giảng"),
       nodes: [],
     })
 
