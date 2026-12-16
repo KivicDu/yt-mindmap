@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.db.session import get_db
+from app.models.project import Project
 from app.models.user import User
 from app.schemas.project import ProjectCreate, ProjectUpdate
 from app.schemas.sharing import MemberCreate, MemberUpdate, ShareRotate, ShareUpdate
@@ -157,7 +158,23 @@ def get_project(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return project_service.detail(_owned_or_404(db, user, project_id))
+    project = db.get(Project, project_id)
+    if project is None or sharing_service.role_for(db, project, user) is None:
+        raise _NOT_FOUND
+    return project_service.detail(project)
+
+
+@router.get("/{project_id}/practice")
+def get_practice_project(
+    project_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Practice is available only to the owner of a saved project."""
+    project = _owned_or_404(db, user, project_id)
+    if project.is_draft:
+        raise _NOT_FOUND
+    return project_service.detail(project)
 
 
 @router.patch("/{project_id}")

@@ -105,6 +105,74 @@ async def fetch_channel_id(
     return channel_id if isinstance(channel_id, str) and channel_id else None
 
 
+AUDIO_LANGUAGE_TTL_SECONDS = 6 * 3600
+_AUDIO_LANGUAGE_MAX_ENTRIES = 500
+_AUDIO_LANGUAGE_CACHE: OrderedDict[str, tuple[float, str | None]] = OrderedDict()
+
+
+def reset_audio_language_cache() -> None:
+    """Drop cached answers (tests and operator use)."""
+
+    _AUDIO_LANGUAGE_CACHE.clear()
+
+
+def default_audio_language(
+    video_id: str,
+    settings: Settings | None = None,
+    client: Any = None,
+) -> str | None:
+    """The language the video was recorded in (``en-US``), or None.
+
+    One ``videos.list`` unit. Synchronous on purpose: the transcript client runs
+    in a worker thread and calls this before it picks a caption track. Every
+    failure (no key, no quota, network, no ``defaultAudioLanguage``) degrades to
+    None so the caller can fall back to the generated track, which is also in
+    the original language.
+    """
+
+    cfg = settings or get_settings()
+    key = cfg.YOUTUBE_DATA_API_KEY
+    if key is None:
+        return None
+
+    now = time.monotonic()
+    cached = _AUDIO_LANGUAGE_CACHE.get(video_id)
+    if cached is not None and now - cached[0] < AUDIO_LANGUAGE_TTL_SECONDS:
+        _AUDIO_LANGUAGE_CACHE.move_to_end(video_id)
+        return cached[1]
+
+    allowed, _ = youtube_quota.consume_units(
+        "youtube_search:global", 1, int(cfg.YOUTUBE_SEARCH_DAILY_UNITS)
+    )
+    if not allowed:
+        return None
+
+    params = {"part": "snippet", "id": video_id, "key": key.get_secret_value()}
+    try:
+        if client is not None:
+            response = client.get(VIDEOS_URL, params=params)
+        else:
+            response = httpx.get(VIDEOS_URL, params=params, timeout=4.0)
+        if response.status_code >= 400:
+            return None
+        payload = response.json()
+    except Exception:
+        # Never surface the exception: httpx URLs contain the key.
+        return None
+
+    items = payload.get("items", []) if isinstance(payload, dict) else []
+    if not items or not isinstance(items[0], dict):
+        return None
+    snippet = items[0].get("snippet", {})
+    language = snippet.get("defaultAudioLanguage") or snippet.get("defaultLanguage")
+    value = language.strip() if isinstance(language, str) and language.strip() else None
+
+    _AUDIO_LANGUAGE_CACHE[video_id] = (now, value)
+    while len(_AUDIO_LANGUAGE_CACHE) > _AUDIO_LANGUAGE_MAX_ENTRIES:
+        _AUDIO_LANGUAGE_CACHE.popitem(last=False)
+    return value
+
+
 def _decision(
     video_id: str,
     title: str,

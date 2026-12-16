@@ -115,6 +115,22 @@ def test_share_settings_report_the_reason_for_a_disabled_switch(client, enforced
 
     assert body["content_verified"] is False
     assert body["shareable"] is False
+    assert body["reason"] == "not_allowlisted"
+    assert body["allowlist_configured"] is False
+
+
+def test_share_settings_explain_an_uploaded_subtitle(client, db_session, enforced):
+    owner = register(client)
+    project = create_project(client, owner)
+    row = db_session.get(Project, project["id"])
+    row.transcript_source = "upload"
+    row.video_id = None
+    db_session.commit()
+
+    body = client.get(f"/api/projects/{project['id']}/share", headers=owner).json()
+
+    assert body["shareable"] is False
+    assert body["reason"] == "upload_unverified"
 
 
 class TestVerdictPropagation:

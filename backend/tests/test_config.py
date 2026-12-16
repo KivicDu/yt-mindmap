@@ -13,14 +13,25 @@ STRONG_SECRET = "a" * MIN_PRODUCTION_SECRET_LENGTH
 
 
 def make_settings(**overrides) -> Settings:
-    """Build settings from defaults only, ignoring the developer's .env file."""
-    return Settings(_env_file=None, **overrides)
+    """Build settings from defaults only, ignoring the developer's .env file.
+
+    ``main.py`` calls ``load_dotenv`` at import, so values from the developer's
+    ``.env`` leak into ``os.environ`` even with ``_env_file=None``. Neutralise
+    the one flag a local ``.env`` may enable that would flip public-env guards.
+    """
+    return Settings(_env_file=None, **{"DEBUG_EMAIL_LINKS": False, **overrides})
 
 
 @pytest.mark.parametrize("app_env", ["development", "test"])
 def test_local_environments_allow_the_default_secret(app_env):
     settings = make_settings(APP_ENV=app_env, JWT_SECRET_KEY=DEFAULT_JWT_SECRET_KEY)
     assert settings.JWT_SECRET_KEY == DEFAULT_JWT_SECRET_KEY
+
+
+def test_wikipedia_context_is_enabled_by_default(monkeypatch):
+    monkeypatch.delenv("ENTITY_CONTEXT_ENABLED", raising=False)
+    settings = Settings(_env_file=None, DEBUG_EMAIL_LINKS=False)
+    assert settings.ENTITY_CONTEXT_ENABLED is True
 
 
 @pytest.mark.parametrize("app_env", ["staging", "production"])

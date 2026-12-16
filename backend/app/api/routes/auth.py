@@ -99,6 +99,23 @@ def _auth_response(response: Response, db: Session, user: User) -> AuthResponse:
     )
 
 
+def _send_verification_best_effort(db: Session, user: User) -> None:
+    """Send the sign-up verification link; never fail registration over mail.
+
+    Local development uses EMAIL_BACKEND=log, so a missing Mailpit cannot block
+    creating an account. A real delivery failure simply leaves the Settings
+    "send verification link" button as the retry path.
+    """
+    raw_token = issue_token(db, user, PURPOSE_VERIFY_EMAIL)
+    if raw_token is None:  # pragma: no cover - verification has no cooldown
+        return
+    try:
+        send_verification_email(user.email, verification_link(raw_token))
+    except EmailDeliveryError:
+        discard_token(db, user.id, PURPOSE_VERIFY_EMAIL)
+        logger.warning("Verification email failed for user %s", user.id)
+
+
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, response: Response, db: Session = Depends(get_db)) -> AuthResponse:
     email = normalize_email(payload.email)
@@ -115,6 +132,7 @@ def register(payload: RegisterRequest, response: Response, db: Session = Depends
     db.add(user)
     db.commit()
     db.refresh(user)
+    _send_verification_best_effort(db, user)
     return _auth_response(response, db, user)
 
 

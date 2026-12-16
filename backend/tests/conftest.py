@@ -50,6 +50,13 @@ def isolated_state(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     # Older sharing fixtures create projects directly, without a video verdict.
     # Layer 3 is exercised explicitly in test_share_policy.py with it enabled.
     monkeypatch.setattr(settings, "CONTENT_SHARE_REQUIRE_VERIFIED", False)
+    # Account emails log instead of opening a socket, so the suite is hermetic
+    # regardless of whether Mailpit is running or .env says smtp (P1-7).
+    monkeypatch.setattr(settings, "EMAIL_BACKEND", "log")
+    monkeypatch.setattr(settings, "SMTP_HOST", None)
+    monkeypatch.setattr(settings, "SMTP_USERNAME", None)
+    monkeypatch.setattr(settings, "SMTP_PASSWORD", None)
+    monkeypatch.setattr(settings, "DEBUG_EMAIL_LINKS", False)
     # ADR 0012 stays off unless a test explicitly turns it on, and no test may
     # reach a provider: the fake Gemini client is injected per test.
     monkeypatch.setattr(settings, "ASR_ENABLED", False)

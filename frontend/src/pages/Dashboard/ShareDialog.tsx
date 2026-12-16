@@ -204,7 +204,11 @@ export default function ShareDialog({ project, onClose }: Props) {
           <>
             {!canShare && (
               <p className="share-notice" role="status">
-                {t("Dự án này chưa được xác nhận là bài giảng, nên chưa bật được link công khai. Sơ đồ dựng từ file phụ đề tự tải chưa đủ điều kiện.")}
+                {settings?.reason === 'upload_unverified'
+                  ? t("Dự án dựng từ file phụ đề chưa được duyệt nên chưa bật được link công khai. Thêm SHA-256 của file vào CONTENT_ALLOW_SUBTITLE_SHA256 trong backend/.env rồi khởi động lại backend.")
+                  : settings?.allowlist_configured
+                    ? t("Video này chưa nằm trong danh sách nguồn được duyệt. Thêm ID video hoặc kênh vào CONTENT_ALLOW_VIDEO_IDS hoặc CONTENT_ALLOW_CHANNEL_IDS trong backend/.env rồi khởi động lại backend để bật link công khai.")
+                    : t("Chưa cấu hình danh sách nguồn được duyệt (CONTENT_ALLOW_* trong backend/.env), nên chưa bật được link công khai. Thêm kênh hoặc video của dự án vào danh sách rồi khởi động lại backend.")}
               </p>
             )}
 
@@ -329,6 +333,10 @@ export default function ShareDialog({ project, onClose }: Props) {
                 <span>{settings?.members.length ?? 0} {t("người")}</span>
               </header>
 
+              <p className="share-hint">
+                {t("Người được mời bằng email vẫn mở được dự án ở chế độ riêng tư bằng tài khoản của họ; link công khai là tùy chọn riêng.")}
+              </p>
+
               <form
                 className="share-invite"
                 onSubmit={(event) => {
@@ -339,7 +347,7 @@ export default function ShareDialog({ project, onClose }: Props) {
                 <input
                   type="email"
                   required
-                  disabled={!canShare}
+                  disabled={busy}
                   placeholder="email@gmail.com"
                   aria-label={t("Email người được mời")}
                   value={email}
@@ -347,7 +355,7 @@ export default function ShareDialog({ project, onClose }: Props) {
                 />
                 <select
                   value={inviteRole}
-                  disabled={!canShare}
+                  disabled={busy}
                   aria-label={t("Quyền của người được mời")}
                   onChange={(event) => setInviteRole(event.target.value as ShareRole)}
                 >
@@ -360,7 +368,7 @@ export default function ShareDialog({ project, onClose }: Props) {
                 <button
                   className="btn btn--primary btn--sm"
                   type="submit"
-                  disabled={busy || !canShare || !email.trim()}
+                  disabled={busy || !email.trim()}
                 >
                   {t("Mời")}
                 </button>

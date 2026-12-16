@@ -429,6 +429,59 @@ def test_turning_sharing_off_kills_the_old_link_and_rotating_replaces_it(
     assert client.get(f"/api/share/{reenabled['slug']}").status_code == 200
 
 
+def test_invite_to_a_private_project_grants_access(client: TestClient):
+    """P1-9: an explicit email invitation works without a public link."""
+    owner = register(client)
+    invitee = register(client, email="invitee@example.com")
+    stranger = register(client, email="stranger@example.com")
+    project = create_project(client, owner)
+    assert project["visibility"] == "private"
+
+    invite(client, owner, project["id"], "invitee@example.com", "editor")
+
+    shared = client.get("/api/projects/shared", headers=invitee).json()
+    assert shared["total"] == 1
+    assert shared["items"][0]["id"] == project["id"]
+    assert shared["items"][0]["role"] == "editor"
+    stats = client.get("/api/projects/stats", headers=invitee).json()
+    assert stats["shared_with_me"] == 1
+
+    detail = client.get(f"/api/projects/{project['id']}", headers=invitee)
+    assert detail.status_code == 200
+    assert detail.json()["id"] == project["id"]
+
+    opened = client.post(
+        "/transcript", json={"project_id": project["id"]}, headers=invitee
+    )
+    assert opened.status_code == 200, opened.text
+    assert opened.json()["role"] == "editor"
+    assert opened.json()["can_edit"] is True
+
+    # The private project stays invisible to everyone who was not invited.
+    assert client.get(f"/api/projects/{project['id']}", headers=stranger).status_code == 404
+    assert (
+        client.post(
+            "/transcript", json={"project_id": project["id"]}, headers=stranger
+        ).status_code
+        == 404
+    )
+
+
+def test_removing_a_member_from_a_private_project_revokes_access(client: TestClient):
+    owner = register(client)
+    invitee = register(client, email="invitee@example.com")
+    project = create_project(client, owner)
+    member = invite(client, owner, project["id"], "invitee@example.com", "viewer")
+    assert client.get(f"/api/projects/{project['id']}", headers=invitee).status_code == 200
+
+    removed = client.delete(
+        f"/api/projects/{project['id']}/members/{member['id']}", headers=owner
+    )
+    assert removed.status_code == 204
+    assert client.get("/api/projects/shared", headers=invitee).json()["total"] == 0
+    assert client.get(f"/api/projects/{project['id']}", headers=invitee).status_code == 404
+
+
 def test_owner_cannot_invite_their_own_email(client: TestClient):
     owner = register(client)
     project = create_project(client, owner)

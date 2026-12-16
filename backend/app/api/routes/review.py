@@ -32,7 +32,6 @@ from app.schemas.review import (
     ReviewUpdate,
 )
 from app.services import review as review_service
-from app.services import sharing as sharing_service
 from node_tree import clean_label, count_nodes, iter_nodes, tree_to_markdown
 
 router = APIRouter(tags=["review"])
@@ -43,12 +42,11 @@ _QUIZ_EXPIRED = HTTPException(status_code=400, detail="quiz_expired")
 
 
 def _editable_project(db: Session, project_id: str, user: User) -> Project:
-    """Owner, invited editor or editor-link holder — the same rule as node edits."""
+    """Practice and its reminder schedule are private to the project owner."""
     project = db.get(Project, project_id)
     if project is None or project.deleted_at is not None:
         raise _NOT_FOUND
-    role = sharing_service.role_for(db, project, user)
-    if not sharing_service.can_edit(role):
+    if project.user_id != user.id:
         raise _FORBIDDEN
     return project
 
@@ -253,6 +251,7 @@ def override_mark(
     row = db.get(ReviewAttempt, attempt_id)
     if row is None or row.user_id != user.id:
         raise _NOT_FOUND
+    _editable_project(db, row.project_id, user)
     items = list(row.items or [])
     target = next((item for item in items if item.get("id") == body.item_id), None)
     if target is None:

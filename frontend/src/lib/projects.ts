@@ -116,6 +116,10 @@ export interface ShareSettings {
   content_verified: boolean
   /** Layer-3 policy: public links are allowed only for confirmed lectures. */
   shareable: boolean
+  /** Why a public link is blocked, when sharing is enforced. */
+  reason: 'upload_unverified' | 'not_allowlisted' | null
+  /** Whether the server has an approved-source allowlist configured. */
+  allowlist_configured: boolean
   members: ShareMember[]
 }
 
@@ -169,6 +173,10 @@ export function listSharedProjects(params: {
 
 export function getProject(id: string): Promise<ProjectDetail> {
   return apiFetch<ProjectDetail>(`/projects/${id}`)
+}
+
+export function getPracticeProject(id: string): Promise<ProjectDetail> {
+  return apiFetch<ProjectDetail>(`/projects/${id}/practice`)
 }
 
 export function getSharedBySlug(slug: string): Promise<SharedProjectView> {

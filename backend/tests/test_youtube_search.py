@@ -9,7 +9,9 @@ from app.services.youtube_search import (
     SEARCH_URL,
     VIDEOS_URL,
     YouTubeSearchService,
+    default_audio_language,
     parse_iso_duration,
+    reset_audio_language_cache,
 )
 
 FAKE_KEY = "fake-key-that-must-never-appear"
@@ -365,3 +367,66 @@ def test_short_query_does_not_spend_quota(search_api, client: TestClient) -> Non
 )
 def test_iso_duration(value, expected) -> None:
     assert parse_iso_duration(value) == expected
+
+
+class _SyncResponse:
+    def __init__(self, payload: dict, status_code: int = 200) -> None:
+        self._payload = payload
+        self.status_code = status_code
+
+    def json(self) -> dict:
+        return self._payload
+
+
+class _SyncClient:
+    """Stands in for ``httpx.get``; the transcript worker is synchronous."""
+
+    def __init__(self, payload: dict, status_code: int = 200) -> None:
+        self.payload = payload
+        self.status_code = status_code
+        self.calls: list[dict] = []
+
+    def get(self, url: str, params: dict) -> _SyncResponse:
+        self.calls.append(dict(params))
+        return _SyncResponse(self.payload, self.status_code)
+
+
+def test_default_audio_language_reads_and_caches_the_data_api(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = get_settings()
+    monkeypatch.setattr(settings, "YOUTUBE_DATA_API_KEY", SecretStr(FAKE_KEY))
+    reset_audio_language_cache()
+    fake = _SyncClient({"items": [{"snippet": {"defaultAudioLanguage": "en-US"}}]})
+
+    assert default_audio_language("abc12345678", client=fake) == "en-US"
+    assert default_audio_language("abc12345678", client=fake) == "en-US"
+
+    # The second call is answered from the cache, so it costs no quota.
+    assert len(fake.calls) == 1
+    assert fake.calls[0]["part"] == "snippet"
+    assert fake.calls[0]["key"] == FAKE_KEY
+
+
+def test_default_audio_language_degrades_to_none(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = get_settings()
+    monkeypatch.setattr(settings, "YOUTUBE_DATA_API_KEY", SecretStr(FAKE_KEY))
+
+    reset_audio_language_cache()
+    assert default_audio_language("abc12345678", client=_SyncClient({"items": []})) is None
+
+    reset_audio_language_cache()
+    forbidden = _SyncClient({"error": {}}, status_code=403)
+    assert default_audio_language("def12345678", client=forbidden) is None
+
+
+def test_default_audio_language_needs_a_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = get_settings()
+    monkeypatch.setattr(settings, "YOUTUBE_DATA_API_KEY", None)
+    reset_audio_language_cache()
+    fake = _SyncClient({"items": [{"snippet": {"defaultAudioLanguage": "en"}}]})
+
+    assert default_audio_language("abc12345678", client=fake) is None
+    assert fake.calls == []

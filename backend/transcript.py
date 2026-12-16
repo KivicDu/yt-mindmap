@@ -8,10 +8,17 @@ Two things this module deliberately does *not* do:
 * it never lets the upstream library's stack-trace-ish messages reach the
   browser. Every failure is re-raised as ``TranscriptError`` with a small,
   stable ``code`` that the frontend can translate.
+
+Picking the *original* track is harder than it looks. A popular video carries
+dozens of community translations, all of them listed as "manual" tracks, and
+the listing is sorted by language name – so ``transcripts[0]`` is Arabic for an
+English lecture. ``main`` therefore installs a resolver that asks the YouTube
+Data API for ``defaultAudioLanguage``; when that is unavailable the generated
+track wins, because auto-captions are always in the audio's own language.
 """
 
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -109,13 +116,56 @@ def _first_segment(path: str) -> str | None:
     return segments[0] if segments else None
 
 
-def _select_transcript(listing, lang: str | None):
-    """Pick the best track: requested language, then manual, then original auto.
+# ``main`` installs a lookup that asks the Data API for the video's original
+# audio language. It stays a hook (not an import) so unit tests never open a
+# socket, and so this module keeps working when no API key is configured.
+OriginalLanguageResolver = Callable[[str], str | None]
 
-    ``TranscriptList`` iterates manually created tracks before generated ones,
-    and the generated track is always in the video's own language – exactly the
-    order we want. Translations are never in the listing, so they can never win
-    over the original audio.
+_original_language_resolver: OriginalLanguageResolver | None = None
+
+
+def set_original_language_resolver(resolver: OriginalLanguageResolver | None) -> None:
+    """Install (or clear) the original-audio-language lookup used on fetch."""
+
+    global _original_language_resolver
+    _original_language_resolver = resolver
+
+
+def _resolve_original_language(video_id: str) -> str | None:
+    """Best-effort, never fatal: a failed lookup only costs us the heuristic."""
+
+    if _original_language_resolver is None:
+        return None
+    try:
+        return _original_language_resolver(video_id)
+    except Exception:  # noqa: BLE001 - a hint, not a requirement
+        return None
+
+
+def _matches(code: str | None, wanted: str | None) -> bool:
+    """``en-US`` matches ``en``, ``zh-Hans`` matches ``zh``, nothing matches ``""``."""
+
+    left = (code or "").strip().lower()
+    right = (wanted or "").strip().lower()
+    if not left or not right:
+        return False
+    return left == right or left.split("-")[0] == right.split("-")[0]
+
+
+def _select_transcript(listing, lang: str | None, original_language: str | None = None):
+    """Pick the track the map should be built from.
+
+    Order of preference:
+
+    1. the language the learner asked for (bilingual picker, caption switch);
+    2. the video's original audio language – manual before generated, because
+       a creator's own captions beat speech recognition;
+    3. the generated track, which is always in the original audio language;
+    4. the first manual track, then whatever the listing happens to start with.
+
+    Step 3 is the fix for community translations: they are listed as manual
+    tracks and would otherwise win by alphabetical accident (Arabic before
+    English), leaving every generated label ungrounded against the wrong text.
     """
 
     transcripts = list(listing)
@@ -124,13 +174,34 @@ def _select_transcript(listing, lang: str | None):
             getattr(listing, "video_id", "unknown"), [lang or "original"], listing
         )
 
+    def generated(track) -> bool:
+        return bool(getattr(track, "is_generated", False))
+
     if lang:
-        wanted = lang.lower()
-        base = wanted.split("-")[0]
         for transcript in transcripts:
-            code = (transcript.language_code or "").lower()
-            if code == wanted or code.split("-")[0] == base:
+            if _matches(transcript.language_code, lang) and not generated(transcript):
                 return transcript
+        for transcript in transcripts:
+            if _matches(transcript.language_code, lang):
+                return transcript
+
+    if original_language:
+        for transcript in transcripts:
+            if _matches(transcript.language_code, original_language) and not generated(
+                transcript
+            ):
+                return transcript
+        for transcript in transcripts:
+            if _matches(transcript.language_code, original_language):
+                return transcript
+
+    for transcript in transcripts:
+        if generated(transcript):
+            return transcript
+
+    for transcript in transcripts:
+        if not generated(transcript):
+            return transcript
 
     return transcripts[0]
 
@@ -269,12 +340,20 @@ class TranscriptResult:
         yield self.language
 
 
-def fetch_transcript(url: str, lang: str | None = None) -> TranscriptResult:
+def fetch_transcript(
+    url: str,
+    lang: str | None = None,
+    *,
+    original_language: str | None = None,
+) -> TranscriptResult:
     """Fetch captions for ``url`` and report whether YouTube generated them.
 
     ``lang`` is optional: when omitted the video's own language wins. When it is
     provided (an explicit user preference) a matching track is preferred, then
     the picker falls back to the original instead of failing.
+
+    ``original_language`` is the ``defaultAudioLanguage`` hint. Callers may pass
+    it (tests, bulk jobs); otherwise the installed resolver looks it up once.
     """
 
     video_id = extract_video_id(url)
@@ -286,7 +365,9 @@ def fetch_transcript(url: str, lang: str | None = None) -> TranscriptResult:
     api = YouTubeTranscriptApi()
     try:
         listing = api.list(video_id)
-        selected = _select_transcript(listing, lang)
+        if original_language is None and lang is None:
+            original_language = _resolve_original_language(video_id)
+        selected = _select_transcript(listing, lang, original_language)
         fetched = selected.fetch()
     except Exception as error:  # noqa: BLE001 - converted to a typed error below
         raise _as_transcript_error(error) from error

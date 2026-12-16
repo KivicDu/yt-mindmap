@@ -26,7 +26,9 @@ interface Result {
  * sent to Wikipedia. The learner can enter one word or a meaningful phrase.
  */
 export default function NodeContext({ lang }: NodeContextProps) {
-  const [enabled, setEnabled] = useState(false)
+  // `null` while the one-time feature probe is in flight; `false` gets a
+  // visible notice instead of an empty panel body (P2-12).
+  const [enabled, setEnabled] = useState<boolean | null>(null)
   const [term, setTerm] = useState('')
   const [result, setResult] = useState<Result>({ term: '', phase: 'idle', entity: null })
   const abortRef = useRef<AbortController | null>(null)
@@ -72,7 +74,25 @@ export default function NodeContext({ lang }: NodeContextProps) {
 
   useEffect(() => () => abortRef.current?.abort(), [])
 
-  if (!enabled || !lang) return null
+  if (enabled === null) return null
+  if (!enabled) {
+    return (
+      <section className="node-context">
+        <p className="node-context__status" role="status">
+          {t('Tính năng bối cảnh Wikipedia đang tắt.')}
+        </p>
+      </section>
+    )
+  }
+  if (!lang) {
+    return (
+      <section className="node-context">
+        <p className="node-context__status" role="status">
+          {t('Chưa xác định được ngôn ngữ để tra cứu Wikipedia.')}
+        </p>
+      </section>
+    )
+  }
 
   const showCard = phase === 'ready' && entity !== null
 

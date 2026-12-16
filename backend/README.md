@@ -138,9 +138,9 @@ digest of the sampled images.
 
 ## Sourced node context (ADR 0020)
 
-`ENTITY_CONTEXT_ENABLED=false` by default. When the owner turns it on, the node
-drawer can ask `/api/entities/context` for a short Wikipedia extract; the
-request only happens after an explicit `Tra bối cảnh` click and only for an
+`ENTITY_CONTEXT_ENABLED=true` by default; set it to `false` to disable the
+feature. The node drawer can ask `/api/entities/context` for a short Wikipedia
+extract only after the learner explicitly submits a lookup, and only for an
 exact title match in a whitelisted language edition. Accents are significant
 (`Huế` is the city, `hue` is not), a disambiguation page is rejected, and a
 miss, timeout or spent budget all return `{"entity": null}` so the drawer shows

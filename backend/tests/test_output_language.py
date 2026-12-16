@@ -157,6 +157,7 @@ def test_cached_map_keeps_its_own_language_instead_of_disappearing():
         "map_mode": "tree",
         "output_language": "hi",
         "updated_at": 0.0,
+        "cache_version": main_module.CACHE_VERSION,
     }
 
     session_id, cached = main_module.create_session("vid", CUES, output_language="vi")

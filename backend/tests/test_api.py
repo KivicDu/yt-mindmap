@@ -304,6 +304,7 @@ def test_upload_does_not_use_the_shared_video_cache():
         "markdown": "- [Cached](#seek-3.0)",
         "summary_so_far": "",
         "consumed_until": 4.0,
+        "cache_version": main_module.CACHE_VERSION,
     }
     response = client.post(
         "/transcript",
@@ -518,6 +519,7 @@ def test_cache_from_another_mode_is_ignored():
         "consumed_until": 90.0,
         "map_mode": "bubble",
         "updated_at": 0.0,
+        "cache_version": main_module.CACHE_VERSION,
     }
 
     session_id, cached = main_module.create_session("vid", TRANSCRIPT, map_layout="tree")
@@ -535,6 +537,7 @@ def test_cache_without_a_mode_counts_as_tree():
         "markdown": "- [Recursion](#seek-6.0)",
         "consumed_until": 30.0,
         "updated_at": 0.0,
+        "cache_version": main_module.CACHE_VERSION,
     }
 
     session_id, cached = main_module.create_session("vid", TRANSCRIPT, map_layout="tree-down")

@@ -160,6 +160,25 @@
   white-space: nowrap;
 }
 
+.dash-unverified {
+  height: 28px;
+  padding: 0 9px;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: var(--warning-soft, #f6e7c8);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease);
+}
+
+.dash-unverified:hover {
+  background: var(--surface);
+}
+
 .dash-logout {
   height: 32px;
   padding: 0 10px;

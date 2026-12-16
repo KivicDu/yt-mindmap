@@ -4,6 +4,10 @@ import ProtectedRoute from './components/ProtectedRoute'
 import RootLayout from './layouts/RootLayout'
 import RouteError from './pages/RouteError'
 
+// Both workspace entries (`/app` and the guarded `/app/:projectId`) must use
+// the same loader so Vite emits one page chunk instead of duplicating it.
+const loadWorkspace = () => import('./pages/Workspace')
+
 export const router = createBrowserRouter([
   {
     path: '/',
@@ -21,7 +25,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'app',
-        lazy: async () => ({ Component: (await import('./pages/Workspace')).default }),
+        lazy: async () => ({ Component: (await loadWorkspace()).default }),
       },
       {
         path: 's/:slug',
@@ -64,11 +68,24 @@ export const router = createBrowserRouter([
       {
         path: 'app/:projectId',
         lazy: async () => {
-          const { default: Workspace } = await import('./pages/Workspace')
+          const { default: Workspace } = await loadWorkspace()
           return {
             Component: () => (
               <ProtectedRoute>
                 <Workspace />
+              </ProtectedRoute>
+            ),
+          }
+        },
+      },
+      {
+        path: 'app/:projectId/practice',
+        lazy: async () => {
+          const { default: PracticePage } = await import('./pages/Practice')
+          return {
+            Component: () => (
+              <ProtectedRoute>
+                <PracticePage />
               </ProtectedRoute>
             ),
           }

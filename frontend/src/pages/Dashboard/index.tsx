@@ -246,6 +246,16 @@ function Dashboard() {
           <div className="dash-account">
             <span className="dash-avatar" aria-hidden="true">{initial}</span>
             <span className="dash-account-name">{displayName}</span>
+            {user && !user.email_verified && (
+              <button
+                type="button"
+                className="dash-unverified"
+                title={t("Email chưa được xác minh — bấm để xác minh")}
+                onClick={() => setActive('settings')}
+              >
+                {t("Chưa xác minh email")}
+              </button>
+            )}
             <ThemeToggle />
             <button className="dash-logout" type="button" onClick={handleLogout}>
               {t("Đăng xuất")}
@@ -369,21 +379,27 @@ function Overview({
    No scheduler, no overdue score — just projects whose date has arrived. */
 function DueReviewSection({ revision }: { revision: number }) {
   const [items, setItems] = useState<DueProject[]>([])
+  const [error, setError] = useState('')
 
   useEffect(() => {
     let cancelled = false
     dueProjects()
       .then((data) => {
         if (!cancelled) setItems(data)
+        if (!cancelled) setError('')
       })
       .catch(() => {
-        if (!cancelled) setItems([])
+        if (!cancelled) {
+          setItems([])
+          setError(t("Không tải được lịch ôn tập. Kiểm tra kết nối rồi tải lại trang."))
+        }
       })
     return () => {
       cancelled = true
     }
   }, [revision])
 
+  if (error) return <p className="dash-error" role="alert">{error}</p>
   if (items.length === 0) return null
 
   return (
@@ -395,7 +411,7 @@ function DueReviewSection({ revision }: { revision: number }) {
       <ul className="dash-list">
         {items.map((item) => (
           <li key={item.id} className="dash-item">
-            <Link className="dash-item__main dash-item__link" to={`/app/${item.id}`}>
+            <Link className="dash-item__main dash-item__link" to={`/app/${item.id}/practice`}>
               <span className="dash-item__title">{item.title}</span>
               <span className="dash-item__meta">{item.node_count} {t("nhánh")}</span>
             </Link>
@@ -804,6 +820,11 @@ function ProjectRow({
             <Link className="dash-mini dash-mini--link" to={`/app/${project.id}`}>
               {draft ? t("Tiếp tục") : t("Mở")}
             </Link>
+            {!draft && (
+              <Link className="dash-mini dash-mini--link" to={`/app/${project.id}/practice`}>
+                {t("Ôn tập")}
+              </Link>
+            )}
             <RowMenu label={t("Thao tác: {0}", { 0: project.title })} items={menu} />
           </>
         )}
@@ -825,6 +846,8 @@ function TrashSection({
 }) {
   const toast = useToast()
   const [items, setItems] = useState<TrashedProject[]>([])
+  const [total, setTotal] = useState(0)
+  const [offset, setOffset] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -840,10 +863,16 @@ function TrashSection({
 
   useEffect(() => {
     let cancelled = false
-    listTrash()
+    listTrash({ limit: PAGE_SIZE, offset })
       .then((data) => {
         if (cancelled) return
+        // Purging the last row of a page can leave the offset past the end.
+        if (offset >= data.total && data.total > 0) {
+          setOffset(Math.max(0, Math.floor((data.total - 1) / PAGE_SIZE) * PAGE_SIZE))
+          return
+        }
         setItems(data.items)
+        setTotal(data.total)
         setError('')
       })
       .catch(() => {
@@ -855,7 +884,7 @@ function TrashSection({
     return () => {
       cancelled = true
     }
-  }, [revision, reloadTick])
+  }, [revision, reloadTick, offset])
 
   const restore = async (project: TrashedProject) => {
     setBusyId(project.id)
@@ -891,7 +920,7 @@ function TrashSection({
       <header className="dash-panel-header">
         <h2>{t("Thùng rác")}</h2>
         <span className="dash-panel-note">
-          {loading ? t("Đang tải…") : t("{0} mục · tự xoá sau 30 ngày", { 0: items.length })}
+          {loading ? t("Đang tải…") : t("{0} mục · tự xoá sau 30 ngày", { 0: total })}
         </span>
       </header>
 
@@ -956,6 +985,8 @@ function TrashSection({
           ))}
         </ul>
       )}
+
+      <Pagination offset={offset} total={total} onChange={setOffset} />
     </section>
   )
 }

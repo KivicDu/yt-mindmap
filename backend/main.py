@@ -70,6 +70,7 @@ from transcript import (
     extract_video_id,
     fetch_transcript,
     list_transcript_languages,
+    set_original_language_resolver,
 )
 
 DEFAULT_ALLOWED_ORIGINS = [
@@ -89,6 +90,12 @@ ALLOWED_ORIGINS = [
 ] or DEFAULT_ALLOWED_ORIGINS
 
 logger = logging.getLogger(__name__)
+
+# ADR 0017: the map must be built from the language the video was recorded in.
+# A caption listing carries every community translation as a "manual" track
+# (sorted by language name, so Arabic lands before English), which is why the
+# Data API's ``defaultAudioLanguage`` decides the original track instead.
+set_original_language_resolver(youtube_search.default_audio_language)
 
 app = FastAPI(title="YouTube Mind Map API", version="0.3.0")
 
@@ -166,9 +173,50 @@ video_cache: dict[str, dict[str, Any]] = {}
 MAX_CACHED_VIDEOS = 50
 SESSION_TTL_SECONDS = 2 * 60 * 60
 MAX_SESSIONS = 100
+# Bump when the meaning of a cached node changes. Entries written before
+# ADR 0017 have no evidence; a cache without this marker or without caption
+# evidence on every node must never be presented as a verified map (P2-3).
+CACHE_VERSION = 2
 
 CACHE_PATH = Path(__file__).resolve().parent / "data" / "video_cache.json"
 CACHE_LOCK = threading.Lock()
+
+
+def _iter_tree_nodes(nodes: Any):
+    if not isinstance(nodes, list):
+        return
+    for node in nodes:
+        if not isinstance(node, dict):
+            continue
+        yield node
+        yield from _iter_tree_nodes(node.get("children"))
+
+
+def _node_has_evidence(node: dict[str, Any]) -> bool:
+    evidence = node.get("evidence")
+    return isinstance(evidence, list) and any(
+        isinstance(item, dict) and isinstance(item.get("text"), str) and item["text"].strip()
+        for item in evidence
+    )
+
+
+def cache_entry_usable(cached: Any) -> bool:
+    """A shared cache entry is usable only when it obeys the current rules.
+
+    Old entries (no ``cache_version``) and entries whose nodes carry no caption
+    evidence are discarded instead of being restored as if verified.
+    """
+    if not isinstance(cached, dict):
+        return False
+    if cached.get("cache_version") != CACHE_VERSION:
+        return False
+    if get_settings().MAP_GROUNDING_ENABLED:
+        nodes = cached.get("nodes")
+        if nodes:
+            return all(_node_has_evidence(node) for node in _iter_tree_nodes(nodes))
+        if cached.get("markdown"):
+            return False
+    return True
 
 
 def load_video_cache() -> None:
@@ -176,7 +224,16 @@ def load_video_cache() -> None:
         if CACHE_PATH.exists():
             stored = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
             if isinstance(stored, dict):
-                video_cache.update(stored)
+                usable = {
+                    key: value
+                    for key, value in stored.items()
+                    if cache_entry_usable(value)
+                }
+                video_cache.update(usable)
+                if len(usable) != len(stored):
+                    # Drop stale entries from disk too, so a bad map cannot
+                    # survive a restart or be copied to another instance.
+                    save_video_cache()
     except Exception:
         pass
 
@@ -347,9 +404,14 @@ def cache_video_map(video_id: str | None, session: dict[str, Any]) -> None:
             return
         # Nor may a fresh, empty visit erase a map already in the cache.
         existing = video_cache.get(video_id)
-        if existing and (existing.get("nodes") or existing.get("markdown")):
+        if (
+            existing
+            and cache_entry_usable(existing)
+            and (existing.get("nodes") or existing.get("markdown"))
+        ):
             return
     video_cache[video_id] = {
+        "cache_version": CACHE_VERSION,
         # The tree is the source of truth; markdown is kept so an older
         # frontend or a downgraded backend can still read the cache. Guests can
         # edit notes and pins too, so the shared copy must lose those fields.
@@ -419,6 +481,8 @@ def create_session(
 ) -> tuple:
     mode = normalize_mode(map_layout)
     cached = video_cache.get(video_id) if (video_id and use_cache) else None
+    if cached is not None and not cache_entry_usable(cached):
+        cached = None
     # Content from another mode or another output language is not a partial map
     # of this one: ignore it and let the session rebuild from the playhead.
     if cached is not None and cache_mode(cached) != mode:

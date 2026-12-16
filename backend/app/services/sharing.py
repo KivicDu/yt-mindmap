@@ -23,6 +23,7 @@ from app.core.config import get_settings
 from app.models.project import Project
 from app.models.project_member import ProjectMember
 from app.models.user import User
+from app.services import content_policy
 
 SLUG_PREFIX = "YTMM-"
 # A slug is a bearer capability. 8 chars from a 36-char alphabet is only ~41
@@ -48,7 +49,7 @@ def can_edit(role: str | None) -> bool:
 
 
 def shareable(project: Project) -> bool:
-    """Layer-3 rule: a public link needs a confirmed lecture.
+    """Layer-3 rule: a public link needs a confirmed lecture when enforced.
 
     A project saved from an uploaded subtitle file, or before this policy
     existed, has no proof of provenance. Turning sharing off is always allowed,
@@ -57,6 +58,15 @@ def shareable(project: Project) -> bool:
     if not get_settings().CONTENT_SHARE_REQUIRE_VERIFIED:
         return True
     return bool(project.content_verified)
+
+
+def share_block_reason(project: Project) -> str | None:
+    """Why a public link is disabled, in a form the UI can explain."""
+    if shareable(project):
+        return None
+    if not project.video_id or project.transcript_source == "upload":
+        return "upload_unverified"
+    return "not_allowlisted"
 
 
 def _new_slug() -> str:
@@ -99,17 +109,21 @@ def member_for(db: Session, project_id: str, email: str | None) -> ProjectMember
 
 
 def role_for(db: Session, project: Project, user: User | None) -> str | None:
-    """The caller's effective role, or None when the project is not visible."""
+    """The caller's effective role, or None when the project is not visible.
+
+    ``private`` means "owner and invited people", not "owner only": an explicit
+    email invitation must keep working even while no public link exists (P1-9).
+    """
     if project.deleted_at is not None:
         return None
     if user is not None and project.user_id == user.id:
         return ROLE_OWNER
-    if project.visibility == "private":
-        return None
     if user is not None:
         member = member_for(db, project.id, user.email)
         if member is not None:
             return member.role
+    if project.visibility == "private":
+        return None
     if project.visibility == "unlisted" and project.share_slug:
         return project.link_role
     return None
@@ -161,6 +175,8 @@ def share_settings(db: Session, project: Project) -> dict[str, Any]:
         "visibility": project.visibility,
         "content_verified": bool(project.content_verified),
         "shareable": shareable(project),
+        "reason": share_block_reason(project),
+        "allowlist_configured": content_policy.has_allowlist(),
         "members": [member_payload(db, member) for member in members],
     }
 
@@ -248,7 +264,6 @@ def list_shared(
     """Projects where ``user.email`` is a member, newest first."""
     conditions = [
         ProjectMember.email == normalize_email(user.email),
-        Project.visibility != "private",
         Project.deleted_at.is_(None),
     ]
     if query:
@@ -287,7 +302,6 @@ def count_shared_with_me(db: Session, user: User) -> int:
             .join(ProjectMember, ProjectMember.project_id == Project.id)
             .where(
                 ProjectMember.email == normalize_email(user.email),
-                Project.visibility != "private",
                 Project.deleted_at.is_(None),
             )
         )

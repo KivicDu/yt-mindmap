@@ -79,6 +79,10 @@ visible (`label` is the canonical node field per ADR 0003):
 A map with fewer than 5 target nodes gets no check ("Bài này quá ngắn để tự
 kiểm") instead of a meaningless 2/2.
 
+Practice is a separate, owner-only page at `/app/:projectId/practice`, available
+from saved projects but not drafts. It keeps the map and answer prompts side by
+side; after submission, recalled nodes show their correct/incorrect state.
+
 ### 3. Two signals, two counted results
 
 | Signal | How it is asked | What it measures | Needs the model? |
@@ -134,14 +138,15 @@ ADR 0003, the prompt input is regenerated from `nodes` with
 `projects.next_review_at` is nullable, and **NULL means off**. Off is the
 default: a learner who does not want a schedule must see no new UI at all.
 
-- A toggle in the project — "Nhắc tôi ôn lại" — starts the schedule.
+- A toggle after a Practice attempt — "Nhắc tôi ôn lại" — starts the schedule.
 - Intervals are 1 → 3 → 7 → 16 days, learner-editable. A completed attempt moves
   one step forward; a weak one (below half) steps back one.
 - **No scheduler process.** Due projects are computed when the dashboard is
   read (`next_review_at <= now`), the same lazy approach as `purge_expired` in
   ADR 0011. A restart cannot lose a reminder, because the reminder is a column.
 - The dashboard gains one block — "Cần ôn hôm nay" — rendered only when at least
-  one project has a non-null `next_review_at`.
+  one project has a non-null `next_review_at`; each item opens that project's
+  Practice page.
 
 ### 7. Storage
 
@@ -168,12 +173,9 @@ projects.
 
 ### 8. Access
 
-Attempts are per user and writable only by people who may edit the project:
-the owner, an invited editor, **or a public-link holder whose `link_role` grants
-edit access** (`app/services/sharing.py:can_edit`). A read-only viewer of a
-shared link can read the map but cannot create an attempt — the same rule that
-already stops viewers from editing nodes. A shared project therefore has one
-map and several independent attempt histories.
+Practice is available only to the project owner. Shared editors and viewers can
+still open the shared map, but cannot open the Practice page, request quiz
+questions, submit answers, override marks, or change the reminder schedule.
 
 This does not weaken the share gate: every public link still requires
 `content_verified = true`, so an unverified project cannot be reached through a
@@ -192,9 +194,8 @@ link and has no shared-attempt path. Attempts never set or clear
   defend it. It cannot claim "understood 73%", and it must not try.
 - AI grading is an estimate. The override button is the escape hatch, and the
   override rate is reported as the grader's error signal.
-- Opt-in review means most users never see it. Discoverability therefore has to
-  come from the end of a session ("Kiểm tra lại bài này"), not from the
-  dashboard.
+- Opt-in review means most users never see it. Discoverability comes from the
+  Practice action on saved projects and from the due list on the dashboard.
 - Two small write paths are added to a hot row (`next_review_at`) and a new
   table. Both are negligible next to the JSON blobs already stored per project.
 
@@ -248,10 +249,10 @@ check to YouTube and to captions, and the map is the thing the learner studied.
    `backend/app/middleware/rate_limit.py`; otherwise quiz generation and
    ambiguous-answer grading would bypass the per-minute AI limit and the daily
    quota that every other Gemini route pays.
-5. **Frontend** — a self-check panel in the workspace (hide target labels, one
-   input per target, override button), a review toggle in the project header,
-   and the "Cần ôn hôm nay" block on the dashboard, rendered only when enabled.
-   Hidden state lives in the renderer, never in `nodes`.
+5. **Frontend** — a standalone Practice page (hide target labels, one input per
+   target, override button, and a side-by-side map), a review toggle after an
+   attempt, and the "Cần ôn hôm nay" block on the dashboard, rendered only when
+   enabled. Hidden state lives in the renderer, never in `nodes`.
 6. **Verify** — a real lecture: 12 targets across the timeline, an answer the
    deterministic matcher accepts, one it rejects, one it sends to the model, one
    override; then confirm `nodes` is byte-identical before and after, and that

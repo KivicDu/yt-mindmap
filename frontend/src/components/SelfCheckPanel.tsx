@@ -24,6 +24,7 @@ interface SelfCheckPanelProps {
   onSeek?: (seconds: number) => void
   onFocusTarget?: (nodeId: string) => void
   onMaskedIdsChange: (ids: string[]) => void
+  onResultChange?: (result: AttemptResult | null) => void
   onClose: () => void
 }
 
@@ -35,6 +36,7 @@ export default function SelfCheckPanel({
   onSeek,
   onFocusTarget,
   onMaskedIdsChange,
+  onResultChange,
   onClose,
 }: SelfCheckPanelProps) {
   const [phase, setPhase] = useState<Phase>('answering')
@@ -57,13 +59,13 @@ export default function SelfCheckPanel({
       setError('')
       setNote('')
       setResult(null)
+      onResultChange?.(null)
       try {
         const data = await getQuiz(projectId, nextAttempt)
         setAttempt(nextAttempt)
         if (data.targets.length === 0) {
           setQuiz(null)
           setNote(data.note || t("Bài này quá ngắn để tự kiểm."))
-          onMaskedIdsChange([])
           return
         }
         setQuiz(data)
@@ -79,7 +81,7 @@ export default function SelfCheckPanel({
         setBusy(false)
       }
     },
-    [projectId, onFocusTarget, onMaskedIdsChange],
+    [projectId, onFocusTarget, onMaskedIdsChange, onResultChange],
   )
 
   useEffect(() => {
@@ -128,6 +130,7 @@ export default function SelfCheckPanel({
       })
       setSending(false)
       setResult(data)
+      onResultChange?.(data)
       setPhase('result')
       onMaskedIdsChange([])
       if (data.next_review_at) {
@@ -147,7 +150,9 @@ export default function SelfCheckPanel({
     setError('')
     try {
       const updated = await overrideMark(result[kind].id, item.id, nextCorrect)
-      setResult({ ...result, [kind]: updated })
+      const nextResult = { ...result, [kind]: updated }
+      setResult(nextResult)
+      onResultChange?.(nextResult)
     } catch {
       setError(t("Không cập nhật được đánh giá. Thử lại."))
     } finally {
@@ -205,16 +210,16 @@ export default function SelfCheckPanel({
   }
 
   return (
-    <div className="self-check" role="region" aria-label={t("Tự kiểm lại bài này")}>
+    <div className="self-check" role="region" aria-label={t("Ôn tập bài này")}>
       <header className="self-check__head">
         <div>
-          <span className="self-check__label">{t("Tự kiểm")}</span>
-          <strong>{t("Kiểm tra lại bài này")}</strong>
+          <span className="self-check__label">{t("Ôn tập")}</span>
+          <strong>{t("Ôn tập bài này")}</strong>
         </div>
         <button
           type="button"
           className="btn btn--icon btn--sm"
-          aria-label={t("Đóng tự kiểm")}
+          aria-label={t("Đóng ôn tập")}
           onClick={onClose}
         >
           {t("×")}

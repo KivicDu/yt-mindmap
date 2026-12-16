@@ -201,7 +201,9 @@ def test_review_is_opt_in_and_due_is_lazy(client: TestClient, db_session: Sessio
     assert client.get("/api/review/due", headers=headers).json() == []
 
 
-def test_viewer_cannot_check_but_editor_can(client: TestClient, db_session: Session):
+def test_practice_is_only_available_to_the_project_owner(
+    client: TestClient, db_session: Session
+):
     owner = register(client, "link-owner@example.com")
     other = register(client, "link-editor@example.com")
     project = create_project(client, owner)
@@ -216,14 +218,38 @@ def test_viewer_cannot_check_but_editor_can(client: TestClient, db_session: Sess
 
     denied = client.post(f"/api/projects/{project_id}/quiz", json={}, headers=other)
     assert denied.status_code == 403
+    assert client.get(
+        f"/api/projects/{project_id}/practice", headers=other
+    ).status_code == 404
 
     db_session.execute(
         update(Project).where(Project.id == project_id).values(link_role="editor")
     )
     db_session.commit()
 
-    allowed = client.post(f"/api/projects/{project_id}/quiz", json={}, headers=other)
-    assert allowed.status_code == 200, allowed.text
+    still_denied = client.post(
+        f"/api/projects/{project_id}/quiz", json={}, headers=other
+    )
+    assert still_denied.status_code == 403
+    assert client.patch(
+        f"/api/projects/{project_id}/review",
+        json={"enabled": True},
+        headers=other,
+    ).status_code == 403
+
+    owned = client.get(f"/api/projects/{project_id}/practice", headers=owner)
+    assert owned.status_code == 200, owned.text
+    assert owned.json()["nodes"] == NODES
+
+    promoted_to_draft = client.patch(
+        f"/api/projects/{project_id}",
+        json={"is_draft": True},
+        headers=owner,
+    )
+    assert promoted_to_draft.status_code == 200, promoted_to_draft.text
+    assert client.get(
+        f"/api/projects/{project_id}/practice", headers=owner
+    ).status_code == 404
 
 
 def test_quiz_needs_a_signed_in_caller(client: TestClient):

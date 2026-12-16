@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatWhen, listProjects, listSharedProjects, parseShareSlug } from './projects'
+import {
+  formatWhen,
+  listProjects,
+  listSharedProjects,
+  listTrash,
+  parseShareSlug,
+} from './projects'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -93,5 +99,16 @@ describe('project list queries', () => {
     expect(url).toContain('sort=updated')
     expect(url).toContain('limit=10')
     expect(url).toContain('offset=20')
+  })
+
+  it('pages the trash list as well', async () => {
+    const fetchMock = mockList()
+
+    await listTrash({ limit: 10, offset: 30 })
+
+    const url = String(fetchMock.mock.calls[0][0])
+    expect(url).toContain('/api/projects/trash?')
+    expect(url).toContain('limit=10')
+    expect(url).toContain('offset=30')
   })
 })

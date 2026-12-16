@@ -37,6 +37,10 @@ def outbox(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
     sent: list[dict] = []
 
     def fake_send_email(*, to: str, subject: str, text: str, html: str | None = None) -> None:
+        # Registration sends its own verification mail; keep this outbox to
+        # the deletion notices the tests assert on.
+        if "Xác minh email" in subject:
+            return
         sent.append({"to": to, "subject": subject, "text": text, "html": html})
 
     monkeypatch.setattr(account_emails, "send_email", fake_send_email)

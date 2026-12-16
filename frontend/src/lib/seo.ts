@@ -71,6 +71,14 @@ export function getRouteMetadata(pathname: string): RouteMetadata {
     }
   }
 
+  if (/^\/app\/[^/]+\/practice$/.test(path)) {
+    return {
+      title: `${t('Ôn tập')} | yt-mindmap`,
+      description: t('Ôn tập bài giảng đã lưu trên yt-mindmap.'),
+      robots: 'noindex,nofollow',
+    }
+  }
+
   if (path === '/app' || /^\/app\/[^/]+$/.test(path)) {
     return {
       title: t(privateRoutes['/app']),

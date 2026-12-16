@@ -12,6 +12,7 @@ from app.db.base import utcnow
 from app.models.account_token import AccountToken
 from app.models.user import User
 from app.services import account_emails
+from app.services.account_tokens import PURPOSE_EMAIL_CHANGE, PURPOSE_PASSWORD_RESET
 from app.services.emailer import EmailDeliveryError
 from app.utils.security import create_token, hash_password
 
@@ -47,6 +48,10 @@ def outbox(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
     sent: list[dict] = []
 
     def fake_send_email(*, to: str, subject: str, text: str, html: str | None = None) -> None:
+        # Registration now sends its own verification mail; these tests assert
+        # on the recovery/email-change messages only.
+        if "Xác minh email" in subject:
+            return
         sent.append({"to": to, "subject": subject, "text": text, "html": html})
 
     monkeypatch.setattr(account_emails, "send_email", fake_send_email)
@@ -196,7 +201,11 @@ def test_expired_password_reset_token_is_rejected(
     client.post("/api/auth/password/forgot", json={"email": "kivic@example.com"})
     token = link_token(outbox[0])
 
-    row = db_session.query(AccountToken).one()
+    row = (
+        db_session.query(AccountToken)
+        .filter(AccountToken.purpose == PURPOSE_PASSWORD_RESET)
+        .one()
+    )
     row.expires_at = utcnow() - timedelta(minutes=1)
     db_session.commit()
 
@@ -363,7 +372,11 @@ def test_expired_email_change_token_is_rejected(
     )
     token = link_token(outbox[0])
 
-    row = db_session.query(AccountToken).one()
+    row = (
+        db_session.query(AccountToken)
+        .filter(AccountToken.purpose == PURPOSE_EMAIL_CHANGE)
+        .one()
+    )
     row.expires_at = utcnow() - timedelta(minutes=1)
     db_session.commit()
 

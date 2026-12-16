@@ -215,8 +215,9 @@ CONTENT_ALLOW_VIDEO_IDS=<id-video-1>,<id-video-2>
 
 ## Bối cảnh một nhánh, chỉ khi có nguồn
 
-Một nhánh như *Huế* có thể cần một câu giải thích mà bài giảng không nói. Khi chủ
-sở hữu bật `ENTITY_CONTEXT_ENABLED`, chọn một nhánh sẽ mở panel ngay dưới video:
+Một nhánh như *Huế* có thể cần một câu giải thích mà bài giảng không nói. Tính năng
+bật mặc định (`ENTITY_CONTEXT_ENABLED` có thể đặt thành `false` để tắt); chọn một
+nhánh sẽ mở panel ngay dưới video:
 tên nhánh, ô `Từ hoặc cụm từ` và nút `Tra cứu`. Người học tự gõ đúng từ mình chưa
 hiểu — chỉ từ đó được gửi sang Wikipedia, không phải cả nhãn nhánh. Panel trượt
 lên từ đáy cột video; đóng (nút ×, `Esc`, chọn lại nhánh, hoặc mở panel khác) thì

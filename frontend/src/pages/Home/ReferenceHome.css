@@ -895,7 +895,7 @@
 }
 
 @media (max-width: 374px) {
-  .home__button--small {
+  .home__button--small:not(.home__button--dashboard) {
     display: none;
   }
 }

@@ -10,6 +10,7 @@ import {
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { consumeWheel, mapWheelGesture } from '../lib/mapGestures'
 import { branchColor, styleVars, type MapStyle } from '../lib/mapStyle'
+import { readMapNodeClickTarget } from '../lib/mapNodeClick'
 import type { SvgLayout } from '../lib/svgLayout'
 import type { MindMapHandle } from '../lib/mapView'
 import './MindMap.css'
@@ -43,6 +44,7 @@ const SvgMapCanvas = forwardRef<MindMapHandle, SvgMapCanvasProps>(
     const refSvg = useRef<SVGSVGElement>(null)
     const [view, setView] = useState({ k: 1, x: 0, y: 0 })
     const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+    const pointerClick = useRef<{ nodeId: string | null; seekSeconds: number | null } | null>(null)
     const fittedLayout = useRef<string | null>(null)
     /** Once the learner pans or zooms, the camera is theirs, not ours. */
     const userMoved = useRef(false)
@@ -146,6 +148,9 @@ const SvgMapCanvas = forwardRef<MindMapHandle, SvgMapCanvasProps>(
     const handlePointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
       // Only the primary button pans; a middle click keeps the browser default.
       if (event.button !== 0) return
+      pointerClick.current = readMapNodeClickTarget(
+        event.target instanceof Element ? event.target : null,
+      )
       drag.current = { x: event.clientX, y: event.clientY, moved: false }
       event.currentTarget.setPointerCapture(event.pointerId)
     }
@@ -157,6 +162,7 @@ const SvgMapCanvas = forwardRef<MindMapHandle, SvgMapCanvasProps>(
       const dy = event.clientY - state.y
       if (!state.moved && Math.abs(dx) + Math.abs(dy) < DRAG_THRESHOLD) return
       state.moved = true
+      pointerClick.current = null
       userMoved.current = true
       state.x = event.clientX
       state.y = event.clientY
@@ -167,11 +173,17 @@ const SvgMapCanvas = forwardRef<MindMapHandle, SvgMapCanvasProps>(
       if (drag.current?.moved) {
         // Swallow the click that follows a drag so panning never selects a node.
         event.preventDefault()
+        pointerClick.current = null
       }
       drag.current = null
       if (event.currentTarget.hasPointerCapture(event.pointerId)) {
         event.currentTarget.releasePointerCapture(event.pointerId)
       }
+    }
+
+    const handlePointerCancel = (event: ReactPointerEvent<SVGSVGElement>) => {
+      pointerClick.current = null
+      handlePointerUp(event)
     }
 
     const handleWheel = useCallback((event: WheelEvent) => {
@@ -213,26 +225,50 @@ const SvgMapCanvas = forwardRef<MindMapHandle, SvgMapCanvasProps>(
       return () => svg.removeEventListener('wheel', handleWheel, true)
     }, [handleWheel])
 
+    /**
+     * A drawer, a split view or a rotated phone changes the panel the map is
+     * drawn in. The camera is stored in pixels, so a narrower panel would leave
+     * the map parked outside the viewport until the learner pressed Fit. Shift
+     * the camera by half the size delta instead: the zoom they chose survives
+     * and whatever was centred stays centred.
+     */
+    useEffect(() => {
+      const svg = refSvg.current
+      if (!svg) return
+      let last = svg.getBoundingClientRect()
+      const observer = new ResizeObserver(() => {
+        const box = svg.getBoundingClientRect()
+        const dx = (box.width - last.width) / 2
+        const dy = (box.height - last.height) / 2
+        last = box
+        if (!box.width || !box.height) return
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return
+        setView((current) => ({ ...current, x: current.x + dx, y: current.y + dy }))
+      })
+      observer.observe(svg)
+      return () => observer.disconnect()
+    }, [])
+
     const handleClick = (event: React.MouseEvent<SVGSVGElement>) => {
       if (drag.current?.moved) return
-      const target = event.target as HTMLElement | null
-      const anchor = target?.closest?.('a')
-      const holder = target?.closest?.('[data-node-id]') as HTMLElement | null
-      const nodeId = holder?.getAttribute('data-node-id') || null
+      const target = event.target instanceof Element ? event.target : null
+      const fromClick = readMapNodeClickTarget(target)
+      const fromPointer = pointerClick.current
+      pointerClick.current = null
+      const nodeId = fromClick.nodeId ?? fromPointer?.nodeId
+      const seekSeconds = fromClick.seekSeconds ?? fromPointer?.seekSeconds
 
-      if (anchor) {
-        const match = (anchor.getAttribute('href') || '').match(/#seek-([\d.]+)/)
-        if (match) {
-          event.preventDefault()
-          event.stopPropagation()
-          onSeekRef.current?.(parseFloat(match[1]))
-        }
+      if (seekSeconds !== null && seekSeconds !== undefined) {
+        event.preventDefault()
+        event.stopPropagation()
+        onSeekRef.current?.(seekSeconds)
       }
       if (nodeId) onSelectRef.current?.(nodeId)
     }
 
     const handleKeyDown = (event: KeyboardEvent<SVGSVGElement>) => {
       const target = event.target
+      pointerClick.current = null
       const nodeTarget =
         target instanceof HTMLElement ? target.closest<HTMLElement>('[data-node-id]') : null
       if (nodeTarget && (event.key === 'Enter' || event.key === ' ')) {
@@ -281,7 +317,7 @@ const SvgMapCanvas = forwardRef<MindMapHandle, SvgMapCanvasProps>(
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
         onClick={handleClick}
       >
         <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
@@ -307,6 +343,7 @@ const SvgMapCanvas = forwardRef<MindMapHandle, SvgMapCanvasProps>(
               className={`radial-node${box.depth === 0 ? ' is-root' : ''}${
                 selectedId && box.id === selectedId ? ' mm-selected' : ''
               }`}
+              data-node-id={box.id}
               data-depth={box.depth}
               transform={`translate(${box.x} ${box.y})`}
               style={{ '--branch': branchColor(style.palette, box.branch) } as React.CSSProperties}

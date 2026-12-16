@@ -6,7 +6,10 @@
  * 401 we try one silent refresh, then replay the original request.
  */
 
-export const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8001'
+// Empty means same-origin: the Vite dev server proxies API calls to the
+// backend (see vite.config.ts), and production serves the SPA behind the same
+// origin or sets VITE_API_BASE at build time.
+export const API_BASE = import.meta.env.VITE_API_BASE || ''
 export const API_ROOT = `${API_BASE}/api`
 
 /**

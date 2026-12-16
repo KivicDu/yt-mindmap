@@ -7,8 +7,25 @@ import { authErrorMessage, oauthErrorMessage } from './messages'
 import OAuthButtons from './OAuthButtons'
 import PasswordInput from './PasswordInput'
 
-interface LocationState {
-  from?: string
+function loginDestination(state: unknown): string {
+  if (!state || typeof state !== 'object') return '/dashboard'
+
+  const from = 'from' in state ? state.from : undefined
+  if (
+    typeof from !== 'string' ||
+    !from.startsWith('/') ||
+    from.startsWith('//') ||
+    from.startsWith('/\\')
+  ) {
+    return '/dashboard'
+  }
+
+  const pathname = from.split(/[?#]/, 1)[0]
+  if (pathname === '/' || pathname === '/login' || pathname === '/register') {
+    return '/dashboard'
+  }
+
+  return from
 }
 
 interface LoginFormProps {
@@ -22,7 +39,7 @@ export function LoginForm({ active, onMoodChange, onCaretChange, onFocusTarget }
   const { status, login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const from = (location.state as LocationState | null)?.from || '/dashboard'
+  const destination = loginDestination(location.state)
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -36,10 +53,14 @@ export function LoginForm({ active, onMoodChange, onCaretChange, onFocusTarget }
   const shownError = error || oauthMessage
 
   useEffect(() => {
-    if (active && status === 'authenticated' && !successful) navigate(from, { replace: true })
-  }, [active, status, successful, from, navigate])
+    if (active && status === 'authenticated' && !successful) {
+      navigate(destination, { replace: true })
+    }
+  }, [active, status, successful, navigate, destination])
 
-  if (active && status === 'authenticated' && !successful) return <Navigate to={from} replace />
+  if (active && status === 'authenticated' && !successful) {
+    return <Navigate to={destination} replace />
+  }
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -52,7 +73,7 @@ export function LoginForm({ active, onMoodChange, onCaretChange, onFocusTarget }
       onMoodChange('success')
       const feedbackDuration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650
       await new Promise((resolve) => window.setTimeout(resolve, feedbackDuration))
-      navigate(from, { replace: true })
+      navigate(destination, { replace: true })
     } catch (caught) {
       setError(authErrorMessage(caught, 'login'))
       onMoodChange('error')

@@ -1,6 +1,15 @@
 import { t } from '../../lib/i18n'
 import { uiDateLocale } from '../../lib/uiLocale'
-import { lazy, Suspense, useState, useRef, useEffect, useCallback, useMemo } from 'react'
+import {
+  lazy,
+  Suspense,
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  useMemo,
+} from 'react'
 import type { ChangeEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom'
 import YouTube from 'react-youtube'
@@ -36,7 +45,7 @@ import {
   type LocalDraft,
   type ProjectVersionSummary,
 } from '../../lib/projects'
-import { getAccessToken, refreshSession } from '../../lib/api'
+import { API_BASE, getAccessToken, refreshSession } from '../../lib/api'
 import { exportMap, type ExportFormat } from '../../lib/mapExport'
 import {
   contentMode,
@@ -57,9 +66,6 @@ import { SkeletonList } from '../../components/ui/Skeleton'
 import { useToast } from '../../components/ui/useToast'
 import { buildChapters } from '../../lib/chapters'
 import { parseDeepLink, stripDeepLinkFromSearch, type DeepLink } from '../../lib/deepLink'
-import { findEmptyMinutes } from '../../lib/coverage'
-import CoverageNotice from '../../components/CoverageNotice'
-import SelfCheckPanel from '../../components/SelfCheckPanel'
 import VideoSourcePicker from '../../components/VideoSourcePicker'
 import NodeContext from '../../components/NodeContext'
 import { isTypingTarget, shortcutFor } from '../../lib/shortcuts'
@@ -141,7 +147,6 @@ interface AsrProgress {
   maxSeconds: number
 }
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8001'
 const defaultTitle = () => t("Bài giảng")
 const AUTO_UPDATE_SECONDS = 15
 const AUTOSAVE_SECONDS = 2.5
@@ -260,6 +265,8 @@ function App() {
   // The edit drawer is one explicit click away from the context panel, so
   // selecting a branch no longer covers the map (ADR 0020 amendment).
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [nodeSheetCollapsed, setNodeSheetCollapsed] = useState(false)
+  const [nodeSheetPosition, setNodeSheetPosition] = useState({ top: 12, left: 12 })
   // The context panel only exists after a real node is selected.
   const [contextCard, setContextCard] = useState<{ id: string; label: string } | null>(null)
   const [contextOpen, setContextOpen] = useState(false)
@@ -283,8 +290,6 @@ function App() {
   const [chaptersOpen, setChaptersOpen] = useState(false)
   const [canvasMenuOpen, setCanvasMenuOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
-  const [selfCheckOpen, setSelfCheckOpen] = useState(false)
-  const [maskedIds, setMaskedIds] = useState<string[]>([])
   const [versions, setVersions] = useState<ProjectVersionSummary[]>([])
   const [versionsLoading, setVersionsLoading] = useState(false)
   const [versionsError, setVersionsError] = useState('')
@@ -330,10 +335,14 @@ function App() {
   const urlInputRef = useRef<HTMLInputElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const canvasMenuRef = useRef<HTMLDivElement>(null)
+  const canvasBodyRef = useRef<HTMLDivElement>(null)
+  const nodeSheetRef = useRef<HTMLElement>(null)
   const moreMenuRef = useRef<HTMLDivElement>(null)
   const mindmapRef = useRef<MindMapHandle>(null)
   const eventSourceRef = useRef<EventSource | null>(null)
   const isUpdatingRef = useRef(false)
+  const aiRetryRef = useRef<number | null>(null)
+  const aiRetryDelayRef = useRef(8000)
   const lastTriggerRef = useRef(0)
   const currentTimeRef = useRef(0)
   const loadTokenRef = useRef(0)
@@ -361,10 +370,6 @@ function App() {
     generator: Generator | null
     verification: VerificationCounts | null
   } | null>(null)
-
-  const focusMapNode = useCallback((id: string) => {
-    mindmapRef.current?.focusNode?.(id)
-  }, [])
 
   useEffect(() => {
     if (!canvasMenuOpen) return
@@ -395,13 +400,6 @@ function App() {
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [chaptersOpen])
-
-  // A check belongs to one project; changing projects must never leave its
-  // masked labels behind.
-  useEffect(() => {
-    setSelfCheckOpen(false)
-    setMaskedIds([])
-  }, [routeProjectId])
 
   const setStatus = useCallback((text: string, kind: StatusKind = 'idle') => {
     setStatusState({ kind, text })
@@ -510,13 +508,15 @@ function App() {
   }, [saveNow])
 
   // Debounced autosave after the AI adds a branch or the pointer moves.
+  // A session that has only fetched captions is not a draft yet (P2-6): an
+  // empty project row with the default title would clutter the dashboard.
   useEffect(() => {
-    if (authStatus !== 'authenticated' || !sessionId || !canEdit) return
+    if (authStatus !== 'authenticated' || !sessionId || !canEdit || nodeCount === 0) return
     const timer = setTimeout(() => {
-      void saveRef.current()
+      if (nodesRef.current.length > 0) void saveRef.current()
     }, AUTOSAVE_SECONDS * 1000)
     return () => clearTimeout(timer)
-  }, [authStatus, sessionId, mapVersion, consumedUntil, canEdit])
+  }, [authStatus, sessionId, mapVersion, consumedUntil, canEdit, nodeCount])
 
   // Guests get a browser-only draft so a reload does not lose the map.
   useEffect(() => {
@@ -879,6 +879,7 @@ function App() {
   }
 
   const loadVideo = async (id: string) => {
+    if (!id || !id.trim()) return
     const token = ++loadTokenRef.current
     setVideoId(id)
     setPlayer(null)
@@ -1218,6 +1219,10 @@ function App() {
     // An uploaded file has no player, but it still owns a session that can be
     // mapped. Only refuse when there is neither a video nor a session.
     if ((!videoId && !sessionIdRef.current) || isUpdatingRef.current || !canEdit) return
+    if (aiRetryRef.current !== null) {
+      window.clearTimeout(aiRetryRef.current)
+      aiRetryRef.current = null
+    }
     // Without a player there is no clock, so walk the file: each pass covers
     // the next stretch instead of re-reading the first twenty seconds forever.
     const fileEnd = transcript.reduce(
@@ -1277,6 +1282,25 @@ function App() {
         return
       }
 
+      if (data.reason === 'ai_error') {
+        const delay = aiRetryDelayRef.current
+        aiRetryDelayRef.current = Math.min(delay * 2, 60000)
+        setStatus(
+          t("AI đang quá tải hoặc tạm thời không phản hồi — sẽ tự thử lại sau {0} giây", {
+            0: Math.round(delay / 1000),
+          }),
+          'error',
+        )
+        aiRetryRef.current = window.setTimeout(() => {
+          aiRetryRef.current = null
+          if (sessionIdRef.current === callSession) {
+            void requestUpdateRef.current()
+          }
+        }, delay)
+        return
+      }
+
+      aiRetryDelayRef.current = 8000
       if (data.should_update && data.diff && Array.isArray(data.diff.nodes) && mindmapRef.current) {
         applyNodes(data.diff.nodes, true)
         setStatus(t("Đã thêm nhánh mới vào sơ đồ"), 'ok')
@@ -1308,6 +1332,13 @@ function App() {
   useEffect(() => {
     requestUpdateRef.current = requestUpdate
   })
+
+  useEffect(
+    () => () => {
+      if (aiRetryRef.current !== null) window.clearTimeout(aiRetryRef.current)
+    },
+    [],
+  )
 
   const onPlayerReady: YouTubeProps['onReady'] = (event) => {
     setPlayer(event.target)
@@ -1822,9 +1853,87 @@ function App() {
 
   const openNodeSheet = useCallback(() => {
     setSheetOpen(true)
+    setNodeSheetCollapsed(false)
     setEditor(null)
     setEvidenceOpen(false)
   }, [])
+
+  const positionNodeSheet = useCallback(() => {
+    if (!selectedNodeId) return
+    const body = canvasBodyRef.current
+    const sheet = nodeSheetRef.current
+    const svg = mindmapRef.current?.getSvg()
+    if (!body || !sheet || !svg) return
+
+    const anchor = Array.from(
+      svg.querySelectorAll<SVGElement | HTMLElement>('[data-node-id]'),
+    ).find((element) => element.getAttribute('data-node-id') === selectedNodeId)
+    if (!anchor) return
+
+    const bodyRect = body.getBoundingClientRect()
+    const anchorRect = anchor.getBoundingClientRect()
+    const sheetRect = sheet.getBoundingClientRect()
+    const gap = 10
+    const inset = 12
+    const rightSpace = bodyRect.right - anchorRect.right - inset
+    const leftSpace = anchorRect.left - bodyRect.left - inset
+    const placeRight = rightSpace >= sheetRect.width + gap || rightSpace >= leftSpace
+    const preferredLeft = placeRight
+      ? anchorRect.right - bodyRect.left + gap
+      : anchorRect.left - bodyRect.left - sheetRect.width - gap
+    const maxLeft = Math.max(inset, bodyRect.width - sheetRect.width - inset)
+    const left = Math.max(inset, Math.min(preferredLeft, maxLeft))
+    const preferredTop = anchorRect.top - bodyRect.top + (anchorRect.height - sheetRect.height) / 2
+    const maxTop = Math.max(inset, bodyRect.height - sheetRect.height - inset)
+    const top = Math.max(inset, Math.min(preferredTop, maxTop))
+
+    setNodeSheetPosition((current) =>
+      Math.abs(current.left - left) < 1 && Math.abs(current.top - top) < 1
+        ? current
+        : { left, top },
+    )
+  }, [selectedNodeId])
+
+  useLayoutEffect(() => {
+    if (!sheetOpen || !selectedNodeId) return
+    const body = canvasBodyRef.current
+    const svg = mindmapRef.current?.getSvg()
+    let frame = 0
+    const schedulePosition = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(() => {
+        frame = 0
+        positionNodeSheet()
+      })
+    }
+
+    const mapObserver = svg ? new MutationObserver(schedulePosition) : null
+    if (mapObserver && svg) {
+      mapObserver.observe(svg, {
+        attributes: true,
+        attributeFilter: ['transform'],
+        subtree: true,
+      })
+    }
+    const resizeObserver = new ResizeObserver(schedulePosition)
+    if (body) resizeObserver.observe(body)
+    if (nodeSheetRef.current) resizeObserver.observe(nodeSheetRef.current)
+    window.addEventListener('resize', schedulePosition)
+    body?.addEventListener('scroll', schedulePosition)
+    body?.addEventListener('pointerup', schedulePosition)
+    body?.addEventListener('wheel', schedulePosition, { passive: true })
+    schedulePosition()
+
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame)
+      mapObserver?.disconnect()
+      resizeObserver.disconnect()
+      window.removeEventListener('resize', schedulePosition)
+      body?.removeEventListener('scroll', schedulePosition)
+      body?.removeEventListener('pointerup', schedulePosition)
+      body?.removeEventListener('wheel', schedulePosition)
+    }
+  }, [positionNodeSheet, selectedNodeId, sheetOpen])
 
   // Closing the drawer returns to the word's card instead of clearing the map.
   const closeNodeSheet = useCallback(() => {
@@ -2094,12 +2203,6 @@ function App() {
   // `mapVersion` is the render trigger for the mutable tree in `nodesRef`.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const chapters = useMemo(() => buildChapters(nodesRef.current), [mapVersion])
-  const emptyMinutes = useMemo(() => {
-    // `mapVersion` is the render trigger for the mutable tree in `nodesRef`.
-    void mapVersion
-    return findEmptyMinutes(nodesRef.current, transcript)
-  }, [mapVersion, transcript])
-
   return (
     <div className="app-shell">
       <a className="skip-link" href="#workspace-main">
@@ -2301,8 +2404,13 @@ function App() {
           </div>
         )}
 
-        <div className={`app-status app-status--${status.kind}`} role="status" aria-live="polite">
-          <span className="app-status__dot" aria-hidden="true" />
+        <div
+          className={`app-status app-status--${status.kind}`}
+          role="status"
+          aria-live="polite"
+          title={status.text}
+        >
+          {status.kind === 'busy' && <span className="app-status__spinner" aria-hidden="true" />}
           <span className="app-status__text">{status.text}</span>
           <span className="app-status__meta">
             {videoId && <PlaybackTime clock={playbackClock} className="app-status__time" />}
@@ -2461,7 +2569,6 @@ function App() {
               >
                 <header className="lecture-context__head">
                   <div className="lecture-context__heading">
-                    <p className="lecture-context__eyebrow">{t("Bối cảnh từ Wikipedia")}</p>
                     <h3 className="lecture-context__title" title={contextLabel}>
                       {contextLabel}
                     </h3>
@@ -2661,7 +2768,7 @@ function App() {
             </div>
           </header>
 
-          <div className="panel__body panel__body--canvas">
+          <div className="panel__body panel__body--canvas" ref={canvasBodyRef}>
             {toolsOpen && (
               <aside className="sheet sheet--tools" aria-label={t("Công cụ bài học")}>
                 <header className="sheet__head">
@@ -2900,65 +3007,6 @@ function App() {
                       </p>
                     </div>
 
-                    <CoverageNotice ranges={emptyMinutes} onSeek={handleSeek} />
-
-                    {!selfCheckOpen && projectId && canEdit && authStatus === 'authenticated' && (
-                      <div className="self-check-entry">
-                        <span className="coverage-notice__label">{t("Ôn lại")}</span>
-                        <strong>{t("Kiểm tra lại bài này")}</strong>
-                        <p>
-                          {t("Nhãn vài nhánh sẽ bị che. Tự nhớ lại rồi mới xem đáp án — chỉ đếm nhánh và ý bạn nắm được.")}
-                        </p>
-                        <button
-                          className="btn btn--outline btn--sm"
-                          type="button"
-                          onClick={() => setSelfCheckOpen(true)}
-                        >
-                          {t("Bắt đầu tự kiểm")}
-                        </button>
-                      </div>
-                    )}
-
-                    {selfCheckOpen && projectId && (
-                      <SelfCheckPanel
-                        projectId={projectId}
-                        nodes={nodesRef.current}
-                        cues={transcript}
-                        onSeek={handleSeek}
-                        onFocusTarget={focusMapNode}
-                        onMaskedIdsChange={setMaskedIds}
-                        onClose={() => {
-                          setSelfCheckOpen(false)
-                          setMaskedIds([])
-                        }}
-                      />
-                    )}
-
-                    <dl className="session__rows">
-                      <div>
-                        <dt>Video</dt>
-                        <dd>{videoId || '—'}</dd>
-                      </div>
-                      <div>
-                        <dt>{t("Phụ đề")}</dt>
-                        <dd>
-                          {transcript.length > 0
-                            ? t("{0} mục{1}{2}", { 0: transcript.length, 1: transcriptLang ? ` · ${transcriptLang}` : '', 2: transcriptSourceLabel(transcriptSource)
-                                  ? ` · ${transcriptSourceLabel(transcriptSource)}`
-                                  : '' })
-                            : '—'}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>{t("Ý trong sơ đồ")}</dt>
-                        <dd>{nodeCount > 0 ? nodeCount : '—'}</dd>
-                      </div>
-                      <div>
-                        <dt>{t("Thời điểm")}</dt>
-                        <dd>{videoId ? <PlaybackTime clock={playbackClock} /> : '—'}</dd>
-                      </div>
-                    </dl>
-
                     <div className="session__moment">
                       <button
                         className="btn btn--outline btn--sm"
@@ -3009,8 +3057,13 @@ function App() {
               </aside>
             )}
 
-            {sheetOpen && selectedNode && !maskedIds.includes(selectedNode.id) && (
-              <aside className="sheet sheet--node" aria-label={t("Chi tiết nhánh")}>
+            {sheetOpen && selectedNode && (
+              <aside
+                ref={nodeSheetRef}
+                className={`sheet sheet--node sheet--node-popover${nodeSheetCollapsed ? ' sheet--collapsed' : ''}`}
+                style={nodeSheetPosition}
+                aria-label={t("Chi tiết nhánh")}
+              >
                 <header className="sheet__head">
                   <div>
                     <p className="sheet__eyebrow">{t("Nhánh đang chọn")}</p>
@@ -3018,24 +3071,46 @@ function App() {
                       {selectedNode.label}
                     </h2>
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn--icon btn--sm"
-                    aria-label={t("Đóng chi tiết nhánh")}
-                    onClick={closeNodeSheet}
-                  >
-                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                      <path
-                        d="m5.5 5.5 9 9m0-9-9 9"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  </button>
+                  <div className="sheet__controls">
+                    <button
+                      type="button"
+                      className="btn btn--icon btn--sm sheet__mobile-toggle"
+                      aria-label={nodeSheetCollapsed
+                        ? t("Mở rộng chi tiết nhánh")
+                        : t("Thu gọn chi tiết nhánh")}
+                      aria-expanded={!nodeSheetCollapsed}
+                      aria-controls="node-sheet-body"
+                      onClick={() => setNodeSheetCollapsed((collapsed) => !collapsed)}
+                    >
+                      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path
+                          d={nodeSheetCollapsed ? 'm5.5 12 4.5-4.5 4.5 4.5' : 'm5.5 8 4.5 4.5L14.5 8'}
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--icon btn--sm"
+                      aria-label={t("Đóng chi tiết nhánh")}
+                      onClick={closeNodeSheet}
+                    >
+                      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path
+                          d="m5.5 5.5 9 9m0-9-9 9"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </button>
+                  </div>
                 </header>
 
-                <div className="sheet__body">
+                <div className="sheet__body" id="node-sheet-body">
                   {editor ? (
                     <div className="node-editor">
                       <div className="node-editor__field">
@@ -3203,7 +3278,6 @@ function App() {
                 onReady={handleMindMapReady}
                 layout={mapStyle.layout}
                 palette={mapStyle.palette}
-                maskedIds={maskedIds}
               />
             </Suspense>
 

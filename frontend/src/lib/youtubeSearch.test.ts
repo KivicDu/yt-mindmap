@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatDuration, searchYouTube, watchUrl } from './youtubeSearch'
+import {
+  formatDuration,
+  searchYouTube,
+  summarizeSearchFit,
+  watchUrl,
+  type VideoSearchResult,
+} from './youtubeSearch'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -15,6 +21,34 @@ describe('formatDuration', () => {
     expect(formatDuration(null)).toBe('')
     expect(formatDuration(undefined)).toBe('')
     expect(formatDuration(0)).toBe('')
+  })
+})
+
+describe('summarizeSearchFit', () => {
+  const result = (videoId: string, fit: VideoSearchResult['fit']): VideoSearchResult => ({
+    video_id: videoId,
+    url: watchUrl(videoId),
+    title: videoId,
+    channel: 'Channel',
+    channel_id: null,
+    thumbnail: null,
+    duration_seconds: null,
+    topic_code: 'toan-hoc',
+    topic_label: 'Toán học',
+    fit,
+    fit_label: fit === 'approved' ? 'Nguồn đã duyệt' : 'Chưa xác minh',
+    fit_reason: null,
+  })
+
+  it('reports found and approved counts separately', () => {
+    expect(summarizeSearchFit([])).toEqual({ total: 0, approved: 0, unverified: 0 })
+    expect(
+      summarizeSearchFit([
+        result('aaaaaaaaaaa', 'unverified'),
+        result('bbbbbbbbbbb', 'approved'),
+        result('ccccccccccc', 'unverified'),
+      ]),
+    ).toEqual({ total: 3, approved: 1, unverified: 2 })
   })
 })
 

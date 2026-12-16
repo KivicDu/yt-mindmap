@@ -53,13 +53,34 @@ class _FakeListing:
         return iter(self._transcripts)
 
 
-def test_select_transcript_prefers_manual_then_original_generated():
-    generated_vi = _FakeTranscript("vi", True)
+def test_select_transcript_prefers_the_original_language_over_translations():
+    translation_ar = _FakeTranscript("ar", False)
     manual_en = _FakeTranscript("en", False)
-    listing = _FakeListing([manual_en, generated_vi])
+    generated_en = _FakeTranscript("en", True)
+    listing = _FakeListing([translation_ar, manual_en, generated_en])
 
-    # No preference: the manual track is the creator's own language.
-    assert _select_transcript(listing, None) is manual_en
+    # aircAruvnKk: thirty community translations are listed before the
+    # original, so picking transcripts[0] read an English lecture in Arabic.
+    assert _select_transcript(listing, None, "en-US") is manual_en
+
+
+def test_select_transcript_uses_the_generated_track_when_the_original_is_unknown():
+    translation_ar = _FakeTranscript("ar", False)
+    generated_en = _FakeTranscript("en", True)
+    listing = _FakeListing([translation_ar, generated_en])
+
+    # Auto captions are always in the audio's own language: the safe fallback
+    # when the Data API cannot name the original.
+    assert _select_transcript(listing, None) is generated_en
+
+
+def test_select_transcript_keeps_the_first_manual_track_as_a_last_resort():
+    manual_ar = _FakeTranscript("ar", False)
+    manual_vi = _FakeTranscript("vi", False)
+    listing = _FakeListing([manual_ar, manual_vi])
+
+    # Nothing distinguishes the languages here; keep the old fallback.
+    assert _select_transcript(listing, None) is manual_ar
 
 
 def test_select_transcript_uses_original_language_when_only_generated():
@@ -186,6 +207,54 @@ def _fake_api(tracks):
             return _FakeListing(tracks)
 
     return FakeApi
+
+
+class _Line:
+    """The shape ``youtube_transcript_api`` yields per caption line."""
+
+    def __init__(self, start: float, duration: float, text: str):
+        self.start = start
+        self.duration = duration
+        self.text = text
+
+
+def test_fetch_transcript_resolves_the_original_language_before_picking(monkeypatch):
+    arabic = _LangTrack("ar", "Arabic", False, entries=[_Line(0.0, 2.0, "مرحبا")])
+    english = _LangTrack("en", "English", False, entries=[_Line(0.0, 2.0, "hello")])
+
+    monkeypatch.setattr(
+        transcript_module, "YouTubeTranscriptApi", _fake_api([arabic, english])
+    )
+    monkeypatch.setattr(
+        transcript_module,
+        "_original_language_resolver",
+        lambda video_id: "en-US" if video_id == "abcdefghijk" else None,
+    )
+
+    result = transcript_module.fetch_transcript("https://youtu.be/abcdefghijk")
+
+    assert result.language == "en"
+    assert [entry["text"] for entry in result.entries] == ["hello"]
+
+
+def test_fetch_transcript_skips_the_lookup_for_an_explicit_language(monkeypatch):
+    called: list[str] = []
+    arabic = _LangTrack("ar", "Arabic", False, entries=[_Line(0.0, 2.0, "مرحبا")])
+    english = _LangTrack("en", "English", False, entries=[_Line(0.0, 2.0, "hello")])
+
+    monkeypatch.setattr(
+        transcript_module, "YouTubeTranscriptApi", _fake_api([arabic, english])
+    )
+    monkeypatch.setattr(
+        transcript_module,
+        "_original_language_resolver",
+        lambda video_id: called.append(video_id) or "en-US",
+    )
+
+    result = transcript_module.fetch_transcript("https://youtu.be/abcdefghijk", "ar")
+
+    assert result.language == "ar"
+    assert called == []
 
 
 def test_list_transcript_languages_prefers_manual_and_dedupes(monkeypatch):

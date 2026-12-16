@@ -173,15 +173,15 @@ class Settings(BaseSettings):
     CONTENT_VISUAL_FETCH_TIMEOUT: float = 5.0
     CONTENT_VISUAL_MAX_BYTES: int = 1_500_000
 
-    # Layer-3 share policy. A public link is only allowed for a project whose
-    # video was confirmed as a lecture (allowlist or classifier verdict).
-    # Default to closed; set false only while migrating old rows.
+    # Layer-3 share policy (ADR 0021): a public link is only allowed for a
+    # project whose source matched an owner-approved allowlist entry. Default
+    # on; set false only deliberately (e.g. migrating rows that predate
+    # provenance). The Share dialog explains how to add an approved source.
     CONTENT_SHARE_REQUIRE_VERIFIED: bool = True
 
-    # ADR 0020: a node's context card comes from Wikipedia or it does not
-    # appear. Off by default because it is the only outbound call triggered by
-    # selecting a node, and it sends that label to a third party.
-    ENTITY_CONTEXT_ENABLED: bool = False
+    # ADR 0020: node context is enabled by default, but a term is only sent to
+    # Wikipedia after the learner explicitly submits a lookup.
+    ENTITY_CONTEXT_ENABLED: bool = True
     ENTITY_CONTEXT_LANGS: str = "vi,en"
     ENTITY_CONTEXT_TIMEOUT_SECONDS: float = 4.0
     ENTITY_CONTEXT_CACHE_TTL_SECONDS: int = 86_400
@@ -258,6 +258,19 @@ class Settings(BaseSettings):
             for item in self.REFRESH_ALLOWED_ORIGINS.split(",")
             if item.strip()
         )
+        # Local development is commonly opened at both loopback spellings of
+        # the same Vite server. Treat them as one origin so 127.0.0.1 works
+        # without weakening production's exact-origin rule.
+        if self.APP_ENV not in {"staging", "production"}:
+            for origin in list(origins):
+                if not origin:
+                    continue
+                parsed = urlsplit(origin)
+                if parsed.hostname not in {"localhost", "127.0.0.1"}:
+                    continue
+                twin = "127.0.0.1" if parsed.hostname == "localhost" else "localhost"
+                port = f":{parsed.port}" if parsed.port else ""
+                origins.add(f"{parsed.scheme}://{twin}{port}")
         return {value for value in origins if value}
 
     @property

@@ -13,6 +13,7 @@ import {
   type MarkmapNode,
 } from '../lib/mindmapTree'
 import { consumeWheel, mapWheelGesture } from '../lib/mapGestures'
+import { readMapNodeClickTarget } from '../lib/mapNodeClick'
 import { styleVars, type MapPalette } from '../lib/mapStyle'
 import type { MindMapHandle, MindMapProps } from '../lib/mapView'
 import './MindMap.css'
@@ -90,13 +91,12 @@ const TreeMap = forwardRef<MindMapHandle, TreeMapProps>(
     const selectedIdRef = useRef<string | null>(selectedId ?? null)
     const collapseRef = useRef(Boolean(collapseOld))
     const maskedRef = useRef<string[] | undefined>(maskedIds)
-    const skipFirstMaskEffect = useRef(true)
     const selectionObserver = useRef<MutationObserver | null>(null)
     const highlightTimer = useRef<number | null>(null)
-    const skipFirstCollapseEffect = useRef(true)
-    const skipFirstThemeEffect = useRef(true)
     const renderQueue = useRef<Promise<void>>(Promise.resolve())
     const { resolved: theme } = useTheme()
+    const themeKey = `${theme}|${palette}`
+    const themeKeyRef = useRef(themeKey)
 
     useEffect(() => {
       onSeekRef.current = onSeek
@@ -166,9 +166,17 @@ const TreeMap = forwardRef<MindMapHandle, TreeMapProps>(
       // target has to be expressed as a ratio of whatever fit() produced.
       await instance.rescale(READABLE_SCALE / scale)
       try {
+        // Leave the right two thirds for the branches, but never push the root
+        // off the left edge: a 360px phone panel is narrower than the root
+        // label itself, and the fixed 55% inset used to clip it.
+        const rootRect = (root as any)?.state?.rect
+        const zoom = (svg as any).__zoom?.k ?? READABLE_SCALE
+        const rootWidth = Math.max(0, Number(rootRect?.width) || 0) * zoom
+        const targetCentre = Math.max(rect.width * 0.225, rootWidth / 2 + 12)
+        const right = Math.max(0, rect.width - targetCentre * 2)
         await instance.centerNode(root, {
           left: 0,
-          right: rect.width * 0.55,
+          right,
           top: 0,
           bottom: 0,
         })
@@ -352,18 +360,20 @@ const TreeMap = forwardRef<MindMapHandle, TreeMapProps>(
     )
 
     useEffect(() => {
-      if (skipFirstCollapseEffect.current) {
-        skipFirstCollapseEffect.current = false
-        return
-      }
-      collapseRef.current = Boolean(collapseOld)
+      const next = Boolean(collapseOld)
+      // Comparing the value (instead of a "first run" flag) keeps a remount or
+      // StrictMode's second effect pass from re-rendering the stale, default
+      // tree over the map that is already on screen.
+      if (collapseRef.current === next) return
+      collapseRef.current = next
       render(lastTree.current.title, lastTree.current.nodes, 'fit')
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [collapseOld])
 
     useEffect(() => {
-      if (skipFirstMaskEffect.current) {
-        skipFirstMaskEffect.current = false
+      const before = maskedRef.current ?? []
+      const after = maskedIds ?? []
+      if (before.length === after.length && before.every((id, index) => id === after[index])) {
         return
       }
       maskedRef.current = maskedIds
@@ -374,10 +384,8 @@ const TreeMap = forwardRef<MindMapHandle, TreeMapProps>(
     // Link colours are SVG attributes, not CSS, so a theme switch has to
     // re-render the tree. The camera transform lives on the <svg> and survives.
     useEffect(() => {
-      if (skipFirstThemeEffect.current) {
-        skipFirstThemeEffect.current = false
-        return
-      }
+      if (themeKeyRef.current === themeKey) return
+      themeKeyRef.current = themeKey
       const instance = mm.current
       const svg = refSvg.current
       if (!instance || !svg) return
@@ -386,23 +394,54 @@ const TreeMap = forwardRef<MindMapHandle, TreeMapProps>(
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [theme, palette])
 
+    /**
+     * A drawer, a window resize or a rotated phone changes the panel the map is
+     * drawn in. markmap re-renders the nodes but keeps the old camera, so the
+     * map can end up parked outside the new viewport — the "empty until Fit to
+     * screen" report. Refit only on a real size change, so a user's pan and zoom
+     * survive a one-pixel layout shift.
+     */
+    useEffect(() => {
+      const svg = refSvg.current
+      if (!svg) return
+      let lastWidth = svg.clientWidth
+      let lastHeight = svg.clientHeight
+      let timer: number | null = null
+      const observer = new ResizeObserver(() => {
+        const width = svg.clientWidth
+        const height = svg.clientHeight
+        if (!width || !height) return
+        const changed =
+          Math.abs(width - lastWidth) > Math.max(32, lastWidth * 0.15) ||
+          Math.abs(height - lastHeight) > Math.max(32, lastHeight * 0.15)
+        lastWidth = width
+        lastHeight = height
+        if (!changed || !hasFitted.current || lastTree.current.nodes.length === 0) return
+        if (timer !== null) window.clearTimeout(timer)
+        timer = window.setTimeout(() => {
+          timer = null
+          render(lastTree.current.title, lastTree.current.nodes, 'fit')
+        }, 140)
+      })
+      observer.observe(svg)
+      return () => {
+        observer.disconnect()
+        if (timer !== null) window.clearTimeout(timer)
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+
     useEffect(() => {
       const svg = refSvg.current
       if (!svg) return
       const handleClick = (event: MouseEvent) => {
-        const target = event.target as HTMLElement | null
-        const anchor = target?.closest?.('a')
-        const holder = target?.closest?.('[data-node-id]') as HTMLElement | null
-        const nodeId = holder?.getAttribute('data-node-id') || null
+        const target = event.target instanceof Element ? event.target : null
+        const { nodeId, seekSeconds } = readMapNodeClickTarget(target)
 
-        if (anchor) {
-          const href = anchor.getAttribute('href') || ''
-          const match = href.match(/#seek-([\d.]+)/)
-          if (match) {
-            event.preventDefault()
-            event.stopPropagation()
-            onSeekRef.current?.(parseFloat(match[1]))
-          }
+        if (seekSeconds !== null) {
+          event.preventDefault()
+          event.stopPropagation()
+          onSeekRef.current?.(seekSeconds)
         }
 
         // Selecting works for notes too, which have no seek link.

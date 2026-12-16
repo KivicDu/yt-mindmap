@@ -83,7 +83,7 @@ def test_unsupported_label_is_repaired_from_a_verbatim_quote(monkeypatch):
     assert fake.calls[0]["items"][0]["path"] == "0"
 
 
-def test_hallucinated_quote_drops_the_node_and_its_children(monkeypatch):
+def test_hallucinated_quote_drops_the_node_when_children_are_ungrounded_too(monkeypatch):
     fake = FakeEngine(
         {"0": {"label": "made up idea", "quote": "never said this in class", "drop": False}}
     )
@@ -96,8 +96,60 @@ def test_hallucinated_quote_drops_the_node_and_its_children(monkeypatch):
         use_model=True,
     )
 
+    # Both labels were rejected on their own merits, so nothing survives.
     assert outcome["nodes"] == []
     assert outcome["stats"]["dropped"] == 2
+
+
+def test_ungrounded_parent_keeps_its_grounded_children(monkeypatch):
+    monkeypatch.setattr(ai_module.ai_engine, "client", None)
+    raw = [
+        {
+            "name": "Introduction",
+            "time": 12.0,
+            "children": [
+                {
+                    "name": "core concept",
+                    "time": 12.0,
+                    "children": [{"name": "why it matters", "time": 12.0}],
+                }
+            ],
+        }
+    ]
+
+    outcome = map_verifier.verify_and_repair(raw, CUES, use_model=False)
+
+    # "Introduction" is a structural label no lecture says out loud. It must not
+    # take the two grounded ideas under it down with it.
+    assert outcome["stats"]["checked"] == 3
+    assert outcome["stats"]["grounded"] == 2
+    assert outcome["stats"]["dropped"] == 1
+    assert [node["name"] for node in outcome["nodes"]] == ["core concept"]
+    assert outcome["nodes"][0]["children"][0]["name"] == "why it matters"
+    assert outcome["nodes"][0]["evidence"][0]["start"] == 12.0
+
+
+def test_dropped_root_promotes_its_children_to_the_top_level(monkeypatch):
+    monkeypatch.setattr(ai_module.ai_engine, "client", None)
+    raw = [
+        {
+            "name": "Bài giảng",
+            "time": 5.0,
+            "children": [
+                {"name": "core concept", "time": 12.0},
+                {"name": "closing remarks", "time": 90.0},
+            ],
+        }
+    ]
+
+    outcome = map_verifier.verify_and_repair(raw, CUES, use_model=False)
+
+    assert [node["name"] for node in outcome["nodes"]] == [
+        "core concept",
+        "closing remarks",
+    ]
+    assert outcome["stats"]["dropped"] == 1
+    assert all(node["evidence"] for node in outcome["nodes"])
 
 
 def test_without_a_model_the_deterministic_fallback_still_drops(monkeypatch):

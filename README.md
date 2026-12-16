@@ -56,7 +56,10 @@ This project creates a dual-view setup: alongside the YouTube video, there's a d
 - [x] The workspace stays usable without an account — login is only needed to save projects
 - [x] Saved projects: the whole map (nodes, notes, pins, transcript, AI pointer) is stored per account
 - [x] Autosave while signed in, plus a `localStorage` draft for guests so a reload keeps the work
-- [x] Dashboard CRUD: overview stats, recent projects, separate drafts, search, rename, duplicate, delete, promote
+- [x] Dashboard CRUD: overview stats, recent projects, separate drafts, search, rename, duplicate, delete, promote, and 10-per-page pagination on projects, drafts, shared and trash lists
+- [x] Owner-only Practice for saved projects at `/app/:projectId/practice`:
+  recall hidden branches and key points, see correct/incorrect map highlights,
+  and opt into in-app reminders surfaced on the Dashboard when due
 - [x] Reopen a project without calling YouTube again
 - [x] Share a link with view-only or edit access; anonymous visitors can read, editing needs an account
 - [x] Invite by email (including before registration) and see shared projects under “Được chia sẻ”
@@ -77,7 +80,7 @@ This project creates a dual-view setup: alongside the YouTube video, there's a d
 - [x] Map version history with rollback; restoring keeps the replaced map and syncs every open tab
 - [x] Chapter rail built from the map's timed topics
 - [x] Bilingual captions: a second YouTube track shown under the primary one
-- [x] Optional sourced node context: selecting a branch slides a lookup panel up under the video; a typed term returns a short Wikipedia extract with attribution, only on an exact title match (`ENTITY_CONTEXT_ENABLED=true`; see [ADR 0020](docs/adr/0020-sourced-entity-context.md))
+- [x] Sourced node context: selecting a branch slides a lookup panel up under the video; a typed term returns a short Wikipedia extract with attribution, only on an exact title match. Enabled by default; set `ENTITY_CONTEXT_ENABLED=false` to disable (see [ADR 0020](docs/adr/0020-sourced-entity-context.md)).
 - [x] Toast feedback, loading skeletons, workspace keyboard shortcuts and a WCAG AA accessibility pass
 
 ## Getting Started
@@ -161,9 +164,13 @@ Google/GitHub sign-in is optional and off until you add client credentials —
 see [docs/auth-oauth.md](docs/auth-oauth.md).
 
 Account emails (verification, password reset, email change) work without a mail
-server: with `EMAIL_BACKEND=log` the link is written to the backend log. To see
-the messages as email locally, run [Mailpit](https://mailpit.axllent.org/) and
-switch the backend to SMTP:
+server: `EMAIL_BACKEND=log` is the default and writes the message to the
+backend log; with `DEBUG_EMAIL_LINKS=true` locally the dashboard also shows a
+one-click link. Registration sends the verification link automatically (best
+effort; a mail outage never blocks sign-up), and an unverified account shows a
+badge in the dashboard header linking to Settings to resend it. To see the
+messages as email locally, run
+[Mailpit](https://mailpit.axllent.org/) and switch the backend to SMTP:
 
 ```bash
 brew install mailpit && mailpit          # web UI on http://127.0.0.1:8025
@@ -182,11 +189,17 @@ In production set `EMAIL_BACKEND=smtp`, a real `SMTP_HOST`/credentials and
 ```bash
 cd frontend
 npm install
-cp .env.example .env              # optional: set VITE_API_BASE
 npm run dev -- --port 5173 --host 127.0.0.1
 ```
 
-Open http://127.0.0.1:5173, paste a YouTube lecture URL, then press **Load Video** and play.
+Open http://127.0.0.1:5173 (or http://localhost:5173), paste a YouTube lecture URL, then press **Load Video** and play.
+
+The Vite dev server proxies backend paths on the same origin (`/api`, `/transcript`,
+`/update-map`, `/node`, `/session`, `/stream`, `/video-info`, `/output-language`),
+so login cookies survive a reload on both loopback spellings. Leave
+`VITE_API_BASE` unset in development; set it only when the API is served from a
+different origin. Override the proxy target with `VITE_API_PROXY_TARGET` if the
+backend is not on `http://127.0.0.1:8001`.
 
 If the video has no captions, enter its URL and use **Upload .srt / .vtt** with a subtitle file.
 
@@ -226,7 +239,7 @@ yt-mindmap/
 │   └── tests/             # pytest suite
 ├── frontend/
 │   └── src/
-│       ├── pages/         # Home, Auth (login/register), Dashboard, Workspace
+│       ├── pages/         # Home, Auth (login/register), Dashboard, Workspace, Practice
 │       ├── context/       # Auth + MindmapConfig providers
 │       ├── lib/           # API client + pure tree helpers (+ vitest)
 │       └── components/    # markmap wrapper, route guard
@@ -287,7 +300,6 @@ yt-mindmap/
 - Only the owner can rename the project, change sharing, invite people or delete it. Editors can change the map; viewers cannot write.
 - Live sessions and SSE buffers are still per process, so realtime collaboration across multiple backend workers needs Redis pub/sub.
 - A project stores a copy of its transcript, so the same lecture saved twice uses roughly twice the space. Deleting a project is permanent (no trash/undo).
-- Project lists are paginated by the API (50 by default) but the dashboard does not render pagination controls yet.
 - Account emails go through SMTP when `EMAIL_BACKEND=smtp`; the default `log` backend writes the link to the backend log so local development needs no mail server. `DEBUG_EMAIL_LINKS=true` additionally returns links for authenticated verification/email-change requests (never enable it publicly; password-reset links are never returned).
 - Password reset links expire after 1 hour, email-change links after 1 hour, verification links after 24 hours. Issuing a new link invalidates the previous one for that purpose.
 - Rate limits and daily AI quotas live in memory, so they are per process and reset on restart. A multi-worker deployment needs Redis (or an edge limiter) before the counters are shared.

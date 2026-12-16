@@ -1,0 +1,76 @@
+.practice__project-title {
+  min-width: 0;
+  margin-left: 18px;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.practice-shell .app-topbar__actions {
+  gap: 8px;
+}
+
+.workspace--practice {
+  grid-template-areas: "practice-map practice-answers";
+}
+
+.practice__map-panel {
+  grid-area: practice-map;
+}
+
+.practice__answer-panel {
+  grid-area: practice-answers;
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.practice__answer-panel .self-check {
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.practice__map .markmap-node.practice-node--correct > .markmap-foreign .mm-row,
+.practice__map .radial-node.practice-node--correct .mm-row {
+  background: var(--live-soft);
+  box-shadow: inset 0 0 0 var(--rule) var(--live);
+}
+
+.practice__map .markmap-node.practice-node--incorrect > .markmap-foreign .mm-row,
+.practice__map .radial-node.practice-node--incorrect .mm-row {
+  background: color-mix(in srgb, var(--danger) 14%, var(--paper));
+  box-shadow: inset 0 0 0 var(--rule) var(--danger);
+}
+
+.practice__error,
+.practice__loading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.practice__error p {
+  max-width: 42ch;
+}
+
+@media (max-width: 1000px) {
+  .workspace--practice {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(220px, 0.9fr) minmax(320px, 1.1fr);
+    grid-template-areas:
+      "practice-map"
+      "practice-answers";
+  }
+
+  .practice__project-title {
+    display: none;
+  }
+}

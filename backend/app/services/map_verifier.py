@@ -9,7 +9,8 @@ node reaches the learner:
 2. model: for the few nodes with no overlap, ask one bounded call to repair the
    label *and* quote the exact caption words it came from;
 3. deterministic again: the quote must be found verbatim in those same cues,
-   otherwise the node (and its children) is dropped;
+   otherwise the node is dropped – its grounded children are kept and promoted
+   one level, so a structural label cannot empty the map;
 4. the surviving cues are stored on the node as `evidence`.
 
 Step 3 is what makes the model pass cheap to trust: a translated or rewritten
@@ -115,12 +116,28 @@ def _rebuild(
     labels: dict[str, str],
     evidence: dict[str, list[dict[str, Any]]],
 ) -> list[dict[str, Any]]:
+    """Drop ungrounded nodes, but never the grounded children under them.
+
+    A structural label ("Introduction", "Tổng quan", "Bài giảng") rarely occurs
+    verbatim in the audio, so it fails grounding on almost every lecture. Before
+    this rule, dropping such a parent also deleted its grounded subtree and the
+    map came back empty even though the AI had found real ideas. Children are
+    promoted one level instead: each keeps its own timestamp and evidence, and
+    the tree stays honest because only grounded nodes survive.
+    """
+
     result: list[dict[str, Any]] = []
     for index, node in enumerate(nodes or []):
         if not isinstance(node, dict):
             continue
         path = f"{prefix}{index}"
+        children = node.get("children")
+        child_list = children if isinstance(children, list) else []
         if path in dropped:
+            # Promote the survivors; they were verified on their own merits.
+            result.extend(
+                _rebuild(child_list, f"{path}.", dropped, labels, evidence)
+            )
             continue
         clone = dict(node)
         label = labels.get(path)
@@ -131,9 +148,8 @@ def _rebuild(
         cues = evidence.get(path)
         if cues:
             clone["evidence"] = clean_evidence(cues)
-        children = node.get("children")
         clone["children"] = _rebuild(
-            children if isinstance(children, list) else [], f"{path}.", dropped, labels, evidence
+            child_list, f"{path}.", dropped, labels, evidence
         )
         result.append(clone)
     return result
@@ -200,11 +216,9 @@ def verify_and_repair(
         evidence[path] = (citing or issue["captions"])[:MAX_EVIDENCE_ITEMS]
         stats["repaired"] += 1
 
-    stats["dropped"] = sum(
-        1
-        for path, _ in entries
-        if any(path == item or path.startswith(f"{item}.") for item in dropped)
-    )
+    # Count rejected labels, not their descendants: a promoted child survives
+    # as a node of its own, so reporting it as "dropped" would be a lie.
+    stats["dropped"] = len(dropped)
     verified = _rebuild(
         raw_nodes if isinstance(raw_nodes, list) else [], "", dropped, labels, evidence
     )

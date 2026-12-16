@@ -10,6 +10,8 @@ from app.core.config import get_settings
 from app.db.base import utcnow
 from app.models.account_token import AccountToken
 from app.models.user import User
+from app.services import account_emails
+from app.services.emailer import EmailDeliveryError
 from app.utils.security import create_token
 
 PASSWORD = "hunter2pass"
@@ -204,6 +206,38 @@ def request_link(client: TestClient, headers: dict[str, str]) -> str:
     assert body["status"] == "sent"
     assert body["dev_link"], "DEBUG_EMAIL_LINKS should expose the link in tests"
     return body["dev_link"].split("token=", 1)[1]
+
+
+def test_register_sends_a_verification_link(client: TestClient, monkeypatch):
+    sent: list[dict] = []
+
+    def fake_send_email(*, to: str, subject: str, text: str, html: str | None = None) -> None:
+        sent.append({"to": to, "subject": subject, "text": text})
+
+    monkeypatch.setattr(account_emails, "send_email", fake_send_email)
+    body = register(client)
+
+    assert body["user"]["email_verified"] is False
+    assert len(sent) == 1
+    assert sent[0]["to"] == "kivic@example.com"
+    assert "/verify-email?token=" in sent[0]["text"]
+    token = sent[0]["text"].split("token=", 1)[1].split()[0]
+    confirm = client.post("/api/auth/verification/confirm", json={"token": token})
+    assert confirm.status_code == 200
+    assert confirm.json()["email_verified"] is True
+
+
+def test_register_succeeds_when_verification_mail_fails(client: TestClient, monkeypatch):
+    def fail(*args, **kwargs):
+        raise EmailDeliveryError("smtp_send_failed")
+
+    monkeypatch.setattr(account_emails, "send_email", fail)
+    body = register(client)
+
+    assert body["user"]["email_verified"] is False
+    assert client.get(
+        "/api/auth/me", headers=auth_headers(body)
+    ).status_code == 200
 
 
 def test_email_verification_marks_the_account_verified(

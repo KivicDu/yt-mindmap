@@ -10,6 +10,7 @@ import {
 import {
   formatDuration,
   searchYouTube,
+  summarizeSearchFit,
   type VideoSearchResult,
 } from '../lib/youtubeSearch'
 import './VideoSourcePicker.css'
@@ -122,7 +123,7 @@ export default function VideoSourcePicker({
       setNextPage(data.next_page_token)
       setNotice(
         data.items.length === 0 && !append
-          ? t("Không có nguồn đã duyệt nào khớp. Thử từ khoá khác hoặc dán link đã duyệt.")
+          ? t("Không tìm thấy video nào khớp. Thử từ khoá khác hoặc dán link video.")
           : '',
       )
     } catch {
@@ -166,6 +167,8 @@ export default function VideoSourcePicker({
     setSearchError('')
     setNotice('')
   }
+
+  const fitSummary = summarizeSearchFit(results)
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape' && open) {
@@ -324,8 +327,11 @@ export default function VideoSourcePicker({
           <p className="sr-only" role="status" aria-live="polite">
             {loading
               ? t("Đang tìm video…")
-              : results.length > 0
-                ? t("{0} nguồn đã duyệt", { 0: results.length })
+              : fitSummary.total > 0
+                ? t("{0} nguồn tìm thấy · {1} đã duyệt", {
+                    0: fitSummary.total,
+                    1: fitSummary.approved,
+                  })
                 : ''}
           </p>
           {searchError && <p className="source-picker__notice is-error">{searchError}</p>}
@@ -347,6 +353,11 @@ export default function VideoSourcePicker({
                     </span>
                     <span className="source-picker__info">
                       <span className="source-picker__title">{result.title}</span>
+                      <span
+                        className={`source-picker__fit source-picker__fit--${result.fit}`}
+                      >
+                        {result.fit === 'approved' ? t("Nguồn đã duyệt") : t("Chưa xác minh")}
+                      </span>
                       <span className="source-picker__meta">
                         {result.channel}
                         {formatDuration(result.duration_seconds) &&
@@ -372,7 +383,7 @@ export default function VideoSourcePicker({
 
           {!searchError && results.length === 0 && !notice && !loading && (
             <p className="source-picker__notice">
-              {t("Tìm trong các nguồn đã duyệt rồi bấm Tìm. Không thấy bài giảng? Dán link đã duyệt.")}
+              {t("Tìm video bài giảng trên YouTube rồi chọn một kết quả, hoặc dán link video.")}
             </p>
           )}
         </section>

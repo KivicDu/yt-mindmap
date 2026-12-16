@@ -2,9 +2,8 @@
 
 ## Status
 
-Accepted 2026-12-08; amended 2026-12-10 (the card moves under the video) —
-implemented behind `ENTITY_CONTEXT_ENABLED=false`, so the feature is invisible
-until the owner turns it on.
+Accepted 2026-12-08; amended 2026-12-10 (the card moves under the video) and
+2026-12-17 (enabled by default, with explicit learner-submitted lookups).
 
 ## Context
 
@@ -157,7 +156,7 @@ budget:
 
 | setting | default | meaning |
 | --- | --- | --- |
-| `ENTITY_CONTEXT_ENABLED` | `false` | owner enables the whole feature |
+| `ENTITY_CONTEXT_ENABLED` | `true` | set `false` to disable the feature |
 | `ENTITY_CONTEXT_LANGS` | `vi,en` | allowed MediaWiki language editions |
 | `ENTITY_CONTEXT_TIMEOUT_SECONDS` | `4` | one request, no retry |
 | `ENTITY_CONTEXT_CACHE_TTL_SECONDS` | `86400` | positive result, keyed by lang + label |
@@ -235,9 +234,10 @@ The word "AI" does not appear: there is no model in this path.
 
 ## Consequences
 
-- The feature is invisible until the owner sets `ENTITY_CONTEXT_ENABLED=true`.
-  When Wikipedia is unreachable or the budget is spent, it degrades to absent,
-  not to an error.
+- The feature is enabled by default. A term is sent to Wikimedia only after
+  the learner submits a lookup; setting `ENTITY_CONTEXT_ENABLED=false` disables
+  the feature. When Wikipedia is unreachable or the budget is spent, it
+  degrades to absent, not to an error.
 - Coverage is honest but sparse: an exact title is required, so a node label
   that is a paraphrase, a plural or a typo gets no card. That is the trade for
   never showing the wrong Huế.

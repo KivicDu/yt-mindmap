@@ -20,6 +20,21 @@ export interface VideoSearchResult {
   fit_reason: string | null
 }
 
+export interface SearchFitSummary {
+  total: number
+  approved: number
+  unverified: number
+}
+
+/** ADR 0021: count the two tiers instead of calling every result approved. */
+export function summarizeSearchFit(items: readonly VideoSearchResult[]): SearchFitSummary {
+  let approved = 0
+  for (const item of items) {
+    if (item.fit === 'approved') approved += 1
+  }
+  return { total: items.length, approved, unverified: items.length - approved }
+}
+
 export interface VideoSearchResponse {
   items: VideoSearchResult[]
   next_page_token: string | null

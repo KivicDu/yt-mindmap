@@ -1,22 +1,6 @@
-/**
- * "Phút trống" — whole lecture minutes that no branch timestamp can jump to.
- *
- * This is a navigation hint, not a judgement about the lecture: an intro or a
- * silent spell simply has no index entry yet. A branch covers the minute bucket
- * its timestamp falls in. Consecutive empty buckets are merged into one range
- * so a long gap does not produce a wall of warnings.
- *
- * ADR 0014 reuses this arithmetic for `weak_ranges`, so it stays pure and lives
- * in the lib rather than inside a page.
- */
-
-import type { MapNode } from './mindmapTree'
-import type { TranscriptCue } from './projects'
-
-export interface EmptyMinuteRange {
-  /** Start of the first empty minute, in seconds. */
+/** A merged range of adjacent minute buckets, in seconds. */
+export interface MinuteRange {
   start: number
-  /** End of the last empty minute (exclusive), in seconds. */
   end: number
   minutes: number
 }
@@ -34,9 +18,9 @@ export function lectureDuration(cues: Array<{ start: number; duration: number }>
 }
 
 /** Merge a set of minute buckets into contiguous ranges. */
-function rangesFromBuckets(buckets: Set<number>): EmptyMinuteRange[] {
+function rangesFromBuckets(buckets: Set<number>): MinuteRange[] {
   if (buckets.size === 0) return []
-  const ranges: EmptyMinuteRange[] = []
+  const ranges: MinuteRange[] = []
   let first = -1
   let last = -1
   const flush = () => {
@@ -62,33 +46,10 @@ function rangesFromBuckets(buckets: Set<number>): EmptyMinuteRange[] {
 }
 
 /** Buckets containing at least one of the given times (used for weak ranges). */
-export function minuteRangesFromTimes(times: number[], duration: number): EmptyMinuteRange[] {
+export function minuteRangesFromTimes(times: number[], duration: number): MinuteRange[] {
   const buckets = new Set<number>()
   for (const time of times) {
     if (timed(time) && time < duration) buckets.add(Math.floor(time / 60))
   }
   return rangesFromBuckets(buckets)
-}
-
-/** Merge consecutive uncovered minute buckets into ranges. */
-export function findEmptyMinutes(nodes: MapNode[], cues: TranscriptCue[]): EmptyMinuteRange[] {
-  const duration = lectureDuration(cues)
-  if (duration <= 0) return []
-
-  const covered = new Set<number>()
-  for (const node of nodes) {
-    if (timed(node.time) && node.time < duration) {
-      covered.add(Math.floor(node.time / 60))
-    }
-  }
-  // No timestamps yet means the map is still building, not that everything is
-  // empty. Stay quiet until there is something to compare against.
-  if (covered.size === 0) return []
-
-  const empty = new Set<number>()
-  const totalMinutes = Math.floor((duration - 1) / 60) + 1
-  for (let minute = 0; minute < totalMinutes; minute += 1) {
-    if (!covered.has(minute)) empty.add(minute)
-  }
-  return rangesFromBuckets(empty)
 }

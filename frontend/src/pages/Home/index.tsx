@@ -128,12 +128,21 @@ function Home() {
           </nav>
 
           <div className="home__actions">
-            <Link className="home__login" to={authed ? '/dashboard' : '/login'}>
+            <Link
+              className={
+                authed
+                  ? 'home__button home__button--small home__button--dashboard'
+                  : 'home__login'
+              }
+              to={authed ? '/dashboard' : '/login'}
+            >
               {authed ? copy.dashboard : copy.login}
             </Link>
-            <Link className="home__button home__button--small" to="/app">
-              {copy.getStarted}
-            </Link>
+            {!authed && (
+              <Link className="home__button home__button--small" to="/app">
+                {copy.getStarted}
+              </Link>
+            )}
             <button
               className="home__menu-button"
               type="button"
@@ -168,9 +177,11 @@ function Home() {
               <Link to={authed ? '/dashboard' : '/login'} onClick={() => setMenuOpen(false)}>
                 {authed ? copy.dashboard : copy.login}
               </Link>
-              <Link className="home__button" to="/app" onClick={() => setMenuOpen(false)}>
-                {copy.getStarted}
-              </Link>
+              {!authed && (
+                <Link className="home__button" to="/app" onClick={() => setMenuOpen(false)}>
+                  {copy.getStarted}
+                </Link>
+              )}
             </div>
           )}
         </div>

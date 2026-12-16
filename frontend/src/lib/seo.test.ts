@@ -16,6 +16,14 @@ describe('getRouteMetadata', () => {
     },
   )
 
+  it('uses private practice metadata instead of the not-found fallback', () => {
+    const metadata = getRouteMetadata('/app/project-id/practice')
+
+    expect(metadata.robots).toBe('noindex,nofollow')
+    expect(metadata.title).not.toBe('Page not found | yt-mindmap')
+    expect(metadata.description).toContain('yt-mindmap')
+  })
+
   it('uses a noindex fallback for unknown routes and normalizes trailing slashes', () => {
     expect(getRouteMetadata('/does-not-exist').robots).toBe('noindex,nofollow')
     expect(getRouteMetadata('/privacy/').title).toBe(getRouteMetadata('/privacy').title)
