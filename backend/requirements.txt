@@ -3,9 +3,19 @@ uvicorn[standard]==0.54.0
 pydantic==2.14.0
 python-multipart==0.0.32
 youtube-transcript-api==1.2.4
+# ADR 0012: audio fallback (ffmpeg is installed in the image).
+yt-dlp==2025.6.30
 httpx==0.28.1
 python-dotenv==1.2.4
 sse-starlette==3.5.0
 google-genai==2.33.0
+# Accounts / auth
+SQLAlchemy==2.1.6
+alembic==1.20.1
+psycopg[binary]==3.3.7
+bcrypt==5.0.0
+PyJWT==2.15.1
+email-validator==2.3.0
+pydantic-settings==2.16.2
 # Reserved for the planned multi-provider AI abstraction.
 openai==3.26.1

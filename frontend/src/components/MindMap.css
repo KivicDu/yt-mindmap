@@ -1,0 +1,239 @@
+/* ============================================================
+   Canvas
+   ============================================================ */
+
+/* The map lives in its own scroll container. `overflow: hidden` makes this
+   div a scroll container; `overscroll-behavior: contain` then keeps any wheel
+   the map did not consume from chaining to the page in *either* axis — even
+   when a new swipe starts before the last one's momentum has settled. */
+.mindmap-surface {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: none;
+}
+
+.mindmap {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: var(--paper);
+  cursor: grab;
+  touch-action: none;
+}
+
+.mindmap:active {
+  cursor: grabbing;
+}
+
+.mindmap:focus {
+  outline: none;
+}
+
+.mindmap:focus-visible {
+  outline: var(--rule) solid var(--signal);
+  outline-offset: -4px;
+}
+
+.mindmap .markmap-link {
+  opacity: 0.9;
+}
+
+/* ============================================================
+   Node content (rendered from lib/mindmapTree.ts)
+   ============================================================ */
+
+.mindmap .mm-row {
+  display: inline-block;
+  padding: 2px 5px;
+  border-radius: var(--r-sm);
+  text-align: left;
+  transition: background-color var(--t-fast) var(--ease);
+}
+
+.mindmap .mm-d0 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.mindmap .mm-d1 {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.mindmap .mm-d2 {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.mindmap .mm-d3 {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.mindmap .mm-d4 {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.mindmap .mm-row a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition:
+    color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease);
+}
+
+.mindmap .mm-row a:hover {
+  color: var(--ink);
+  border-bottom-color: var(--signal);
+}
+
+.mindmap [data-node-id]:focus-visible {
+  border-radius: var(--r-xs);
+  outline: var(--rule) solid var(--signal);
+  outline-offset: 3px;
+}
+
+/* Timestamp: reads like a footnote, not like a link. */
+.mindmap .mm-time {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  background: var(--surface);
+  color: var(--ink-3);
+  font: 500 11px/1.65 var(--mono);
+  letter-spacing: -0.02em;
+  vertical-align: 1px;
+}
+
+/* Self-check (ADR 0014): the node keeps its place and timestamp, only the
+   learner's own answer is hidden until they submit. */
+.mindmap .mm-masked {
+  color: var(--ink-3);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  cursor: default;
+}
+
+.mindmap .mm-pin {
+  margin-right: 4px;
+  font-size: 0.8em;
+}
+
+.mindmap .mm-note {
+  display: block;
+  margin-top: 3px;
+  padding-left: 7px;
+  border-left: var(--rule) solid var(--signal);
+  color: var(--ink-2);
+  font-size: 0.88em;
+  font-weight: 400;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ============================================================
+   Node states
+   ============================================================ */
+
+.mindmap .markmap-node:hover > .markmap-foreign .mm-row {
+  background: var(--paper-2);
+}
+
+.mindmap .markmap-node.mm-selected > .markmap-foreign .mm-row {
+  background: var(--signal-soft);
+  box-shadow: inset 0 0 0 var(--rule) var(--signal);
+}
+
+.mindmap .markmap-node.mm-selected > .markmap-foreign .mm-row,
+.mindmap .markmap-node.mm-selected > .markmap-foreign .mm-row a {
+  color: var(--ink);
+}
+
+.mindmap .markmap-node > circle {
+  transition:
+    fill var(--t-fast) var(--ease),
+    stroke var(--t-fast) var(--ease);
+}
+
+.mindmap .markmap-node > circle:hover {
+  fill: var(--signal-soft);
+  stroke: var(--ink);
+}
+
+/* ============================================================
+   Radial families: spider / bubble / circle
+   ============================================================ */
+
+.mindmap--radial .radial-ring {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 3 7;
+  opacity: 0.5;
+}
+
+.mindmap--radial .radial-edge {
+  fill: none;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+/*
+ * The label box is estimated from the text length, never measured from the
+ * DOM, so it can come out a few pixels short. Letting the HTML overflow beats
+ * clipping a line — the same failure the tree map had with negative margins.
+ */
+.mindmap--radial .radial-node foreignObject {
+  overflow: visible;
+}
+
+.mindmap--radial .radial-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.mindmap--radial .radial-node .mm-row {
+  display: block;
+  padding: 4px 10px;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--branch, var(--line)) 12%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--branch, var(--line)) 30%, transparent);
+  text-align: center;
+}
+
+.mindmap--radial .radial-node.is-root .mm-row {
+  border-radius: 0;
+  background: color-mix(in srgb, var(--ink-3) 10%, var(--paper));
+  border-color: var(--line-strong);
+}
+
+.mindmap--radial .radial-node:hover .mm-row {
+  background: color-mix(in srgb, var(--branch, var(--line)) 22%, var(--paper));
+}
+
+.mindmap--radial .radial-node.mm-selected .mm-row {
+  background: var(--signal-soft);
+  border-color: var(--signal);
+  box-shadow: 0 0 0 var(--rule) var(--signal);
+}
+
+.mindmap--radial .radial-node.mm-selected .mm-row,
+.mindmap--radial .radial-node.mm-selected .mm-row a {
+  color: var(--ink);
+}

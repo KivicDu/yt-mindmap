@@ -1,0 +1,44 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "ledger stage",
+  "theme": "terrazzo",
+  "genre": "modern-minimal",
+  "axes": "light/geometric-sans/warm",
+  "hero": "Ledge",
+  "nav": "edge-aligned wordmark, three links, one action",
+  "footer": "statement, the closing sentence over three named link groups",
+  "imagery": "the real workspace canvas at 4×, the transcript quote, the app icon",
+  "photos": [],
+  "entry": "ruled stage, plate with quote overlay, how ledger, feature bento, ink limits band, statement footer",
+  "fingerprint": "head row over a full-measure plate · ruled stage · 7/5 bento · ink band · statement footer",
+  "sections": "hero, how ledger, feature bento, limits band, statement footer",
+  "signature": "the real canvas capture with the transcript quote pinned over it",
+  "waived": [
+   "23"
+  ],
+  "draw": "7147de",
+  "prompt": "redesign frontend/src/pages/home",
+  "date": "2026-12-07"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "ledger hero",
+  "theme": "brand",
+  "genre": "modern-minimal",
+  "hero": "Stage",
+  "nav": "wordmark, inline links, one action",
+  "footer": "mast, brand block over named link groups",
+  "signature": "real canvas capture, timestamped branches",
+  "sections": "hero, how ledger, features well, limits, footer mast",
+  "waived": [
+   "59"
+  ],
+  "prompt": "redesign frontend/src/pages/home",
+  "date": "2026-12-06"
+ }
+]

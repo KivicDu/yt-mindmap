@@ -2,9 +2,39 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/yt-mindmap-icon.png" />
+    <meta name="theme-color" content="#faf9f6" />
+
+    <meta name="color-scheme" content="light dark" />
+
+    <!--# if expr="$share_slug" -->
+    <!--# include virtual="/__share_meta?slug=$share_slug" -->
+    <!--# else -->
+    <title>yt-mindmap — YouTube lectures as timestamped mind maps</title>
+    <meta
+      name="description"
+      content="Paste a YouTube lecture link and get a mind map where every branch links back to the moment in the video it came from."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:site_name" content="yt-mindmap" />
+    <meta property="og:title" content="yt-mindmap — YouTube lectures as timestamped mind maps" />
+    <meta
+      property="og:description"
+      content="Paste a YouTube lecture link and get a mind map where every branch links back to the moment in the video it came from."
+    />
+    <!--# endif -->
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Onest:wght@400;500&family=Space+Grotesk:wght@700&display=swap"
+      rel="stylesheet"
+    />
+
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

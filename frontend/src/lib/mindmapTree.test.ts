@@ -6,6 +6,7 @@ import {
   cleanNote,
   collapseOlderBranches,
   collectIds,
+  countNodes,
   escapeHtml,
   findFirstNew,
   findNodeById,
@@ -45,14 +46,47 @@ describe('cleanLabel', () => {
 describe('nodeToMarkmap', () => {
   it('turns a timestamped node into a seek link that carries the node id', () => {
     const data = nodeToMarkmap(node('abc', 'Recursion', { time: 12.34 }))
-    expect(data.content).toBe('<a href="#seek-12.3" data-node-id="abc">Recursion</a>')
+    expect(data.content).toContain(
+      '<a href="#seek-12.3" data-node-id="abc" title="Recursion" aria-label="Recursion">Recursion</a>',
+    )
+    expect(data.content).toContain('<span class="mm-time" title="Jump to 0:12">[0:12]</span>')
     expect(data.children).toEqual([])
+  })
+
+  it('formats a timestamp badge as h:mm:ss past one hour', () => {
+    const data = nodeToMarkmap(node('abc', 'Long', { time: 3725 }))
+    expect(data.content).toContain('[1:02:05]')
   })
 
   it('renders a plain span when the node has no time', () => {
     expect(nodeToMarkmap(node('abc', 'Overview')).content).toBe(
-      '<span data-node-id="abc">Overview</span>',
+      '<span class="mm-row mm-d1"><span data-node-id="abc" title="Overview" aria-label="Overview" role="button" tabindex="0" aria-keyshortcuts="Enter Space">Overview</span></span>',
     )
+  })
+
+  it('keeps timestamped nodes keyboard-focusable and names them accessibly', () => {
+    expect(nodeToMarkmap(node('abc', 'Recursion', { time: 12.34 })).content).toContain(
+      'data-node-id="abc" title="Recursion" aria-label="Recursion"',
+    )
+  })
+
+  it('tags each level with its own type-scale class', () => {
+    const data = nodeToMarkmap(
+      node('a', 'A', { children: [node('b', 'B', { children: [node('c', 'C')] })] }),
+    )
+    expect(data.content).toContain('mm-d1')
+    expect(data.children[0].content).toContain('mm-d2')
+    expect(data.children[0].children[0].content).toContain('mm-d3')
+  })
+
+  it('clamps very deep branches to the last styled level', () => {
+    let leaf = node('leaf', 'Leaf')
+    for (let depth = 0; depth < 8; depth += 1) {
+      leaf = node(`n${depth}`, `N${depth}`, { children: [leaf] })
+    }
+    let data = nodeToMarkmap(leaf)
+    while (data.children.length > 0) data = data.children[0]
+    expect(data.content).toContain('mm-d4')
   })
 
   it('escapes html in labels so text cannot inject markup', () => {
@@ -70,12 +104,33 @@ describe('nodeToMarkmap', () => {
     expect(data.children[0].content).toContain('href="#seek-3.0"')
     expect(data.children[0].content).toContain('data-node-id="c"')
   })
+
+  it('masks a sampled label and its children but keeps the timestamp', () => {
+    const parent = node('p', 'Bí mật', {
+      time: 90,
+      note: 'ghi chú riêng',
+      children: [node('c', 'Con')],
+    })
+    const data = nodeToMarkmap(parent, 1, new Set(['p']))
+    expect(data.content).toContain('mm-masked')
+    expect(data.content).toContain('[1:30]')
+    expect(data.content).not.toContain('Bí mật')
+    expect(data.content).not.toContain('ghi chú')
+    expect(data.children[0].content).toContain('mm-masked')
+    expect(data.children[0].content).not.toContain('Con')
+  })
+
+  it('leaves unsampled branches readable', () => {
+    const data = nodeToMarkmap(node('a', 'A', { children: [node('b', 'B')] }), 1, new Set(['b']))
+    expect(data.content).toContain('>A<')
+    expect(data.children[0].content).toContain('mm-masked')
+  })
 })
 
 describe('buildMapData', () => {
   it('puts the title at the root and branches under it', () => {
     const data = buildMapData({ title: 'My lecture', nodes: [node('a', 'Topic')] })
-    expect(data.content).toBe('My lecture')
+    expect(data.content).toBe('<span class="mm-row mm-d0">My lecture</span>')
     expect(data.children).toHaveLength(1)
     expect(data.children[0].content).toContain('Topic')
   })
@@ -83,11 +138,13 @@ describe('buildMapData', () => {
   it('shows a placeholder branch when the map is empty', () => {
     const data = buildMapData({ title: 'My lecture', nodes: [] })
     expect(data.children).toHaveLength(1)
-    expect(data.children[0].content).toContain('Mind map will build')
+    expect(data.children[0].content).toContain('The map grows as the video plays')
   })
 
   it('escapes the title', () => {
-    expect(buildMapData({ title: '<x>', nodes: [] }).content).toBe('&lt;x&gt;')
+    expect(buildMapData({ title: '<x>', nodes: [] }).content).toBe(
+      '<span class="mm-row mm-d0">&lt;x&gt;</span>',
+    )
   })
 })
 
@@ -227,7 +284,7 @@ describe('nodeToMarkmap user state', () => {
   it('renders a note as a second element after the label', () => {
     const data = nodeToMarkmap(node('a', 'Recursion', { time: 3, note: 'see 12:30' }))
     expect(data.content).toContain('>Recursion</a>')
-    expect(data.content).toContain('<span class="mm-note">see 12:30</span>')
+    expect(data.content).toContain('<span class="mm-note" title="see 12:30">see 12:30</span>')
   })
 
   it('escapes a note so it cannot inject markup', () => {
@@ -293,6 +350,22 @@ describe('findNodeById', () => {
   })
 })
 
+describe('countNodes', () => {
+  it('counts every node, not only the top level', () => {
+    const tree = [
+      node('a', 'A', { children: [node('a1', 'A1'), node('a2', 'A2', { children: [node('a2x', 'A2X')] })] }),
+      node('b', 'B'),
+    ]
+    expect(countNodes(tree)).toBe(5)
+  })
+
+  it('handles empty and malformed input', () => {
+    expect(countNodes([])).toBe(0)
+    expect(countNodes(null)).toBe(0)
+    expect(countNodes(undefined)).toBe(0)
+  })
+})
+
 describe('normalizeTree user state', () => {
   it('keeps notes, pins and aliases from the server', () => {
     const tree = normalizeTree([
@@ -312,5 +385,24 @@ describe('normalizeTree user state', () => {
 
   it('omits the alias key when there are none', () => {
     expect('aliases' in normalizeTree([{ id: 'a', label: 'A' }])[0]).toBe(false)
+  })
+
+  it('keeps grounded evidence and role for the on-demand panel', () => {
+    const tree = normalizeTree([
+      {
+        id: 'a',
+        label: 'Core idea',
+        evidence: [
+          { start: 12.5, text: '  core   idea here  ' },
+          { start: 13, text: '   ' },
+          { start: 14, text: 'second cue' },
+        ],
+        role: 'definition',
+        modeFit: false,
+      },
+    ])
+    expect(tree[0].evidence).toEqual([{ start: 12.5, text: 'core idea here' }])
+    expect(tree[0].role).toBe('definition')
+    expect(tree[0].modeFit).toBe(false)
   })
 })
