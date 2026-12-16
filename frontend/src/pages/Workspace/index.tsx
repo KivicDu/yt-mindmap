@@ -11,7 +11,7 @@ import {
   useMemo,
 } from 'react'
 import type { ChangeEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
-import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom'
+import { Link, useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom'
 import YouTube from 'react-youtube'
 import type { YouTubeProps } from 'react-youtube'
 import './Workspace.css'
@@ -232,6 +232,7 @@ function App() {
   const toast = useToast()
   const { projectId: routeProjectId } = useParams<{ projectId?: string }>()
   const navigate = useNavigate()
+  const location = useLocation()
   const [url, setUrl] = useState('')
   const [urlError, setUrlError] = useState('')
   const [videoId, setVideoId] = useState<string | null>(null)
@@ -1158,7 +1159,9 @@ function App() {
       forceLeaveRef.current = true
       flushGuestDraft()
       if (leaveBlocker.state === 'blocked') leaveBlocker.reset()
-      navigate('/login')
+      navigate('/login', {
+        state: { from: `${location.pathname}${location.search}${location.hash}` },
+      })
       return
     }
     const saved = await saveNow({ title: (draftTitle || mapTitle).trim() || mapTitle, promote: true })
@@ -1518,6 +1521,14 @@ function App() {
   }
 
   const handleExport = async (format: ExportFormat) => {
+    if (authStatus !== 'authenticated') {
+      forceLeaveRef.current = true
+      flushGuestDraft()
+      navigate('/login', {
+        state: { from: `${location.pathname}${location.search}${location.hash}` },
+      })
+      return
+    }
     if (nodeCount === 0) {
       setStatus(t("Chưa có nội dung để xuất — hãy tạo sơ đồ trước"), 'idle')
       return

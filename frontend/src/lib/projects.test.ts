@@ -1,11 +1,17 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  clearLocalDraft,
   formatWhen,
   listProjects,
   listSharedProjects,
   listTrash,
   parseShareSlug,
+  readLocalDraft,
+  writeLocalDraft,
 } from './projects'
+import type { LocalDraft } from './projects'
+
+const GUEST_DRAFT_KEY = 'ytmm:guest-draft'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -110,5 +116,57 @@ describe('project list queries', () => {
     expect(url).toContain('/api/projects/trash?')
     expect(url).toContain('limit=10')
     expect(url).toContain('offset=30')
+  })
+})
+
+describe('temporary guest drafts', () => {
+  let store: Map<string, string>
+
+  beforeEach(() => {
+    store = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => void store.set(key, value),
+      removeItem: (key: string) => void store.delete(key),
+    })
+  })
+
+  const draft = (savedAt: string, createdAt?: string): LocalDraft => ({
+    videoId: 'video-1',
+    url: 'https://youtu.be/video-1',
+    title: 'Temporary lecture',
+    nodes: [],
+    consumedUntil: 0,
+    language: 'en',
+    savedAt,
+    ...(createdAt ? { createdAt } : {}),
+  })
+
+  it('expires a draft one day after it was first created, even if recently edited', () => {
+    const now = Date.now()
+    const createdAt = new Date(now - 24 * 60 * 60 * 1000 - 1).toISOString()
+    store.set(
+      GUEST_DRAFT_KEY,
+      JSON.stringify(draft(new Date(now).toISOString(), createdAt)),
+    )
+
+    expect(readLocalDraft()).toBeNull()
+    expect(store.has(GUEST_DRAFT_KEY)).toBe(false)
+  })
+
+  it('keeps the original expiry when the same guest draft is updated', () => {
+    const createdAt = new Date(Date.now() - 23 * 60 * 60 * 1000).toISOString()
+    writeLocalDraft(draft(createdAt))
+    writeLocalDraft(draft(new Date().toISOString()))
+
+    expect(JSON.parse(store.get(GUEST_DRAFT_KEY) ?? '{}').createdAt).toBe(createdAt)
+  })
+
+  it('removes the guest draft explicitly', () => {
+    writeLocalDraft(draft(new Date().toISOString()))
+
+    clearLocalDraft()
+
+    expect(readLocalDraft()).toBeNull()
   })
 })

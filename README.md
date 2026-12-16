@@ -40,7 +40,7 @@ This project creates a dual-view setup: alongside the YouTube video, there's a d
 - [x] Session recovery if the backend restarts mid-lecture
 - [x] Mind map cache per video (reopening a video restores the map instantly)
 - [x] Disk persistence for the mind map cache (survives backend restarts)
-- [x] Session TTL + limits (stale sessions are cleaned up automatically)
+- [x] Session TTL + limits (signed-in sessions expire after 2 hours inactive; guest sessions after 24 hours)
 - [x] Highlight new nodes and auto-pan to them
 - [x] Focus recent mode (collapse older branches)
 - [x] Node tree with stable ids as the source of truth (Markdown is generated)
@@ -53,9 +53,9 @@ This project creates a dual-view setup: alongside the YouTube video, there's a d
 - [x] Accounts: email + password sign-up, login, silent session restore and logout
 - [x] Google & GitHub OAuth (code complete; needs client credentials, see [docs/auth-oauth.md](docs/auth-oauth.md))
 - [x] Protected `/dashboard` with sidebar, account settings and sign-out
-- [x] The workspace stays usable without an account — login is only needed to save projects
+- [x] Guests can view and edit in the workspace; login is required to save projects or export maps
 - [x] Saved projects: the whole map (nodes, notes, pins, transcript, AI pointer) is stored per account
-- [x] Autosave while signed in, plus a `localStorage` draft for guests so a reload keeps the work
+- [x] Autosave while signed in; guest drafts stay in browser storage for up to 24 hours
 - [x] Dashboard CRUD: overview stats, recent projects, separate drafts, search, rename, duplicate, delete, promote, and 10-per-page pagination on projects, drafts, shared and trash lists
 - [x] Owner-only Practice for saved projects at `/app/:projectId/practice`:
   recall hidden branches and key points, see correct/incorrect map highlights,
@@ -290,16 +290,16 @@ yt-mindmap/
 
 ## Known Limitations
 
-- Sessions are stored in memory (with TTL cleanup); the mind map cache is persisted to `backend/data/video_cache.json`.
+- Sessions are stored in memory: signed-in sessions expire after 2 hours of inactivity; guest sessions expire 24 hours after creation. The shared mind map cache is persisted to `backend/data/video_cache.json` and expires after 24 hours.
 - One backend worker only (in-memory session store); use Redis/DB to scale horizontally.
 - Deleting nodes is not implemented: the AI owns structure, so a wrong branch is fixed by renaming it or by improving the prompt.
-- Projects, drafts and their notes/pins live in PostgreSQL per account. Guests still use the shared video cache, so a guest's notes on a video are visible to the next guest who opens it.
+- Saved projects, drafts and their notes/pins live in PostgreSQL per account. Guest drafts are browser-local and expire 24 hours after creation. Automatically generated maps may be shared through the 24-hour video cache, but guest edits are not written back to it.
 - Sharing has three modes: private, anyone with the link, or only invited emails. Anonymous visitors can only read; editing always needs a signed-in account.
 - A share link has its own role (`viewer`/`editor`), and invited members can be given a stronger role than the link. Turning sharing off clears the slug, so old links never come back; rotating creates a new one.
 - Realtime collaboration reuses one live session per project and the existing SSE stream. Conflicts are last-write-wins per edit; there is no presence cursor, CRDT or offline merge yet.
 - Only the owner can rename the project, change sharing, invite people or delete it. Editors can change the map; viewers cannot write.
 - Live sessions and SSE buffers are still per process, so realtime collaboration across multiple backend workers needs Redis pub/sub.
-- A project stores a copy of its transcript, so the same lecture saved twice uses roughly twice the space. Deleting a project is permanent (no trash/undo).
+- A project stores a copy of its transcript, so the same lecture saved twice uses roughly twice the space. Deleted projects remain in Trash for 30 days; account deletion is permanent.
 - Account emails go through SMTP when `EMAIL_BACKEND=smtp`; the default `log` backend writes the link to the backend log so local development needs no mail server. `DEBUG_EMAIL_LINKS=true` additionally returns links for authenticated verification/email-change requests (never enable it publicly; password-reset links are never returned).
 - Password reset links expire after 1 hour, email-change links after 1 hour, verification links after 24 hours. Issuing a new link invalidates the previous one for that purpose.
 - Rate limits and daily AI quotas live in memory, so they are per process and reset on restart. A multi-worker deployment needs Redis (or an edge limiter) before the counters are shared.

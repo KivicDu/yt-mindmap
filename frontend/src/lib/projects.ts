@@ -406,10 +406,13 @@ export interface LocalDraft {
     mode_status?: 'ok' | 'quote_only' | 'light'
     mode_note?: string
   } | null
+  /** Absolute expiry is one day after the guest first created this draft. */
+  createdAt?: string
   savedAt: string
 }
 
 const DRAFT_KEY = 'ytmm:guest-draft'
+const GUEST_DRAFT_TTL_MS = 24 * 60 * 60 * 1000
 
 export function readLocalDraft(): LocalDraft | null {
   try {
@@ -417,7 +420,15 @@ export function readLocalDraft(): LocalDraft | null {
     if (!raw) return null
     const parsed = JSON.parse(raw) as LocalDraft
     if (!parsed || !parsed.url || !Array.isArray(parsed.nodes)) return null
-    return parsed
+    const createdAt =
+      typeof parsed.createdAt === 'string' ? parsed.createdAt : parsed.savedAt
+    const createdAtMs = typeof createdAt === 'string' ? Date.parse(createdAt) : Number.NaN
+    const age = Date.now() - createdAtMs
+    if (!Number.isFinite(createdAtMs) || age < 0 || age >= GUEST_DRAFT_TTL_MS) {
+      localStorage.removeItem(DRAFT_KEY)
+      return null
+    }
+    return { ...parsed, createdAt }
   } catch {
     return null
   }
@@ -425,7 +436,13 @@ export function readLocalDraft(): LocalDraft | null {
 
 export function writeLocalDraft(draft: LocalDraft): void {
   try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+    const previous = readLocalDraft()
+    const sameDraft =
+      previous?.videoId === draft.videoId && previous.url === draft.url
+    const createdAt = sameDraft
+      ? previous.createdAt ?? previous.savedAt
+      : draft.createdAt ?? draft.savedAt
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, createdAt }))
   } catch {
     // Quota or private mode: losing a guest draft is not worth an error screen.
   }

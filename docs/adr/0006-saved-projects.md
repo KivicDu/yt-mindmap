@@ -38,14 +38,15 @@ becomes the signed-in user's project on the first autosave (the session's
 
 **Guests keep a browser-only draft.** With no account, the workspace writes
 `ytmm:guest-draft` in `localStorage` (title, nodes, pointer, language, url; no
-transcript). On the next visit a banner offers to restore or discard it, and the
-transcript is re-fetched from YouTube. Signing in clears the local copy because
-the map now belongs to the account.
+transcript). It expires 24 hours after creation, even if the draft is edited.
+On the next visit a banner offers to restore or discard it, and the transcript
+is re-fetched from YouTube. Guests may view and edit, but must sign in to save a
+project or export a map.
 
-**Notes and pins are per user, not per video.** Signed-in sessions never write
-to `video_cache` (`cache_video_map` returns early when the session has an
-`owner_id`). Guests keep using the shared cache as before. This closes the
-cross-account note leak without a second table.
+**User edits are not shared by video.** Signed-in sessions never write to
+`video_cache`, and a guest session stops writing to it after a manual map edit.
+Automatically generated guest maps remain eligible for the shared cache, which
+expires after 24 hours. Notes and pins are stripped from cached maps.
 
 **Ownership is enforced in the query.** Every helper in
 `app/services/projects.py` filters by `user_id`, so a foreign id is
@@ -62,10 +63,11 @@ realtime collaboration model that builds on these rows.
 ## Consequences
 - Reopening a project works offline from YouTube's perspective, and notes/pins
   are private per account.
-- The shared disk cache keeps working for guests; the two persistence paths do
-  not read each other.
+- The shared disk cache remains available for automatically generated guest
+  maps; browser-only guest drafts are separate and expire after 24 hours.
 - The dashboard is real: overview stats, recent projects, and separate lists of
   saved projects and drafts with search, rename, duplicate, delete and promote.
 - A project row duplicates the transcript (roughly tens of kB per lecture). That
   is the price of not depending on YouTube still serving captions later.
-- Deleting a project is permanent; there is no trash/undo yet.
+- At the time this ADR was written, deleting a project was permanent; current
+  30-day Trash and restore behavior is documented in ADR 0011.

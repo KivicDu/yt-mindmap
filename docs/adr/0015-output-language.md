@@ -62,9 +62,10 @@ languages; the learner can rebuild from the playhead if they want it.
 ### 4. Guest maps and caches
 
 A guest draft carries the choice in `localStorage`, and the signed-in autosave
-writes it to the project. The guest video cache stores the language alongside
-the map; an entry built for another language is ignored instead of being mixed
-into a new map.
+writes it to the project. Automatically generated guest maps may store the
+language alongside the map; after a guest changes the map or its language, that
+session no longer writes to the shared cache. An entry built for another
+language is ignored instead of being mixed into a new map.
 
 ## Consequences
 

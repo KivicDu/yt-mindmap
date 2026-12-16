@@ -114,7 +114,7 @@ sequenceDiagram
 | One AI request ≤ 180s or 300 caption entries | `chunking.select_chunk` | A far seek cannot create an unbounded prompt |
 | Prompt ≤ 8k chars of transcript, ≤ 4k chars of map, ≤ 1.2k chars of summary | `ai_engine` | Bounded token cost per tick |
 | Backward seeks are ignored inside a 3s tolerance | `chunking.is_seek_backward` | Re-watching does not re-pay for the same content |
-| Sessions expire after 2h, capped at 100; cache capped at 50 videos | `main` | An unattended app cannot grow forever |
+| Signed-in sessions expire after 2h of inactivity; guest sessions expire 24h after creation; both are capped at 100. Video cache entries expire after 24h and the cache is capped at 50 videos | `main` | Bound memory, stale guest work and shared cache lifetime |
 | Node ids are generated once and never reused; merging keeps the existing id and time | `node_tree.merge_nodes` | Pin/note/comment/undo need an address that survives updates |
 | A label already present under the same parent absorbs the new children instead of duplicating the branch | `node_tree.merge_nodes` | The AI repeats concepts across chunk boundaries |
 | The AI owns the structure; a user edit may rename, note and pin a node but never create, move or delete one | `main.edit_node`, `node_tree.update_node` | Two writers cannot fight over the same tree |
@@ -123,6 +123,7 @@ sequenceDiagram
 | Auth errors are not retried, transient ones are (3 attempts, 1/2/4s) | `ai_engine._generate_with_retry` | Do not burn quota on a bad key |
 | Gemini thinking is disabled by default (`GEMINI_THINKING_BUDGET=0`) | `ai_engine._config` | Extraction is not reasoning-heavy, and updates run every ~15s |
 | A signed-in session never writes the shared video cache | `main.cache_video_map` | Notes and pins must stay private per account |
+| A guest's manual map edits never write to the shared video cache | `main.mark_guest_session_uncacheable` | One learner's labels or structure must not become another guest's map |
 | A saved project is never demoted to a draft, and a draft keeps its id | `services/projects.autosave` | Autosave must not undo an explicit save |
 | ASR runs only with `ASR_ENABLED=true`, only for signed-in users, and never for a policy refusal | `main.preflight`, `main.transcript` | The audio path must not become a content-gate bypass or a default cost |
 | ASR is limited to 3 jobs/user/day and videos ≤ 10,800 s, with ≤ 2 concurrent jobs | `rate_limit.asr_quota`, `asr_jobs` | The provider bill and the worker stay bounded |
@@ -219,8 +220,9 @@ so a pin toggle cannot clobber a note. Rules:
 - The whole tree comes back, and the same payload is appended to the session's
   events as a `node_edit` event, so other tabs on the session converge through
   the existing SSE stream.
-- Edits are written to the video cache immediately, so a reload or a backend
-  restart keeps them.
+- Edits stay in the live guest session or signed-in project and are not written
+  to the shared video cache. Automatically generated guest maps may be cached;
+  manual guest edits must not change what the next visitor sees.
 
 Notes travel to the browser as plain text and are escaped before they reach
 markmap's HTML content; pins additionally set `payload.pinned`, which is what
@@ -317,14 +319,16 @@ Persistence has two speeds:
   `PATCH {is_draft:false}`. A later autosave never demotes a saved project and
   never rewrites its title.
 - **Guest draft.** Anonymous sessions write `ytmm:guest-draft` in
-  `localStorage` (title, nodes, pointer, language, url; no transcript). A banner
-  restores it by re-fetching captions and posting the saved `initial_nodes` and
-  `resume_at`. Signing in clears the local copy.
+  `localStorage` (title, nodes, pointer, language, url; no transcript). It
+  expires 24 hours after first creation, even when edited. A banner restores it
+  by re-fetching captions and posting the saved `initial_nodes` and
+  `resume_at`. Guests must sign in to save a project or export a map.
 
 Notes and pins are part of `nodes`, so they travel with the project and are
-private per account. `cache_video_map` returns early for sessions that have an
-`owner_id`; guests keep the shared `video_cache`. That is what closes the
-cross-account note leak without adding a second table.
+private per account. `cache_video_map` returns early for signed-in sessions,
+and guest sessions become uncacheable after a manual map edit. Automatically
+generated guest maps may use the shared `video_cache`; notes and pins are
+stripped before caching.
 
 Ownership lives in `app/services/projects.py`: every query filters by
 `user_id`, so a foreign project id returns 404 exactly like a missing one.

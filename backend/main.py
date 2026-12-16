@@ -172,6 +172,8 @@ video_cache: dict[str, dict[str, Any]] = {}
 
 MAX_CACHED_VIDEOS = 50
 SESSION_TTL_SECONDS = 2 * 60 * 60
+ANONYMOUS_SESSION_TTL_SECONDS = 24 * 60 * 60
+VIDEO_CACHE_TTL_SECONDS = 24 * 60 * 60
 MAX_SESSIONS = 100
 # Bump when the meaning of a cached node changes. Entries written before
 # ADR 0017 have no evidence; a cache without this marker or without caption
@@ -204,11 +206,18 @@ def cache_entry_usable(cached: Any) -> bool:
     """A shared cache entry is usable only when it obeys the current rules.
 
     Old entries (no ``cache_version``) and entries whose nodes carry no caption
-    evidence are discarded instead of being restored as if verified.
+    evidence are discarded instead of being restored as if verified. Anonymous
+    cache entries also expire after one day.
     """
     if not isinstance(cached, dict):
         return False
     if cached.get("cache_version") != CACHE_VERSION:
+        return False
+    updated_at = cached.get("updated_at")
+    if isinstance(updated_at, bool) or not isinstance(updated_at, (int, float)):
+        return False
+    age = time.time() - float(updated_at)
+    if age < 0 or age >= VIDEO_CACHE_TTL_SECONDS:
         return False
     if get_settings().MAP_GROUNDING_ENABLED:
         nodes = cached.get("nodes")
@@ -252,15 +261,36 @@ def save_video_cache() -> None:
         pass
 
 
+def cleanup_video_cache() -> None:
+    expired = [
+        video_id
+        for video_id, cached in video_cache.items()
+        if not cache_entry_usable(cached)
+    ]
+    for video_id in expired:
+        video_cache.pop(video_id, None)
+    if expired:
+        save_video_cache()
+
+
+def session_is_expired(session: dict[str, Any], now: float) -> bool:
+    if session.get("owner_id"):
+        return now - float(session.get("last_active", now)) > SESSION_TTL_SECONDS
+    created_at = float(session.get("created_at", session.get("last_active", now)))
+    return now - created_at > ANONYMOUS_SESSION_TTL_SECONDS
+
+
 def cleanup_sessions() -> None:
     cleanup_asr_jobs()
     now = time.time()
     stale = [
-        sid for sid, session in sessions.items()
-        if now - float(session.get("last_active", now)) > SESSION_TTL_SECONDS
+        sid
+        for sid, session in sessions.items()
+        if session_is_expired(session, now)
     ]
     for sid in stale:
         sessions.pop(sid, None)
+    cleanup_video_cache()
     if len(sessions) > MAX_SESSIONS:
         ordered = sorted(
             sessions.items(),
@@ -431,6 +461,11 @@ def cache_video_map(video_id: str | None, session: dict[str, Any]) -> None:
     save_video_cache()
 
 
+def mark_guest_session_uncacheable(session: dict[str, Any]) -> None:
+    if not session.get("owner_id"):
+        session["cacheable"] = False
+
+
 def restore_nodes(
     initial_nodes: list[dict[str, Any]] | None,
     initial_markdown: str | None,
@@ -479,6 +514,7 @@ def create_session(
     cacheable: bool = True,
     output_language: str | None = None,
 ) -> tuple:
+    cleanup_video_cache()
     mode = normalize_mode(map_layout)
     cached = video_cache.get(video_id) if (video_id and use_cache) else None
     if cached is not None and not cache_entry_usable(cached):
@@ -535,6 +571,7 @@ def create_session(
         "map_mode": mode,
         "maps": {mode: nodes} if nodes else {},
         "events": [],
+        "created_at": time.time(),
         "last_active": time.time(),
         # Present only for signed-in sessions; autosave and resume use them.
         "owner_id": owner_id,
@@ -1873,6 +1910,7 @@ async def set_output_language(
                 },
             )
         session["output_language"] = None
+        mark_guest_session_uncacheable(session)
         if project is not None:
             project.output_language = None
             db.commit()
@@ -1961,6 +1999,7 @@ async def set_output_language(
         db.commit()
         db.refresh(project)
 
+    mark_guest_session_uncacheable(session)
     cache_video_map(session.get("video_id"), session)
     payload = {
         "type": "output_language",
@@ -2015,6 +2054,7 @@ async def restructure_map(
         session["markdown"] = tree_to_markdown(nodes)
         session["map_mode"] = target
         maps[target] = nodes
+        mark_guest_session_uncacheable(session)
         cache_video_map(session.get("video_id"), session)
         event = {
             "type": "restructure",
@@ -2149,6 +2189,7 @@ async def edit_node(
 
     session["last_active"] = time.time()
     session["markdown"] = tree_to_markdown(session.get("nodes", []))
+    mark_guest_session_uncacheable(session)
     cache_video_map(session.get("video_id"), session)
 
     # Other tabs on the same session converge through the stream.
